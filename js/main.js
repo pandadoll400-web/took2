@@ -961,10 +961,10 @@
       <div class="gauge">${Art.wingCoin()}<div class="meter"><i style="width:${Math.min(100, s.coins / D.spawnPrice * 100)}%"></i></div></div>
       <p>${s.coins >= D.spawnPrice ? '해적 럭키블럭을 스폰할 수 있어요!' : '바닥에 떨어진 코인을 모으세요'}</p>
       ${btn('SPAWN!', 'spawn', s.coins >= D.spawnPrice, 'wide spawn')}</div>`],
-    quest: ['퀘스트', () => D.quests.map(({ id }) => {
+    quest: ['퀘스트', () => `<p class="center" style="margin-bottom:8px">${L.questsOver(s) ? '🎉 다 깼어요! 새 퀘스트까지 <b id="refill"></b>' : '다 깨면 다음 날 새 퀘스트가 채워져요'}</p>` + D.quests.map(({ id }) => {
       const q = L.quest(s, id);
       return `<div class="row"><div><h3>${q.name}</h3><div class="meter"><i style="width:${Math.min(100, q.now / q.need * 100)}%"></i></div>
-        <p>${fmt(q.now)}/${fmt(q.need)} · 보상 ${fmt(q.money)}원${q.coins ? ` + 코인 ${q.coins}` : ''}</p></div>${btn('받기', 'claim:' + id, q.done)}</div>`;
+        <p>${fmt(q.now)}/${fmt(q.need)} · 보상 ${fmt(q.money)}원${q.coins ? ` + 코인 ${q.coins}` : ''}</p></div>${btn(q.got ? '완료 ✓' : '받기', 'claim:' + id, q.done)}</div>`;
     }).join('')],
     trade: ['거래', () => soon('trade', '준비 중이에요', '로그인이 연결되면 다른 사람과 캐릭터를 바꿀 수 있어요.')],
     guild: ['길드', () => soon('guild', '준비 중이에요', '로그인이 연결되면 친구들과 길드를 만들 수 있어요.')],
@@ -1145,6 +1145,8 @@
   }
   let countText = '';
   function tickCount() {
+    if (!Cloud.frozen() && L.refillQuests(s)) { toast('새 퀘스트가 채워졌어요!'); beep(660, 880); refresh(); }
+    if ($('refill')) { const t = Math.ceil(L.refillLeft() / 1000), text = `${Math.floor(t / 3600)}시간 ${Math.floor(t / 60) % 60}분 ${t % 60}초`; if ($('refill').textContent !== text) $('refill').textContent = text; }
     const text = L.countdown();
     if (text === countText) return;
     $('count').textContent = countText = text; $('count').hidden = !text;

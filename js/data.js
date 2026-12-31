@@ -67,7 +67,7 @@ globalThis.DATA = (() => {
     coin: { every: 6, max: 8 }, // 인피니티 코인이 떨어지는 간격(초), 한 번에 깔리는 최대 개수
     spawnPrice: 10, // 인피니티 코인 샵에서 해적 럭키블럭 1개를 스폰하는 값
     groundMax: 40, // 바닥에 놓일 수 있는 캐릭터 수. 넘으면 오래된 것부터 자동으로 줍는다
-    // 단계 t의 목표 = base * (t+1)(t+2)/2
+    // 네 개를 다 깨면(보상까지 받으면) 다음 날 밤 12시(한국 시간)에 새로 채워진다. base: 목표 횟수
     quests: [
       { id: 'shake', name: '나무 흔들기', base: 20, coins: 4 },
       { id: 'deliver', name: '손님에게 납품', base: 8, coins: 5 },

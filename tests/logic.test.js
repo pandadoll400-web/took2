@@ -76,7 +76,19 @@ assert(!L.travel(s, 1)); const up = L.addXp(s, D.xpNeed(1) + D.xpNeed(2) + D.xpN
 for (let i = 0; i < 5000; i++) assert(D.chars[L.newOrder(s).id].rarity < 5);
 s = L.newState(); L.newOrder(s);
 assert.strictEqual(L.claimQuest(s, 'coin'), null); for (let i = 0; i < 15; i++) L.pickCoin(s);
-assert(L.claimQuest(s, 'coin') && s.money === 100 && s.coins === 15 && !L.claimQuest(s, 'coin') && L.quest(s, 'coin').need === 45);
+assert(L.claimQuest(s, 'coin') && s.money === 100 && s.coins === 15 && !L.claimQuest(s, 'coin') && L.quest(s, 'coin').got);
+{ // 다 깨면 다음 날 새로 채워진다
+  const real = Date.now; let now = Date.parse('2027-01-01T23:59:00+09:00'); Date.now = () => now;
+  const t = L.newState(); t.stats = { shake: 25, deliver: 8, fuse: 3, coin: 15 };
+  ['shake', 'deliver', 'fuse'].forEach((id) => assert(L.claimQuest(t, id)));
+  now += 3 * 86400000; assert(!L.refillQuests(t) && t.quests.shake === 1, '덜 깼으면 그대로');
+  assert(L.claimQuest(t, 'coin') && L.questsOver(t) && !L.refillQuests(t) && L.refillLeft() === 60000 && L.restore(JSON.parse(JSON.stringify(t))).questDay === t.questDay);
+  t.stats.shake += 9; now += 60000; const r = L.restore(JSON.parse(JSON.stringify(t)));
+  assert(L.refillQuests(r) && !L.refillQuests(r) && L.quest(r, 'shake').now === 0 && !L.claimQuest(r, 'shake'), '밤 12시에 0부터');
+  r.stats.shake += 20; assert(L.claimQuest(r, 'shake') && !L.questsOver(r));
+  const old = L.restore({ stats: { shake: 70, coin: 5 }, quests: { shake: 2 } }); assert(L.quest(old, 'shake').now === 10 && L.quest(old, 'coin').now === 5, '예전 저장은 하던 만큼 이어진다');
+  Date.now = real;
+}
 assert(L.useCode(s, ' coin ').coins === 10 && L.useCode(s, 'COIN') === 'used' && L.useCode(s, 'constructor') === null);
 assert(L.useCode(s, '납품').list.length === 3);
 { // 카운트다운

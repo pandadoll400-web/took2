@@ -12,7 +12,9 @@ globalThis.Logic = (() => {
       money: 0, xp: 0, level: 1, biome: 0, bag: {}, seen: {},
       axe: 0, bestAxe: 0, skins: ['farmer'], skin: 'farmer',
       boxSpawned: false, coins: 0, stats: { shake: 0, deliver: 0, fuse: 0, coin: 0 },
-      quests: { shake: 0, deliver: 0, fuse: 0, coin: 0 }, codes: [], gifts: {}, order: null, queue: [], lines: {}, ground: [], sound: true,
+      quests: { shake: 0, deliver: 0, fuse: 0, coin: 0 }, // 1 = 보상을 받았다
+      questFrom: { shake: 0, deliver: 0, fuse: 0, coin: 0 }, questDay: 0, // 이번 퀘스트가 시작될 때의 stats, 다 깬 날(0이면 아직)
+      codes: [], gifts: {}, order: null, queue: [], lines: {}, ground: [], sound: true,
       events: Object.fromEntries(Object.keys(D.events).map((id) => [id, 0])), // 특성이 끝나는 시각(ms)
       // 가방 속 캐릭터에 붙은 특성 개수. { id: { m: 메테오, r: 무지개, mr: 둘 다 } }, 합은 bag 이하
       traits: {}, fuseSkip: false,
@@ -49,8 +51,12 @@ globalThis.Logic = (() => {
     s.coins = int(raw.coins, 0, 1e9, 0);
     for (const q of D.quests) {
       s.stats[q.id] = int(raw.stats && raw.stats[q.id], 0, 1e12, 0);
-      s.quests[q.id] = int(raw.quests && raw.quests[q.id], 0, 1e6, 0);
+      const got = int(raw.quests && raw.quests[q.id], 0, 1e6, 0);
+      s.quests[q.id] = raw.questFrom ? Math.min(1, got) : 0;
+      // 예전 저장은 단계가 끝없이 올라갔다. 지금 단계에서 하던 만큼은 이어 준다
+      s.questFrom[q.id] = int(raw.questFrom ? raw.questFrom[q.id] : q.base * got * (got + 1) / 2, 0, s.stats[q.id], 0);
     }
+    if (questsOver(s)) s.questDay = int(raw.questDay, 1, dayOf(Date.now()), dayOf(Date.now()));
     s.codes = Object.keys(D.codes).filter((c) => Array.isArray(raw.codes) && raw.codes.includes(c));
     if (raw.gifts && typeof raw.gifts === 'object') for (const [c, at] of Object.entries(raw.gifts).slice(-500)) if (/^[가-힣A-Z0-9]{2,12}$/.test(c) && Number.isFinite(at)) s.gifts[c] = at;
     s.sound = raw.sound !== false;
@@ -334,16 +340,27 @@ globalThis.Logic = (() => {
   function pickCoin(s) { s.coins++; s.stats.coin++; }
 
   function quest(s, id) {
-    const q = D.quests.find((x) => x.id === id), t = s.quests[id];
+    const q = D.quests.find((x) => x.id === id), got = s.quests[id] > 0;
     const top = D.biomes.filter((b) => b.level <= s.level).pop();
-    const need = q.base * (t + 1) * (t + 2) / 2;
-    return { ...q, need, now: s.stats[id], done: s.stats[id] >= need, money: D.questMoney * top.money * (t + 1) };
+    const now = got ? q.base : Math.min(q.base, s.stats[id] - s.questFrom[id]);
+    return { ...q, need: q.base, now, got, done: !got && now >= q.base, money: D.questMoney * top.money };
+  }
+  const DAY = 86400000, dayOf = (now) => Math.floor((now + 9 * 3600000) / DAY); // 한국 날짜
+  const questsOver = (s) => D.quests.every((q) => s.quests[q.id] > 0);
+  const refillLeft = (now = Date.now()) => (dayOf(now) + 1) * DAY - 9 * 3600000 - now; // 밤 12시까지(ms)
+  // 다 깬 다음 날이 되면 새로 채운다
+  function refillQuests(s, now = Date.now()) {
+    if (!questsOver(s) || dayOf(now) <= s.questDay) return false;
+    for (const q of D.quests) { s.quests[q.id] = 0; s.questFrom[q.id] = s.stats[q.id]; }
+    s.questDay = 0;
+    return true;
   }
   function claimQuest(s, id) {
     if (!D.quests.some((q) => q.id === id)) return null;
     const q = quest(s, id);
     if (!q.done) return null;
-    s.quests[id]++; s.money += q.money; s.coins += q.coins;
+    s.quests[id] = 1; s.money += q.money; s.coins += q.coins;
+    if (questsOver(s)) s.questDay = dayOf(Date.now());
     return q;
   }
 
@@ -373,5 +390,5 @@ globalThis.Logic = (() => {
   }
 
   return { newState, restore, pick, charId, count, traits, eventLeft, eventOn, setEvent, joinEvent, lasts, traitIds: TRAITS, aim, strike, snapPick, dropOdds, fish, maxZone, raidRow, raidWin, shake, collect, spawnBlock, newOrder, reward, fillLine, fillLines, deliver, addXp, buyAxe, equipAxe, useSkin,
-    luckyPrice, buyLucky, spawnBox, fusionOdds, canFuse, fuse, travel, pickCoin, quest, claimQuest, useCode, useGift, countdown, moneyBonus, secrets };
+    luckyPrice, buyLucky, spawnBox, fusionOdds, canFuse, fuse, travel, pickCoin, quest, claimQuest, questsOver, refillLeft, refillQuests, useCode, useGift, countdown, moneyBonus, secrets };
 })();
