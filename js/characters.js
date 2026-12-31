@@ -344,5 +344,11 @@ globalThis.Art = (() => {
   // 로그인 창의 나무
   const logo = () => soft('0 0 100 110', p('M42 104q6-16 3-34h10q-3 18 3 34z', '#8a4a22') + [[28, 48, 20], [72, 48, 20], [50, 30, 24], [36, 32, 17], [65, 32, 17], [50, 54, 24]].map(([x, y, q]) => c(x, y, q, '#23b36b')).join('') + [[42, 24, 13], [58, 40, 12], [32, 44, 9]].map(([x, y, q]) => c(x, y, q, '#46d98c')).join('') + [[32, 52, '#ff5a5f'], [66, 50, '#ffc53d'], [50, 38, '#ff8a3d'], [54, 62, '#ff5a5f'], [40, 20, '#fff6'], [62, 24, '#fff6']].map(([x, y, q]) => c(x, y, 4, q)).join(''));
 
-  return { logo, char, milk, event, hammer, pond, angry, lucky, sign, house, smith, axe, wingCoin, cash, farmer, guest, tree, board, machine, prop, pattern, icon, defs };
+  // 흔들리는 나뭇잎만 따로 움직이게 나무를 두 장으로 나눈다
+  const treeParts = (b) => { const [trunk, leaves] = tree(b).split('<g class="leaves">'); return trunk + '</svg><div class="leaves">' + soft('-10 0 240 310', '<g>' + leaves.replace(/<\/svg>$/, '')) + '</div>'; };
+  // 팔다리를 흔드는 자세. k는 -1에서 1
+  const posed = (svg, k) => svg.replace(/class="leg a"/g, `transform="translate(0 ${-3 + 4 * k})"`).replace(/class="leg b"/g, `transform="translate(0 ${-3 - 4 * k})"`)
+    .replace('class="limb l"', `transform="rotate(${16 * k} 36 66)"`).replace('class="limb r"', `transform="rotate(${-16 * k} 64 66)"`);
+
+  return { treeParts, posed, logo, char, milk, event, hammer, pond, angry, lucky, sign, house, smith, axe, wingCoin, cash, farmer, guest, tree, board, machine, prop, pattern, icon, defs };
 })();

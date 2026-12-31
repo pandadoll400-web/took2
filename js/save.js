@@ -41,6 +41,9 @@ globalThis.Save = (() => {
     // 이 브라우저에서 한 번만 보여 줄 것: 첫 로그인 창, 튜토리얼
     seen: (what) => read(`${KEY}:seen:${what}`) !== null,
     see(what) { write(`${KEY}:seen:${what}`, '1'); },
+    // 가벼운 모드: 'auto' | 'on' | 'off'. 이 기기에만 저장한다
+    lite: () => read(`${KEY}:lite`) || 'auto',
+    setLite(v) { write(`${KEY}:lite`, v); },
     clearGuest() { write(KEY, null); if (!who) text = null; },
   };
 })();

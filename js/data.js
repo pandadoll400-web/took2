@@ -88,7 +88,8 @@ globalThis.DATA = (() => {
       fish: { name: '낚시', text: '낚시터가 열려요. 터치해서 캐릭터를 낚아요', mini: true },
       raid: { name: '성난 농부', text: '얼음 지형의 신화 캐릭터를 3분 안에 일반 지형으로 데려와요', mini: true, time: 180, start: '컷신 틀기' },
     },
-    // 성난 농부 미니게임. prize: [지형, 등급], lanes: 맵을 나눈 칸 수, speed: 달리는 속도(농부는 240), every: 줄 간격(초) [처음, 끝]
+    walk: 408, // 농부가 1초에 걷는 거리(맵 가로는 400)
+    // 성난 농부 미니게임. prize: [지형, 등급], lanes: 맵을 나눈 칸 수, speed: 달리는 속도, carry: 캐릭터를 들었을 때 농부 속도, every: 줄 간격(초) [처음, 끝]
     raid: { prize: [4, 4], lanes: 4, speed: 290, carry: 170, every: [2.6, 1.9], down: 1, safe: 1.5 },
     traitChance: 0.15, // 캐릭터마다 특성 하나에 한 번 정한다: 이 확률로 그 캐릭터가 맞고(붙고), 아니면 다른 곳에만 떨어진다
     // 타이탄 포지 스냅: 대장장이가 walk초 걸어와서 내려치면 서버 럭과 랜덤 특성 picks개가 켜진다. show: 해골 화면(초)

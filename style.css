@@ -15,8 +15,9 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .thing { position: absolute; transform: translate(-50%, -100%); }
 .prop { width: 34px; height: 34px; pointer-events: none; }
 .tree { width: 240px; height: 310px; pointer-events: none; }
-.tree svg { transform-origin: 50% 94%; }
-.tree .leaves { transform-origin: 110px 240px; animation: sway 4.5s ease-in-out infinite alternate; }
+.mover { left: 0; top: 0; will-change: translate; }
+#stage { position: absolute; left: 0; top: 0; z-index: 8999; pointer-events: none; }
+.tree .leaves { position: absolute; inset: 0; transform-origin: 120px 240px; animation: sway 4.5s ease-in-out infinite alternate; }
 .tree.shaking .leaves { animation: shake .16s infinite alternate; }
 .treeHit { position: absolute; width: 216px; height: 290px; border-radius: 46%; }
 .board { width: 74px; height: 74px; } .machine { width: 112px; height: 123px; } .house { width: 158px; height: 164px; pointer-events: none; }
@@ -37,32 +38,12 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .walk .leg { animation: step .15s infinite alternate; } .walk .leg.b { animation-direction: alternate-reverse; }
 .pet.walk { animation: none; } .pet.walk svg { translate: 0 0; animation: hop .18s infinite alternate; }
 .arm { transform-origin: 61px 58px; } .chop .arm { animation: chop .2s infinite alternate; }
-.wcoin { position: absolute; width: 60px; height: 38px; margin: -30px 0 0 -30px; pointer-events: none; animation: drop .7s cubic-bezier(.3, 1.5, .6, 1); }
-.wcoin svg { animation: float 1.3s ease-in-out infinite alternate; filter: drop-shadow(0 7px 3px #0004); }
 .order { position: absolute; display: flex; gap: 6px; align-items: center; width: 164px; padding: 6px 8px; transform: translate(-50%, -100%); border-radius: 13px; background: #101727f2; border: 2px solid #ff9d1c; box-shadow: 0 5px 14px #0006; font-size: 12px; line-height: 1.3; }
 .order::after { content: ''; position: absolute; left: calc(50% - 6px); bottom: -8px; width: 11px; height: 11px; rotate: 45deg; background: #101727; border: solid #ff9d1c; border-width: 0 2px 2px 0; }
 .order::before { content: ''; position: absolute; left: calc(50% - 2px); top: 100%; width: 3px; height: 32px; background: #ff9d1c; }
 .order.ok::before { background: #54e36f; }
 .sign { width: 80px; height: 95px; }
-.item { position: absolute; width: 46px; height: 50px; margin: -50px 0 0 -23px; cursor: pointer; animation: land .65s cubic-bezier(.5, 0, .8, 1); }
-.item::before { content: ''; position: absolute; inset: auto 6px -3px; height: 9px; border-radius: 50%; background: #0005; }
-.item svg { position: relative; filter: drop-shadow(0 0 4px var(--c)); animation: float .7s ease-in-out infinite alternate; }
-.item.block { width: 68px; height: 62px; margin: -62px 0 0 -34px; }
-.item .hot, .card .hot { position: absolute; display: flex; align-items: center; pointer-events: none; }
-.item .hot { inset: -20px -13px -8px; z-index: -1; } .item .hot svg { filter: none; } .item.meteor > svg { filter: drop-shadow(0 0 5px #f04bf2) drop-shadow(0 0 2px #f04bf2); }
-.item.rainbow > svg { filter: drop-shadow(0 0 4px #ffe14a) drop-shadow(0 0 3px #ff6fb0); } .item .hot.rainbow { inset: -26px 6px 6px -26px; }
-.item.extinct > svg { filter: drop-shadow(0 0 5px #4dffc0) drop-shadow(0 0 3px #9dffd8); } .item .hot.extinct { inset: -20px -26px 12px 28px; z-index: 1; }
-.item.newyear > svg { filter: drop-shadow(0 0 6px #ffd84a) drop-shadow(0 0 3px #ff4d6a); } .item .hot.newyear { inset: -16px -18px -12px; }
-.item.crab > svg { filter: drop-shadow(0 0 5px #ff5a36) drop-shadow(0 0 2px #ffb08c); } .item .hot.crab { inset: 28px 28px -12px -18px; z-index: 1; }
-.walker { position: absolute; width: 50px; height: 50px; margin: -48px 0 0 -25px; pointer-events: none; filter: drop-shadow(0 0 7px #4dffc0); }
-.walker > svg { animation: float .5s ease-in-out infinite alternate; } .walker.crab { filter: drop-shadow(0 5px 3px #0005); } .walker.crab > svg { animation: scuttle .16s linear infinite alternate; }
-@keyframes scuttle { from { rotate: -5deg; } to { rotate: 5deg; translate: 0 -2px; } }
-.spark { position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%; pointer-events: none; box-shadow: 0 0 6px #fff; }
-.meteorFall.newyear { width: 62px; height: 62px; margin: -56px 0 0 -31px; } .crater.newyear { border-color: #ffd84a; background: radial-gradient(#fff, #ff4d6a 35%, #0000 70%); }
-.crater.dust { border-color: #e8d3b0; background: radial-gradient(#fff8, #b9986a88 40%, #0000 70%); }
-.walker.extinct { width: 62px; height: 80px; margin: -78px 0 0 -31px; } .walker.extinct > svg { animation: scuttle .3s ease-in-out infinite alternate; }
-.walker.extinct .leg { animation-duration: .2s; } .walker.extinct .limb { animation: flail .3s ease-in-out infinite alternate; transform-origin: 36px 66px; } .walker.extinct .limb.r { transform-origin: 64px 66px; animation-direction: alternate-reverse; }
-@keyframes flail { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+.card .hot { position: absolute; display: flex; align-items: center; pointer-events: none; }
 #events [data-id=extinct] svg { height: 52px; filter: drop-shadow(0 0 4px #4dffc0) drop-shadow(0 2px 3px #0008); }
 /* 타이탄 포지 스냅 */
 .smith { width: 210px; height: 231px; pointer-events: none; filter: drop-shadow(0 0 14px #ff6a1f99); }
@@ -77,9 +58,6 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 #snap h2 { font-size: clamp(34px, 11cqw, 54px); line-height: 1.05; font-weight: 900; color: #ffcf3d; -webkit-text-stroke: 9px #3a0a04; paint-order: stroke fill; text-shadow: 0 0 26px #ff5a1f; animation: hero .5s .25s cubic-bezier(.2, 1.7, .5, 1) backwards; }
 #snap .got { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } #snap .got span { display: flex; align-items: center; gap: 6px; padding: 5px 12px 5px 7px; border-radius: 16px; background: #1a0d10; border: 2px solid #ffb52e; animation: hero .4s cubic-bezier(.2, 1.7, .5, 1) backwards; } #snap .got svg { width: 30px; height: 30px; }
 .card .hot { flex-direction: column; align-items: flex-start; left: 2px; top: 1px; z-index: 1; font-size: 12px; text-shadow: 0 1px 3px #000, 0 0 2px #000; } .card .hot i { display: flex; align-items: center; gap: 1px; font-style: normal; line-height: 1; } .card .hot svg { width: 20px; height: 20px; }
-.meteorFall { position: absolute; width: 74px; height: 74px; margin: -66px 0 0 -40px; pointer-events: none; filter: drop-shadow(0 0 12px #f04bf2); }
-.meteorFall.rainbow { margin: -54px 0 0 -53px; filter: drop-shadow(0 0 12px #fff); } .crater.rainbow { border-color: #ffe14a; background: radial-gradient(#fff, #7fdcff 35%, #0000 70%); }
-.crater { position: absolute; width: 110px; height: 46px; margin: -23px 0 0 -55px; border-radius: 50%; pointer-events: none; border: 5px solid #ff9dfb; background: radial-gradient(#fff, #f04bf2 35%, #0000 70%); }
 .gauge { display: flex; align-items: center; gap: 8px; margin: 8px 0; } .gauge svg { width: 44px; height: 28px; flex: none; } .gauge .meter { flex: 1; height: 24px; border: 2px solid #fff8; border-radius: 13px; }
 .count { font-size: 24px; color: #ffd84a; } .spawn { font-size: 22px; min-height: 56px; letter-spacing: 1px; }
 .order.ok, .order.ok::after { border-color: #54e36f; }
@@ -88,12 +66,7 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .order button { position: absolute; right: -11px; top: -13px; width: 30px; height: 30px; border-radius: 50%; background: #2a3654; border: 2px solid #6d83b5; font-size: 15px; }
 .pop { position: absolute; width: 110px; margin-left: -55px; text-align: center; font-size: 14px; pointer-events: none; animation: pop 1.2s forwards; text-shadow: 0 2px 3px #000, 0 0 3px #000; }
 .pop .pic { display: block; width: 70px; height: 70px; margin: auto; filter: drop-shadow(0 0 9px var(--c)); }
-.bit { position: absolute; width: 9px; height: 6px; border-radius: 60% 10%; pointer-events: none; }
 
-#air { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-#air i { position: absolute; border-radius: 50%; }
-#air .streak { position: absolute; }
-#air .fall { top: -4%; animation: fall linear infinite; } #air .rise { bottom: -4%; animation: rise linear infinite; } #air .twinkle { animation: twinkle ease-in-out infinite alternate; }
 
 /* ---------- 상단 ---------- */
 header { position: absolute; inset: 0 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: start; padding: max(12px, env(safe-area-inset-top)) 12px 0; pointer-events: none; }
@@ -204,8 +177,9 @@ input, select { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 1
 .skip { position: absolute; right: 14px; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 5; min-height: 46px; padding: 0 20px; border-radius: 24px; border: 2px solid #fff9; background: #0d1422cc; font-size: 16px; }
 
 /* ---------- 성난 농부 미니게임 ---------- */
-.angry { width: 98px; height: 154px; pointer-events: none; filter: drop-shadow(0 0 5px #ff2a1a); }
-.angry .leg { animation-duration: .1s !important; } .angry svg { animation: rumble .13s infinite alternate; }
+.angry { width: 98px; height: 154px; pointer-events: none; }
+.angry .pose { position: absolute; inset: 0; animation: pose .2s step-end infinite; } .angry .pose + .pose { animation-delay: -.1s; } .angry svg { filter: drop-shadow(0 0 5px #ff2a1a); }
+@keyframes pose { 50% { opacity: 0; } }
 .mark { position: absolute; width: 60px; margin-left: -30px; text-align: center; font-size: 40px; z-index: 9999; pointer-events: none; animation: twinkle .15s infinite alternate; }
 .prize { position: absolute; width: 74px; height: 80px; margin: -80px 0 0 -37px; pointer-events: none; filter: drop-shadow(0 0 9px #ff5c93); }
 .prize svg { position: relative; animation: float .6s ease-in-out infinite alternate; }
@@ -267,9 +241,7 @@ input, select { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 1
 @keyframes step { from { transform: translateY(1px); } to { transform: translateY(-7px); } }
 @keyframes hop { to { translate: 0 -5px; } }
 @keyframes chop { from { transform: rotate(-95deg); } to { transform: rotate(-20deg); } }
-@keyframes land { from { transform: translateY(-190px) rotate(-220deg) scale(.5); } }
 @keyframes float { to { transform: translateY(-6px); } }
-@keyframes drop { from { transform: translateY(-120px) scale(.4); opacity: 0; } }
 @keyframes pop { 0% { transform: scale(.2); } 25% { transform: translateY(-20px) scale(1.2); } 70% { transform: translateY(-32px); opacity: 1; } 100% { transform: translateY(-76px); opacity: 0; } }
 @keyframes bump { 50% { transform: scale(1.12); } }
 @keyframes banner { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
@@ -278,8 +250,6 @@ input, select { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 1
 @keyframes hero { from { transform: scale(0) rotate(-12deg); } }
 @keyframes spin { to { transform: rotate(1turn); } }
 @keyframes glow { to { box-shadow: 0 0 14px var(--c); } }
-@keyframes fall { to { transform: translate(60px, 108vh) rotate(500deg); } }
-@keyframes rise { to { transform: translate(24px, -108vh); } }
 @keyframes twinkle { from { opacity: .05; } to { opacity: .9; } }
 .who, #login { min-width: 0; max-width: 100%; }
 @container (max-width: 540px) {
@@ -289,7 +259,7 @@ input, select { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 1
   #login { padding: 0 10px; font-size: 13px; gap: 5px; } #login b { max-width: none; } #adminBtn { padding: 0 10px; font-size: 12px; }
 }
 @container (max-width: 440px) { nav { padding-inline: 5px; } nav button { font-size: 11px; } }
-@media (prefers-reduced-motion: reduce) { #air, .tree .leaves, .wcoin svg, #reveal::before { animation: none !important; } #air { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tree .leaves, #reveal::before { animation: none !important; } }
 .card .hot.many { font-size: 9px; } .card .hot.many svg { width: 13px; height: 13px; }
 
 /* ---------- 인트로 ---------- */
@@ -308,3 +278,6 @@ input, select { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 1
 #intro p { position: absolute; left: 0; right: 0; bottom: 9%; display: grid; justify-items: center; gap: 9px; font-size: 19px; -webkit-text-stroke: 5px #10131c; paint-order: stroke fill; pointer-events: none; animation: bump .45s infinite; } #intro.boom p { visibility: hidden; }
 #intro p b { width: 190px; height: 16px; padding: 2px; border: 2px solid #fff; border-radius: 9px; background: #10131caa; } #intro p i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(#ffe98a, #ff9d1c); }
 #intro.done { opacity: 0; transition: opacity .15s; }
+/* ---------- 렉 줄이기 ---------- */
+#view.covered { visibility: hidden; } .resting .leaves { animation-play-state: paused; }
+.lite .tree:not(.shaking) .leaves { animation: none; } .lite .smith, .lite #snap .skull, .lite #events svg, .lite .angry svg { filter: none; } .lite .rays { display: none; }

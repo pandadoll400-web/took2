@@ -35,6 +35,8 @@
   let fishing = null, cutting = false, messageText = '';
   let panel = null, tab = '', fuseSlots = [], confirmReset = false, codeText = '';
   let reveals = [], revealT, saveWarned = false;
+  const LITE = { auto: '자동', on: '켜짐', off: '꺼짐' };
+  let lite = Save.lite() === 'on';
 
   /* ---------- 도우미 ---------- */
   function fmt(n) {
@@ -55,8 +57,31 @@
     el.className = cls; el.innerHTML = html; parent.append(el);
     return el;
   };
-  const put = (el, x, y, z = y) => { el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.zIndex = Math.round(z); };
+  const spot = new WeakMap(); // 마지막으로 놓은 자리. 그대로면 화면을 건드리지 않는다
+  const put = (el, x, y, z = y) => {
+    z = Math.round(z);
+    const o = spot.get(el);
+    if (o && o.x === x && o.y === y && o.z === z) return;
+    spot.set(el, { x, y, z });
+    el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.zIndex = z;
+  };
+  // 계속 움직이는 것은 translate로 옮긴다. 화면 배치를 다시 계산하지 않아서 가볍다
+  const move = (el, x, y, z = y) => {
+    z = Math.round(z / 4) * 4;
+    const o = spot.get(el) || {};
+    if (!o.moves) el.classList.add('mover');
+    if (o.x !== x || o.y !== y) el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+    if (o.z !== z) el.style.zIndex = z;
+    spot.set(el, { x, y, z, moves: true });
+  };
+  const flag = (el, name, on) => { if (el.classList.contains(name) !== on) el.classList.toggle(name, on); };
+  const show = (el, on) => { if (el.hidden === on) el.hidden = !on; };
+  const drawn = new WeakMap();
+  const fill = (el, html) => { if (drawn.get(el) !== html) { drawn.set(el, html); el.innerHTML = html; } }; // 바뀐 것만 다시 그린다
+  let saveT = 0;
+  const saveSoon = () => { saveT = saveT || setTimeout(save, 500); }; // 연달아 줍는 동안에는 모아서 저장한다
   function save() {
+    clearTimeout(saveT); saveT = 0;
     if (Cloud.frozen()) return; // 로그인하는 중이거나 다른 기기에서 접속했다
     if (!Save.save(s) && !saveWarned) { saveWarned = true; toast('이 브라우저에서는 저장이 안 돼요'); }
   }
@@ -103,7 +128,7 @@
       zone.style.background = `${Art.pattern(b)}, ${b.ground}`;
       const parts = [zone];
       propSpots.forEach(([x, y], k) => { if (!i && [3, 5, 9].includes(k)) return; const el = make('thing prop', Art.prop(b.id, k)); put(el, x, top + y); parts.push(el); });
-      const tree = make('thing tree', Art.tree(b));
+      const tree = make('thing tree', Art.treeParts(b));
       put(tree, 200, top + 310, top + 290); parts.push(tree);
       const hit = make('treeHit', '', world, 'button');
       hit.dataset.go = 'tree'; hit.setAttribute('aria-label', '나무 흔들기');
@@ -119,6 +144,7 @@
     });
     const plaza = els.plaza = make('plaza', '<button data-go="fish"></button>');
     put(plaza, 0, GROUND, 1);
+    world.append(Stage.canvas);
     els.me = make('thing person');
     els.pet = make('thing pet', Art.milk());
     els.order = make('order');
@@ -131,6 +157,7 @@
   function resize() {
     u = $('view').clientWidth / 400;
     viewH = $('view').clientHeight / u;
+    Stage.size($('view').clientWidth, viewH, u, lite ? .75 : Math.min(2, devicePixelRatio || 1));
   }
 
   /* ---------- 화면 갱신 ---------- */
@@ -163,8 +190,8 @@
   function renderOrder() {
     const o = s.order, have = L.count(s, o.id), pay = L.reward(s);
     els.order.classList.toggle('ok', have >= o.n);
-    els.order.innerHTML = `<span class="pic">${Art.char(o.id)}</span><div>${D.chars[o.id].name} ${Math.min(have, o.n)}/${o.n}<br><em>+${fmt(pay.money)}원${boostText(pay.boost)}</em><br><em>XP ${fmt(pay.xp)}</em></div>
-      <button data-act="skip" aria-label="다른 손님 부르기" title="다른 손님">↻</button>`;
+    fill(els.order, `<span class="pic">${Art.char(o.id)}</span><div>${D.chars[o.id].name} ${Math.min(have, o.n)}/${o.n}<br><em>+${fmt(pay.money)}원${boostText(pay.boost)}</em><br><em>XP ${fmt(pay.xp)}</em></div>
+      <button data-act="skip" aria-label="다른 손님 부르기" title="다른 손님">↻</button>`);
     syncGuests(); syncGround();
   }
   // 주문 목록과 화면의 줄을 맞춘다. 빠진 손님은 걸어 나가고 새 손님은 뒤에 선다.
@@ -177,7 +204,7 @@
   function syncRow(row, orders, biome) {
     for (const g of (row || []).filter((x) => !orders.includes(x.order))) {
       g.el.classList.add('walk'); g.el.style.pointerEvents = 'none';
-      g.el.animate([{ translate: '0 0', opacity: 1 }, { translate: '-70px -130px', opacity: 0 }], 900).onfinish = () => g.el.remove();
+      g.el.animate([{ transform: 'translate(-50%, -100%)', opacity: 1 }, { transform: 'translate(calc(-50% - 70px), calc(-100% - 130px))', opacity: 0 }], 900).onfinish = () => g.el.remove();
     }
     return orders.map((order, i) => {
       const old = row?.find((g) => g.order === order);
@@ -190,19 +217,31 @@
   // 바닥에 떨어진 캐릭터와 럭키블럭
   const TRAITS = L.traitIds;
   const items = new Map();
+  // 특성마다 캐릭터 둘레에서 나는 빛과, 붙은 그림의 자리 [x, y, 폭, 높이](캐릭터 칸은 46x50)
+  const GLOW = { meteor: [[5, '#f04bf2'], [2, '#f04bf2']], rainbow: [[4, '#ffe14a'], [3, '#ff6fb0']], extinct: [[5, '#4dffc0'], [3, '#9dffd8']], newyear: [[6, '#ffd84a'], [3, '#ff4d6a']], crab: [[5, '#ff5a36'], [2, '#ffb08c']] };
+  const HOT = { meteor: [-13, -20, 72, 78], rainbow: [-26, -26, 66, 70], newyear: [-18, -16, 82, 78], extinct: [28, -20, 44, 58], crab: [-18, 28, 36, 34] }, FRONT = ['extinct', 'crab'];
+  const wave = (t, time) => (1 - Math.cos(t / time * Math.PI)) / 2; // 0과 1 사이를 부드럽게 오간다
+  function itemSprite(item, on, settled) {
+    const block = item.id === 'block', [w, h] = block ? [68, 62] : [46, 50];
+    const body = Stage.picture(block ? Art.lucky() : Art.char(item.id), w, h, on.length ? GLOW[on[on.length - 1]] : [[4, block ? '#ffd84a' : rar(item.id).color]]);
+    const hots = [...on.filter((k) => !FRONT.includes(k)), ...on.filter((k) => FRONT.includes(k))].map((k) => ({ box: HOT[k], front: FRONT.includes(k), art: Stage.picture(Art.event(k), HOT[k][2], HOT[k][3]) }));
+    const list = [...hots.filter((q) => !q.front).map((q) => [q.art, ...q.box]), [body, 0, 0], ...hots.filter((q) => q.front).map((q) => [q.art, ...q.box])], key = item.id + on.join();
+    return Stage.add({ kind: ['item', block ? 'block' : '', ...on].join(' '), x: item.x, y: item.y, z: item.y + 320, draw(g, age) {
+      const k = settled ? 1 : Math.min(1, age / .65), fall = k * k;
+      Stage.shadow(0, -1.5, w / 2 - 6, 4.5, .31 * fall);
+      if (k < 1) { g.translate(0, -190 * (1 - fall)); Stage.turn(0, -h / 2, -3.84 * (1 - fall), .5 + .5 * fall); }
+      g.translate(-w / 2, -h - 6 * wave(age, .7));
+      const all = Stage.group(key, list);
+      if (all) Stage.stamp(all, 0, 0); else for (const [art, x, y] of list) Stage.stamp(art, x, y);
+    } });
+  }
   function syncGround(born = performance.now()) {
-    for (const [item, v] of items) if (!s.ground.includes(item)) { v.el.remove(); items.delete(item); }
+    for (const [item, v] of items) if (!s.ground.includes(item)) { Stage.remove(v.sprite); items.delete(item); }
     for (const item of s.ground) {
-      const old = items.get(item);
-      const look = TRAITS.filter((k) => item[k] === true).join();
+      const old = items.get(item), on = item.id === 'block' ? [] : TRAITS.filter((k) => item[k] === true), look = on.join();
       if (old && look === old.look) continue;
-      if (old) { old.el.remove(); born = old.born; }
-      const block = item.id === 'block', el = make('item' + (block ? ' block' : ''), block ? Art.lucky() : Art.char(item.id));
-      for (const kind of TRAITS) if (item[kind] === true) { el.classList.add(kind); el.insertAdjacentHTML('afterbegin', `<span class="hot ${kind}">${Art.event(kind)}</span>`); }
-      if (old) el.style.animation = 'none';
-      el.style.setProperty('--c', block ? '#ffd84a' : rar(item.id).color);
-      put(el, item.x, item.y, item.y + 320); // 나무에 가려지지 않게 위로
-      items.set(item, { el, born, look });
+      if (old) Stage.remove(old.sprite);
+      items.set(item, { sprite: itemSprite(item, on, !!old || born < 0), born: old ? old.born : born, look });
     }
   }
   const dropX = (a, b) => { const from = s.biome ? a : 128; return from + Math.random() * (b - from); }; // 초록 지형에서는 퓨즈 머신 자리를 피한다
@@ -219,27 +258,25 @@
   function renderGates() {
     const open = L.eventOn(s, 'fish');
     els.plaza.classList.toggle('open', open);
-    els.plaza.firstElementChild.innerHTML = open ? '🎣 낚시터' : '트리버스터2';
+    fill(els.plaza.firstElementChild, open ? '🎣 낚시터' : '트리버스터2');
     for (let i = 1; i < N; i++) {
       const b = D.biomes[i], mine = s.level >= b.level, open = i <= L.maxZone(s);
-      els['gate' + i].className = 'gate ' + (open ? 'open' : 'locked');
-      els['gate' + i].innerHTML = `<b>${open && !mine ? `🔓 ${b.name} 지형 · 지금만 열림` : open ? `▲ ${b.name} 지형` : `🔒 ${b.name} 지형 · LV. ${b.level}`}</b>`;
+      flag(els['gate' + i], 'open', open); flag(els['gate' + i], 'locked', !open);
+      fill(els['gate' + i], `<b>${open && !mine ? `🔓 ${b.name} 지형 · 지금만 열림` : open ? `▲ ${b.name} 지형` : `🔒 ${b.name} 지형 · LV. ${b.level}`}</b>`);
     }
     els.pet.hidden = !s.boxSpawned;
   }
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
   function renderAir() {
     const [mode, color, n] = { green: ['fall', '#c8f08a', 7], fire: ['rise', '#ffb03a', 20], rot: ['rise', '#b9c46a', 12], bolt: ['twinkle', '#fff27a', 16],
       ice: ['fall', '#ffffff', 26], toxic: ['rise', '#d8ff5a', 18], sea: ['rise', '#c9fbff', 18], space: ['twinkle', '#ffffff', 30] }[D.biomes[s.biome].id];
-    $('air').innerHTML = Array.from({ length: n }, () => {
-      const q = 3 + Math.random() * 5, t = 5 + Math.random() * 7;
-      return `<i class="${mode}" style="left:${Math.random() * 100}%;width:${q}px;height:${q}px;background:${color};opacity:.75;${mode === 'twinkle' ? `top:${Math.random() * 100}%;` : ''}animation-duration:${mode === 'twinkle' ? t / 5 : t}s;animation-delay:-${Math.random() * 10}s"></i>`;
-    }).join('');
+    Stage.air(mode, color, lite || calm.matches ? 0 : n);
   }
   let pressing = false; // 창 안을 누르고 있는 동안 다시 그리면 클릭이 사라진다
   function refresh() {
     renderHud(); renderOrder(); renderGates();
     if (panel && !pressing && !['INPUT', 'SELECT'].includes(document.activeElement?.tagName)) renderPanel(); // 글자를 쓰는 중에는 다시 그리지 않는다
-    save();
+    saveSoon();
   }
 
   /* ---------- 획득 연출 ---------- */
@@ -287,9 +324,15 @@
     }
     refresh();
   }
+  // 이번 프레임에 걸어온 길이 물건을 스쳤는지. 느린 화면에서도 지나치지 않는다
+  const from = { x: me.x, y: me.y };
+  function touched(o, w, h) {
+    const dx = me.x - from.x, dy = me.y - from.y, k = Math.min(1, Math.max(0, ((o.x - from.x) * dx + (o.y - from.y) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.abs(o.x - from.x - dx * k) < w && Math.abs(o.y - from.y - dy * k) < h;
+  }
   function tickGround(now) {
     for (const [item, v] of [...items]) {
-      if (now - v.born > 700 && Math.abs(item.x - me.x) < 32 && Math.abs(item.y - me.y) < 32) pickUp(item);
+      if (now - v.born > 700 && touched(item, 32, 32)) pickUp(item);
     }
     // 손님 가까이 가면 자동으로 납품한다.
     const g = spots.guest.at;
@@ -350,17 +393,18 @@
   /* ---------- 매 프레임 ---------- */
   const DIR = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
   function pose(el, x, y, dx, dy) {
-    put(el, x, y);
-    el.classList.toggle('walk', Math.abs(dx) + Math.abs(dy) > .05);
-    if (Math.abs(dx) > .1) el.classList.toggle('flip', dx < 0);
+    move(el, x, y);
+    flag(el, 'walk', Math.abs(dx) + Math.abs(dy) > .05);
+    if (Math.abs(dx) > .1) flag(el, 'flip', dx < 0);
   }
   function minY() {
     const i = raid ? Math.max(D.raid.prize[0], L.maxZone(s)) : L.maxZone(s); // 끝나는 순간에는 endRaid가 옮겨 준다
     return i === N - 1 ? 330 : zoneTop(i) + 92; // 마지막 지형은 나무까지만, 잠긴 문은 못 지나간다
   }
   function movePlayer(dt) {
+    from.x = me.x; from.y = me.y;
     if (raid?.down > 0 || snap) { pose(els.me, me.x, me.y, 0, 0); return; }
-    const step = (raid?.hold ? D.raid.carry : 240) * dt;
+    const step = (raid?.hold ? D.raid.carry : D.walk) * dt;
     let dx = stick.x, dy = stick.y;
     if (!panel) for (const k of keys) { dx += DIR[k][0]; dy += DIR[k][1]; }
     if (dx || dy) {
@@ -387,7 +431,7 @@
 
   function movePet(dt) {
     if (!s.boxSpawned) return;
-    const dx = me.x - pet.x, dy = me.y - 2 - pet.y, k = Math.hypot(dx, dy) > 40 ? Math.min(1, dt * 3.5) : 0;
+    const dx = me.x - pet.x, dy = me.y - 2 - pet.y, k = Math.hypot(dx, dy) > 40 ? Math.min(1, dt * 5.5) : 0;
     pet.x += dx * k; pet.y += dy * k;
     pose(els.pet, pet.x, pet.y, dx * k, dy * k);
   }
@@ -396,12 +440,12 @@
     rows.forEach((row, z) => row.forEach((g, i) => {
       const d = spots.guest.at[0] - i * GAP - g.x, dx = Math.abs(d) <= step ? d : Math.sign(d) * step;
       g.x += dx;
-      g.el.hidden = !zones[z].show; // 화면 밖 지형의 손님은 안 그린다
-      g.el.classList.toggle('front', i === 0 && z === s.biome); // 다른 지형의 맨 앞 손님은 말풍선 대신 작은 그림
+      show(g.el, !!zones[z].show); // 화면 밖 지형의 손님은 안 그린다
+      flag(g.el, 'front', i === 0 && z === s.biome); // 다른 지형의 맨 앞 손님은 말풍선 대신 작은 그림
       if (!g.placed || dx || g.moved) pose(g.el, g.x, abs('guest', 'at', z).y, dx, 0);
       g.placed = true; g.moved = !!dx;
     }));
-    els.order.hidden = !guestReady();
+    show(els.order, !!guestReady());
     put(els.order, spots.guest.at[0], y - 118, 9000);
   }
   function tickShake(dt) {
@@ -410,26 +454,34 @@
     const time = D.axes[s.axe].time;
     if (bitT <= 0) { // 흔들릴 때 떨어지는 나뭇잎
       bitT = .13;
-      const el = make('bit'), x = 110 + Math.random() * 180, y = zoneTop(s.biome) + 90 + Math.random() * 110;
-      el.style.background = D.biomes[s.biome].leaf; put(el, x, y, 9998);
-      el.animate([{ transform: 'none' }, { transform: `translate(${Math.random() * 60 - 30}px, 150px) rotate(400deg)`, opacity: 0 }], 1000).onfinish = () => el.remove();
+      const x = 110 + Math.random() * 180, y = zoneTop(s.biome) + 90 + Math.random() * 110, dx = Math.random() * 60 - 30, color = D.biomes[s.biome].leaf;
+      Stage.add({ x, y, z: 9998, life: 1, draw(g, t) { g.globalAlpha = 1 - t; g.translate(dx * t, 150 * t); g.rotate(7 * t); g.fillStyle = color; g.beginPath(); g.ellipse(0, 0, 4.5, 3, 0, 0, 7); g.fill(); } });
     }
     if (shakeT >= time) { shakeT = 0; finishShake(); }
     $('action').firstElementChild.style.width = Math.min(100, shakeT / time * 100) + '%';
+  }
+  function coinSprite(c) {
+    const art = Stage.picture(Art.wingCoin(), 60, 38);
+    return Stage.add({ kind: 'wcoin', x: c.x, y: c.y, z: c.y + 40, draw(g, age) {
+      const k = Math.min(1, age / .7) - 1, up = 1 + 2.2 * k ** 3 + 1.2 * k * k; // 살짝 튀면서 떨어진다
+      Stage.shadow(0, 8, 14, 3.5, .2);
+      if (k < 0) { g.globalAlpha = 1 + k; g.translate(0, -120 * (1 - up)); Stage.turn(0, -11, 0, .4 + .6 * up); }
+      Stage.stamp(art, -30, -30 - 6 * wave(age, 1.3));
+    } });
   }
   function tickCoins(dt) {
     coinT -= dt;
     if (coinT <= 0) {
       coinT = D.coin.every;
       if (coins.filter((c) => zoneAt(c.y) === s.biome).length < D.coin.max) {
-        const c = { x: dropX(40, 360), y: zoneTop(s.biome) + 335 + Math.random() * 60, el: make('wcoin', Art.wingCoin()), age: 0 };
-        put(c.el, c.x, c.y, c.y + 40); coins.push(c);
+        const c = { x: dropX(40, 360), y: zoneTop(s.biome) + 335 + Math.random() * 60, age: 0 };
+        c.sprite = coinSprite(c); coins.push(c);
       }
     }
     for (const c of [...coins]) {
       c.age += dt;
-      if (c.age > .5 && Math.abs(c.x - me.x) < 32 && Math.abs(c.y - me.y) < 34) {
-        coins.splice(coins.indexOf(c), 1); c.el.remove();
+      if (c.age > .5 && touched(c, 32, 34)) {
+        coins.splice(coins.indexOf(c), 1); Stage.remove(c.sprite);
         L.pickCoin(s); pop('+1', c.x, c.y - 40, '#ffd84a'); beep(990, 1320); bump('.pill.coin'); refresh();
       }
     }
@@ -453,10 +505,11 @@
     for (const kind of TRAITS) if (D.events[kind].fall && live.includes(kind) && (fallT[kind] -= dt) <= 0) { fallT[kind] = D.events[kind].fall; dropMeteor(kind); }
     tickWalkers(dt);
     if (live.includes('rainbow') && (streakT -= dt) <= 0) {
-      streakT = .28;
-      const el = make('streak', Art.event('rainbow'), $('air')), w = 34 + Math.random() * 50;
-      Object.assign(el.style, { width: w + 'px', height: w + 'px', left: Math.random() * 110 - 25 + '%', top: Math.random() * 60 - 25 + '%' });
-      el.animate([{ transform: 'translate(-80px, -80px)', opacity: 0 }, { opacity: 1, offset: .25 }, { opacity: 1, offset: .75 }, { transform: 'translate(230px, 230px)', opacity: 0 }], 1100).onfinish = () => el.remove();
+      streakT = lite ? .9 : .28;
+      const w = 34 + Math.random() * 50, art = Stage.picture(Art.event('rainbow'), 72, 72);
+      Stage.add({ screen: true, x: (Math.random() * 1.1 - .25) * 400, y: (Math.random() * .6 - .25) * viewH, z: 9999, life: 1.1, draw(g, t) {
+        t /= 1.1; g.globalAlpha = Math.min(1, t * 4, (1 - t) * 4); Stage.stamp(art, -80 + 310 * t, -80 + 310 * t, w);
+      } });
     }
   }
   const aimable = () => s.ground.filter((g) => zoneAt(g.y) === s.biome && performance.now() - (items.get(g)?.born ?? Infinity) > 700);
@@ -479,21 +532,50 @@
     pop(`${D.events[kind].name} x2!`, item.x, item.y - 50, D.events[kind].color); beep(520, 780, 1040); syncGround(); save();
   }
   const SPARK = ['#ff4d6a', '#ffd84a', '#4fe0ff', '#b57bff', '#6dff8a', '#ff9d3a'];
-  function burst(x, y, n = 14) {
-    for (let i = 0; i < n; i++) {
-      const el = make('spark'), a = i / n * 6.283, q = 40 + Math.random() * 34;
-      el.style.background = SPARK[i % 6]; put(el, x, y - 24, 9998);
-      el.animate([{ transform: 'none' }, { transform: `translate(${Math.cos(a) * q}px, ${Math.sin(a) * q}px)`, opacity: 1, offset: .6 }, { transform: `translate(${Math.cos(a) * q}px, ${Math.sin(a) * q + 30}px) scale(.3)`, opacity: 0 }], 700).onfinish = () => el.remove();
-    }
+  function burst(x, y) {
+    const n = lite ? 7 : 14, far = Array.from({ length: n }, () => 40 + Math.random() * 34);
+    Stage.add({ x, y: y - 24, z: 9998, life: .7, draw(g, t) {
+      t /= .7;
+      const out = Math.min(1, t / .6), late = Math.max(0, (t - .6) / .4);
+      far.forEach((q, i) => {
+        const a = i / n * 6.283, px = Math.cos(a) * q * out, py = Math.sin(a) * q * out + 30 * late, size = 4 * (1 - .7 * late);
+        g.globalAlpha = (1 - late) * .35; g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, size * 2, 0, 7); g.fill();
+        g.globalAlpha = 1 - late; g.fillStyle = SPARK[i % 6]; g.beginPath(); g.arc(px, py, size, 0, 7); g.fill();
+      });
+    } });
+  }
+  // 떨어진 자리에 퍼지는 동그란 충격. [테두리, 안쪽 색]
+  const RING = { meteor: ['#ff9dfb', '#f04bf2'], rainbow: ['#ffe14a', '#7fdcff'], newyear: ['#ffd84a', '#ff4d6a'], dust: ['#e8d3b0', '#b9986a'] };
+  function crater(kind, x, y, time = .6) {
+    const [edge, color] = RING[kind];
+    Stage.add({ kind: 'crater ' + kind, x, y, life: time, draw(g, t) {
+      t /= time; const q = .2 + 1.3 * t, fire = g.createRadialGradient(0, 0, 0, 0, 0, 55);
+      fire.addColorStop(0, '#fff'); fire.addColorStop(.35, color); fire.addColorStop(.7, color + '00');
+      g.globalAlpha = 1 - t; g.scale(q, q * .42);
+      g.fillStyle = fire; g.beginPath(); g.arc(0, 0, 55, 0, 7); g.fill();
+      g.strokeStyle = edge; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 51, 0, 7); g.stroke();
+    } });
+  }
+  // 돌아다니는 해골(팔다리를 흔드는 다섯 자세)과 꽃게
+  function walkerSprite(w) {
+    const bone = w.kind === 'extinct', art = Art.event(w.kind);
+    const poses = bone ? [-1, -.5, 0, .5, 1].map((k) => Stage.picture(Art.posed(art, k), 62, 80, [[6, '#4dffc0']])) : [Stage.picture(art, 50, 50)];
+    return Stage.add({ kind: 'walker ' + w.kind, x: -99, y: -99, draw(g, age) {
+      const step = wave(age, bone ? .3 : .16), hit = (performance.now() - (w.hit || -1e4)) / 380;
+      if (!bone) Stage.shadow(0, -2, 18, 4, .27);
+      if (hit < 1) Stage.turn(0, bone ? -38 : -23, -.21 * Math.sin(hit * Math.PI), 1 + .5 * Math.sin(hit * Math.PI));
+      g.translate(0, -2 * step); Stage.turn(0, bone ? -38 : -23, .087 * (step * 2 - 1), 1);
+      Stage.stamp(poses[Math.min(poses.length - 1, Math.round(step * (poses.length - 1)))], bone ? -31 : -25, bone ? -78 : -48);
+    } });
   }
   const walkers = [];
   function tickWalkers(dt) {
     for (const kind of TRAITS.filter((k) => D.events[k].walk)) {
       const mine = walkers.filter((w) => w.kind === kind), want = live.includes(kind) ? D.events[kind].walk : 0;
-      mine.slice(want).forEach((w) => { w.el.remove(); walkers.splice(walkers.indexOf(w), 1); });
+      mine.slice(want).forEach((w) => { Stage.remove(w.sprite); walkers.splice(walkers.indexOf(w), 1); });
       for (let i = mine.length; i < want; i++) {
-        const el = make('walker walk ' + kind, Art.event(kind));
-        walkers.push({ kind, el, zone: -1, item: null, look: 1 + i * .7 });
+        const w = { kind, zone: -1, item: null, look: 1 + i * .7 };
+        w.sprite = walkerSprite(w); walkers.push(w);
       }
     }
     for (const w of walkers) {
@@ -510,26 +592,26 @@
       if (w.item) { w.tx = w.item.x; w.ty = w.item.y + 2; }
       const dx = w.tx - w.x, dy = w.ty - w.y, d = Math.hypot(dx, dy), step = (w.run ? 330 : w.item ? 135 : 70) * dt;
       if (d <= Math.max(step, w.item ? 14 : 4)) {
-        if (w.item) { attach(w.item, w.kind); w.item = null; w.look = 1.2; w.el.firstElementChild.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5) rotate(-12deg)' }, { transform: 'scale(1)' }], 380); }
+        if (w.item) { attach(w.item, w.kind); w.item = null; w.look = 1.2; w.hit = performance.now(); }
         wander();
       } else { w.x += dx / d * step; w.y += dy / d * step; }
-      put(w.el, w.x, w.y, w.y + 321);
+      Object.assign(w.sprite, { x: w.x, y: w.y, z: w.y + 321 });
     }
   }
   function dropMeteor(kind) {
     const targets = targetsOf(kind), item = targets[Math.floor(Math.random() * targets.length)], at = item || emptySpot();
-    const el = make('meteorFall ' + kind, Art.event(kind)), year = kind === 'newyear';
-    put(el, at.x, at.y, 9997);
-    if (year) el.style.filter = `hue-rotate(${Math.random() * 360}deg) drop-shadow(0 0 10px #fff)`;
-    el.animate([{ transform: year ? `translate(${Math.random() * 120 - 60}px, -460px) scale(.5) rotate(400deg)` : 'translate(-210px, -420px) scale(1.5)' }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.5, 0, .9, .7)' }).onfinish = () => {
-      el.remove();
-      const hole = make('crater ' + kind);
-      put(hole, at.x, at.y, at.y);
-      hole.animate([{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(1.5)', opacity: 0 }], 600).onfinish = () => hole.remove();
+    const year = kind === 'newyear', [x, y, w] = year ? [-31, -56, 62] : kind === 'rainbow' ? [-53, -54, 74] : [-40, -66, 74], side = year ? Math.random() * 120 - 60 : -210;
+    const art = Stage.picture(Art.event(kind), w, w, [[9, year || kind === 'rainbow' ? '#fff' : '#f04bf2']], year ? Math.floor(Math.random() * 6) * 60 : 0);
+    Stage.add({ kind: 'meteorFall ' + kind, x: at.x, y: at.y, z: 9997, life: .65, draw(g, t) {
+      const far = 1 - (t / .65) ** 2.2;
+      g.translate(side * far, (year ? -460 : -420) * far); Stage.turn(x + w / 2, y + w / 2, year ? 7 * far : 0, year ? 1 - .5 * far : 1 + .5 * far);
+      Stage.stamp(art, x, y);
+    }, end() {
+      crater(kind, at.x, at.y);
       if (year) burst(at.x, at.y); else $('view').animate([{ translate: '0 0' }, { translate: '0 5px' }, { translate: '0 -3px' }, { translate: '0 0' }], 200);
       beep(...(year ? [900, 300] : [110, 70]));
       if (item) attach(item, kind);
-    };
+    } });
   }
   /* 타이탄 포지 스냅: 화면이 대장장이를 따라 내려오고, 내려치면 해골이 뜨면서 특성이 켜진다. 끝나면 농부에게 돌아온다 */
   const PAN = 1.4, HIT = PAN + D.snap.walk + .7, STEP = .6;
@@ -541,7 +623,7 @@
     endSnap(); closeFishing(); if (panel) close(); endFusing?.(); reveals = []; nextReveal();
     setShaking(false); stopMoving();
     snap = { on, t: 0, from: cam, y: zoneTop(1) + 335, stage: 0, step: 0, el: make('thing smith walk', Art.smith()) };
-    put(snap.el, 200, snap.y, snap.y + 330); banner('대장장이가 온다!'); beep(110, 90, 70);
+    move(snap.el, 200, snap.y, snap.y + 330); banner('대장장이가 온다!'); beep(110, 90, 70);
   }
   function grantSnap(on) { // 스냅과 같이 켜진 특성들. 돌려주는 값: 켜진 id들
     const ids = eventIds.filter((id) => served[id]?.on === on && L.joinEvent(s, id, served[id].end));
@@ -560,12 +642,11 @@
       f.y = zoneTop(1) + 335 + (zoneTop(0) + 420 - zoneTop(1) - 335) * walked / D.snap.walk;
       if (n > f.step) {
         f.step = n; quake(7); beep(70, 50);
-        const dust = make('crater dust'); put(dust, 200 + (n % 2 ? -24 : 24), f.y, f.y - 1);
-        dust.animate([{ transform: 'scale(.3)', opacity: .9 }, { transform: 'scale(1.3)', opacity: 0 }], 500).onfinish = () => dust.remove();
+        crater('dust', 200 + (n % 2 ? -24 : 24), f.y, .5);
       }
       if (walked >= D.snap.walk) { f.stage = 1; f.el.classList.remove('walk'); f.el.classList.add('hit'); }
     }
-    put(f.el, 200, f.y, f.y + 330); // 나무에 가려지지 않게
+    move(f.el, 200, f.y, f.y + 330); // 나무에 가려지지 않게
     if (f.stage === 1 && f.t >= HIT) {
       f.stage = 2; quake(16); beep(60, 90, 45, 520, 780, 1040);
       const ids = grantSnap(f.on);
@@ -656,7 +737,7 @@
     if (f.phase === 'idle') phase('charge', '놓으면 던져요!');
     else if (f.phase === 'bite') {
       f.got = L.fish(s);
-      if (f.got) { phase('pull'); splash(); beep(520, 700, 880); refresh(); }
+      if (f.got) { phase('pull'); splash(); beep(520, 700, 880); refresh(); save(); }
     }
   }
   function releaseFish() {
@@ -770,11 +851,11 @@
       if (row.t < 0) { row.marks.forEach((m) => { m.style.top = top + 118 + 'px'; }); continue; }
       if (!row.els.length) {
         row.marks.forEach((m) => m.remove()); row.marks = []; row.y = top - 20;
-        row.els = row.lanes.map((i) => { const el = make('thing angry walk', Art.angry()); el.style.left = laneX(i) + 'px'; return el; });
+        row.els = row.lanes.map((i) => { return make('thing angry', [1, -1].map((k) => `<div class="pose">${Art.posed(Art.angry(), k)}</div>`).join('')); });
       }
       const gap = row.y - me.y; // 이번 프레임 동안 스쳐 지나갔는지도 본다
       row.y += D.raid.speed * dt;
-      row.els.forEach((el) => { el.style.top = row.y + 'px'; el.style.zIndex = Math.round(row.y); });
+      row.els.forEach((el, i) => move(el, laneX(row.lanes[i]), row.y));
       const next = row.y - me.y, met = gap < 24 && next > -24;
       if (met && r.down <= 0 && r.safe <= 0 && row.lanes.some((i) => Math.abs(laneX(i) - me.x) < LANE * .46)) hitRaid();
       if (row.y > green - 6 || row.y > top + viewH + 160) { row.els.forEach((x) => x.remove()); r.rows.splice(r.rows.indexOf(row), 1); }
@@ -784,7 +865,7 @@
     // 신화 캐릭터: 닿으면 머리 위로 든다
     if (!r.hold && r.down <= 0 && Math.hypot(r.at.x - me.x, r.at.y - me.y) < 40) { r.hold = true; toast('잡았다! 일반 지형으로 뛰어요!'); beep(520, 660, 780, 1040); }
     if (r.hold) r.at = { x: me.x, y: me.y - 74 };
-    put(r.el, r.at.x, r.at.y, r.hold ? me.y + 1 : r.at.y + 320); r.el.classList.toggle('held', r.hold);
+    move(r.el, r.at.x, r.at.y, r.hold ? me.y + 1 : r.at.y + 320); r.el.classList.toggle('held', r.hold);
     const text = r.hold ? '▼ 일반 지형으로 데려가요!' : `▲ ${D.biomes[D.raid.prize[0]].name} 지형에서 신화 캐릭터 가져오기!`;
     if ($('goal').textContent !== text) $('goal').textContent = text;
     if (r.hold && me.y > green + 24) {
@@ -792,7 +873,7 @@
       s.raidWon = served.raid?.on || 0;
       live = live.filter((id) => id !== 'raid'); endRaid();
       if (got) reveal([got], '미니게임 성공!');
-      refresh();
+      refresh(); save();
     }
   }
   function hitRaid() {
@@ -802,11 +883,13 @@
     $('view').animate([{ translate: '0 0' }, { translate: '-7px 4px' }, { translate: '6px -4px' }, { translate: '0 0' }], 260);
   }
 
-  let last = performance.now(), lastMoney = '';
+  let last = performance.now(), lastMoney = '', lastView = '', odd = false;
   function frame(now) {
-    const dt = Math.min(.1, (now - last) / 1000);
+    const gap = (now - last) / 1000, dt = Math.min(.1, Math.max(0, gap));
     last = now;
+    flag($('view'), 'covered', cutting || !!fishing); flag($('game'), 'resting', !!panel); // 가려진 맵은 그리지 않는다
     if (cutting || !$('kicked').hidden) { requestAnimationFrame(frame); return; }
+    watchSpeed(gap);
     if (fishing) tickFish(dt);
     movePlayer(dt); movePet(dt); moveGuests(dt); tickShake(dt); tickCoins(dt); tickGround(now); tickEvents(dt); if (snap) tickSnap(dt); updateAction(); tickGuide(); tickCount();
     shownMoney += (s.money - shownMoney) * Math.min(1, dt * 9);
@@ -816,12 +899,14 @@
 
     const goal = clampCam(me.y - viewH * .5);
     if (snap) cam = snap.stage < 3 ? mix(snap.from, clampCam(snap.y - viewH * .58), smooth(snap.t / PAN)) : mix(snap.from, goal, smooth(snap.t - HIT - D.snap.show));
-    else cam += (goal - cam) * Math.min(1, dt * 7);
+    else cam += (goal - cam) * Math.min(1, dt * 10);
     if (Math.abs(goal - cam) < .2) cam = goal;
-    world.style.transform = `scale(${u}) translate(0, ${-cam}px)`;
+    const at = `scale(${u}) translate(0, ${-cam}px)`;
+    if (at !== lastView) { world.style.transform = lastView = at; }
+    if (!fishing && !(lite && (odd = !odd))) Stage.draw(now, cam); // 가벼운 모드에서는 두 번에 한 번만 그린다
     zones.forEach((z, i) => {
-      const show = zoneTop(i) < cam + viewH + 40 && zoneTop(i) + Z > cam - 40;
-      if (z.show !== show) { z.show = show; z.parts.forEach((el) => { el.hidden = !show; }); }
+      const seen = zoneTop(i) < cam + viewH + 40 && zoneTop(i) + Z > cam - 40;
+      if (z.show !== seen) { z.show = seen; z.parts.forEach((el) => { el.hidden = !seen; }); }
     });
     requestAnimationFrame(frame);
   }
@@ -972,6 +1057,7 @@
     code: ['코드', () => `<p style="margin-bottom:8px">코드를 입력하면 선물을 받아요</p><input id="codeInput" maxlength="20" autocomplete="off" aria-label="코드" placeholder="코드 입력">${btn(codeWait ? '잠시만요...' : '받기', 'code', !codeWait, 'wide')}${soldOut ? '<p class="soldout" role="alert">SOLD OUT!</p>' : ''}`],
     login: ['로그인', signPanel],
     settings: ['설정', () => `<div class="row"><div><h3>소리</h3></div>${btn(s.sound ? '켜짐' : '꺼짐', 'sound', true, s.sound ? '' : 'alt')}</div>
+      <div class="row"><div><h3>가벼운 모드</h3><p>렉이 걸리면 켜 보세요. 자동은 느릴 때 저절로 켜져요</p></div>${btn(LITE[Save.lite()], 'lite', true, lite ? '' : 'alt')}</div>
       <div class="row"><div><h3>조작</h3><p>화면을 누르고 끌면 조이스틱이 나와서 걸어가요. 나무나 머신은 가까이 가서 누르세요. 키보드는 방향키나 WASD, 스페이스로 클릭해요.</p></div></div>
       <div class="row"><div><h3>처음부터 다시</h3><p>${confirmReset ? '정말요? 모든 기록이 사라져요!' : Cloud.user() ? '이 계정의 기록을 지워요' : '지금 기록을 지워요'}</p></div>${btn(confirmReset ? '진짜 지우기' : '초기화', 'reset', true, 'red')}</div>
       <div class="row"><div><h3>튜토리얼</h3><p>하는 방법을 다시 봐요</p></div>${btn('다시 보기', 'guide')}</div>`],
@@ -1111,6 +1197,7 @@
       close(); beep(440, 550, 660);
     },
     sound() { s.sound = !s.sound; beep(660); },
+    lite() { const all = Object.keys(LITE); Save.setLite(all[(all.indexOf(Save.lite()) + 1) % all.length]); setLite(Save.lite() === 'on'); slow = 0; beep(660); },
     reset() {
       if (!confirmReset) { confirmReset = true; return; }
       const { raidWon } = s;
@@ -1118,6 +1205,23 @@
       swapState(null); s.raidWon = raidWon; joinServed();
     },
   };
+
+  /* ---------- 가벼운 모드 ---------- */
+  let slow = 0, tick = { n: 0, t: 0 }, warm = 0;
+  function setLite(on) {
+    if (lite === on) return;
+    lite = on; document.body.classList.toggle('lite', on); resize(); renderAir();
+  }
+  // 자동일 때: 3초 동안 1초에 40번도 못 그리는 일이 두 번 이어지면 켠다
+  function watchSpeed(gap) {
+    if (lite || Save.lite() !== 'auto') return;
+    if (gap > .5 || document.hidden || $('intro')) { tick = { n: 0, t: 0 }; warm = 0; return; } // 다른 탭에 갔다 왔거나 막 들어왔다
+    warm += gap; if (warm < 2) return;
+    tick.n++; tick.t += gap;
+    if (tick.t < 3) return;
+    slow = tick.n / tick.t < 40 ? slow + 1 : 0; tick = { n: 0, t: 0 };
+    if (slow === 2) { setLite(true); toast('렉이 있어서 가벼운 모드를 켰어요'); }
+  }
 
   /* ---------- 튜토리얼: 직접 해 보면 다음으로 넘어간다 ---------- */
   const STEPS = [
@@ -1159,7 +1263,7 @@
     endFusing?.(); reveals = []; nextReveal();
     s = crown(L.restore(raw)); L.fillLine(s);
     live = eventIds.filter((id) => L.eventOn(s, id)); here = s.biome;
-    coins.forEach((c) => c.el.remove()); coins = []; clearRows();
+    coins.forEach((c) => Stage.remove(c.sprite)); coins = []; clearRows();
     Object.assign(me, abs('tree')); me.y += 40; pet.x = me.x - 34; pet.y = me.y; cam = me.y - viewH * .5; shownMoney = s.money;
     syncGround(-1e4); renderFarmer(); renderAir();
   }
@@ -1215,7 +1319,7 @@
     if (el.dataset.open) { open(...el.dataset.open.split(':')); return; }
     const [name, arg] = el.dataset.act.split(':');
     actions[name](arg);
-    refresh();
+    refresh(); save();
     if (IMPORTANT.includes(name)) Cloud.soon();
   });
   $('close').addEventListener('click', close);
@@ -1264,17 +1368,22 @@
   addEventListener('blur', () => { stopMoving(); releaseFish(); });
   addEventListener('resize', resize);
   addEventListener('pagehide', () => { save(); Cloud.push(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   $('kicked').querySelector('button').addEventListener('click', () => location.reload());
 
-  build(); syncGround(-1e4); resize(); renderFarmer(); renderAir(); refresh();
+  document.body.classList.toggle('lite', lite);
+  build(); resize(); syncGround(-1e4); renderFarmer(); renderAir(); refresh(); save();
   cam = Math.max(0, Math.min(WORLD - viewH, me.y - viewH * .5));
   if (!Cloud.user() && !Save.seen('login')) { welcome = true; open('login'); }
   Intro.play({ biome: D.biomes[s.biome], chars: Object.keys(D.chars).filter((id) => D.chars[id].rarity < 5), skin: s.skin, axe: s.axe, beep }); // 비밀 캐릭터는 안 보여 준다
+  // 이모지 글꼴은 처음 쓸 때 화면이 멈칫한다. 인트로가 나오는 동안 미리 불러온다
+  const emoji = make('', Object.values(labels).join(' ') + ' 🔒🔓▲▼❗💥👆🪙🎉🔨⚙⏭↻✕', $('game'));
+  emoji.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;-webkit-text-stroke:0'; setTimeout(() => emoji.remove(), 1500);
   requestAnimationFrame(frame);
   Cloud.start({
     live: onLive, notice: toast,
     saved() { if (panel === 'login') refresh(); },
-    swap(raw) { swapState(raw); joinServed(); refresh(); },
+    swap(raw) { swapState(raw); joinServed(); refresh(); save(); },
     kicked() { stopMoving(); setShaking(false); $('kicked').hidden = false; },
   });
 })();

@@ -707,7 +707,7 @@ globalThis.Cutscene = (() => {
       await Promise.race([loadLib(), skipped.then(() => { done = true; })]);
       if (done) return;
       show = build(canvas, kind);
-      let ratio = Math.min(2, devicePixelRatio || 1);
+      let ratio = document.body.classList.contains('lite') ? .75 : Math.min(2, devicePixelRatio || 1);
       const fit = () => { show.ratio(ratio); show.size(box.clientWidth, box.clientHeight); };
       fit(); addEventListener('resize', fit);
       show.pose(0); show.draw(); // 첫 화면을 준비한 뒤에 시계를 시작한다
