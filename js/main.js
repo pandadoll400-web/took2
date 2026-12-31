@@ -1269,6 +1269,7 @@
   build(); syncGround(-1e4); resize(); renderFarmer(); renderAir(); refresh();
   cam = Math.max(0, Math.min(WORLD - viewH, me.y - viewH * .5));
   if (!Cloud.user() && !Save.seen('login')) { welcome = true; open('login'); }
+  Intro.play({ biome: D.biomes[s.biome], chars: Object.keys(D.chars).filter((id) => D.chars[id].rarity < 5), skin: s.skin, axe: s.axe, beep }); // 비밀 캐릭터는 안 보여 준다
   requestAnimationFrame(frame);
   Cloud.start({
     live: onLive, notice: toast,

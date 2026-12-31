@@ -291,3 +291,20 @@ input, select { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 1
 @container (max-width: 440px) { nav { padding-inline: 5px; } nav button { font-size: 11px; } }
 @media (prefers-reduced-motion: reduce) { #air, .tree .leaves, .wcoin svg, #reveal::before { animation: none !important; } #air { display: none; } }
 .card .hot.many { font-size: 9px; } .card .hot.many svg { width: 13px; height: 13px; }
+
+/* ---------- 인트로 ---------- */
+#intro { position: absolute; inset: 0; z-index: 65; overflow: hidden; touch-action: none; cursor: pointer; }
+#intro .back { --r: -9px; position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, #0000 20%, #0b0718d0 90%), var(--g); -webkit-mask: radial-gradient(circle at 50% 46%, #0000 var(--r), #000 calc(var(--r) + 3px)); mask: radial-gradient(circle at 50% 46%, #0000 var(--r), #000 calc(var(--r) + 3px)); }
+#intro .rays { position: absolute; left: 50%; top: 46%; width: 220vmax; height: 220vmax; margin: -110vmax; background: repeating-conic-gradient(#fff3 0 9deg, #0000 9deg 24deg); animation: spin 24s linear infinite; }
+#intro .oak { position: absolute; left: 50%; top: 17%; height: 56%; aspect-ratio: 240 / 310; transform: translateX(-50%); transform-origin: 50% 94%; } #intro.boom .oak, #intro.boom .man { visibility: hidden; }
+#intro .cracks { position: absolute; inset: 0; } #intro .cracks path { fill: none; stroke: #fff6b0; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; filter: drop-shadow(0 0 7px #ffb52e); }
+#intro .man { position: absolute; left: calc(50% - 128px); top: 53%; width: 96px; height: 151px; }
+#intro .fly { position: absolute; inset: 0; pointer-events: none; } #intro .fly > * { position: absolute; }
+#intro .fruit { width: 62px; height: 62px; margin: -31px; filter: drop-shadow(0 4px 4px #0006); } #intro .chip { width: 26px; height: 18px; margin: -9px -13px; border-radius: 60% 12%; } #intro .white { inset: 0; background: #fff; }
+#intro .hit { font-size: 30px; font-weight: 900; white-space: nowrap; color: #ffe14a; -webkit-text-stroke: 7px #2a0f1c; paint-order: stroke fill; }
+#intro h1 { position: absolute; left: 0; right: 0; top: 7%; display: flex; justify-content: center; font-size: clamp(38px, 13.5cqw, 72px); line-height: 1.1; font-weight: 900; color: #ffe14a; -webkit-text-stroke: 11px #3a1660; paint-order: stroke fill; pointer-events: none; transition: transform .3s, opacity .3s; }
+#intro h1 span { visibility: hidden; } #intro h1 .on { visibility: visible; animation: letter .45s cubic-bezier(.2, 1.7, .5, 1); } #intro h1 span:last-child { color: #ff7a5c; } #intro.boom h1 { transform: scale(1.12); }
+@keyframes letter { from { transform: translateY(26vh) scale(.1) rotate(-160deg); } }
+#intro p { position: absolute; left: 0; right: 0; bottom: 9%; display: grid; justify-items: center; gap: 9px; font-size: 19px; -webkit-text-stroke: 5px #10131c; paint-order: stroke fill; pointer-events: none; animation: bump .45s infinite; } #intro.boom p { visibility: hidden; }
+#intro p b { width: 190px; height: 16px; padding: 2px; border: 2px solid #fff; border-radius: 9px; background: #10131caa; } #intro p i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(#ffe98a, #ff9d1c); }
+#intro.done { opacity: 0; transition: opacity .15s; }
