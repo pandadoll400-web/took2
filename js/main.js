@@ -113,7 +113,7 @@
         el.dataset.go = name;
         put(el, spots[name].at[0], top + spots[name].at[1]); parts.push(el);
       }
-      if (!i) { const el = make('thing house', Art.house()); put(el, 292, top + 598); parts.push(el); } // 장식
+      const shop = make('thing house', Art.house()); put(shop, 292, top + 598); parts.push(shop); // 손님 줄 옆 장식
       zones[i] = { parts, tree };
       if (i) { els['gate' + i] = make('gate'); put(els['gate' + i], 0, top + Z - 17, top + Z + 300); parts.push(els['gate' + i]); }
     });
