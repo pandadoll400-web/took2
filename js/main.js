@@ -170,11 +170,11 @@
   // 주문 목록과 화면의 줄을 맞춘다. 빠진 손님은 걸어 나가고 새 손님은 뒤에 선다.
   function syncGuests() {
     L.fillLines(s);
-    D.biomes.forEach((b, z) => { const orders = z === s.biome ? [s.order, ...s.queue] : s.lines[z]; if (orders) rows[z] = syncRow(rows[z], orders); });
+    D.biomes.forEach((b, z) => { const orders = z === s.biome ? [s.order, ...s.queue] : s.lines[z]; if (orders) rows[z] = syncRow(rows[z], orders, b.id); });
     guests = rows[s.biome];
   }
   function clearRows() { rows.forEach((row) => row.forEach((g) => g.el.remove())); rows.length = 0; guests = []; }
-  function syncRow(row, orders) {
+  function syncRow(row, orders, biome) {
     for (const g of (row || []).filter((x) => !orders.includes(x.order))) {
       g.el.classList.add('walk'); g.el.style.pointerEvents = 'none';
       g.el.animate([{ translate: '0 0', opacity: 1 }, { translate: '-70px -130px', opacity: 0 }], 900).onfinish = () => g.el.remove();
@@ -182,7 +182,7 @@
     return orders.map((order, i) => {
       const old = row?.find((g) => g.order === order);
       if (old) return old;
-      const el = make('thing person guest', `${Art.guest(order.look)}<span class="want">${Art.char(order.id)}</span>`);
+      const el = make('thing person guest', `${Art.guest(order.look, biome)}<span class="want">${Art.char(order.id)}</span>`);
       el.dataset.go = 'guest';
       return { order, el, x: row ? Math.min(-30, ...row.map((g) => g.x - GAP)) : spots.guest.at[0] - i * GAP }; // 줄이 처음 생길 때는 벌써 서 있다
     });

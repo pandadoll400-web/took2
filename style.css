@@ -20,7 +20,7 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .tree.shaking .leaves { animation: shake .16s infinite alternate; }
 .treeHit { position: absolute; width: 216px; height: 290px; border-radius: 46%; }
 .board { width: 74px; height: 74px; } .machine { width: 112px; height: 123px; } .house { width: 158px; height: 164px; pointer-events: none; }
-.want { position: absolute; left: 10px; top: -26px; width: 30px; height: 30px; padding: 2px; border-radius: 9px; background: #101727e6; border: 1.5px solid #6d83b5; }
+.want { position: absolute; left: 10px; top: -35px; width: 30px; height: 30px; padding: 2px; border-radius: 9px; background: #101727e6; border: 1.5px solid #6d83b5; }
 .front .want { display: none; }
 .gate { position: absolute; left: 0; width: 400px; height: 34px; pointer-events: none; }
 .gate b { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap; padding: 5px 16px; border-radius: 10px; font-size: 13px; background: #111827; border: 2px solid #ff9d1c; box-shadow: 0 4px 10px #0007; }

@@ -116,7 +116,7 @@ globalThis.Art = (() => {
       </filter>
       ${D.biomes.map((b) => rad('leaf-' + b.id, mix(b.leaf, '#ffffff', .14), mix(b.leaf, '#0a2a30', .42)) + lin('bark-' + b.id, mix(b.trunk, '#000000', .5), mix(b.trunk, '#000000', .15), 0)).join('')}
       ${D.skins.map((k) => lin('body-' + k.id, k.shirt, mix(k.pants, '#10182c', .35))).join('')}
-      ${rad('skin', '#fffbe6', '#f0b850', '<stop offset=".55" stop-color="#ffe9b0"/>')}${rad('gold', '#fff0a0', '#f0940f', '<stop offset=".5" stop-color="#ffcf33"/>')}${lin('wood', '#8a3a1c', '#54200f', 0)}${lin('plank', '#9a6844', '#5f3a28')}${lin('door', '#3f9a58', '#1f6a3f')}
+      ${rad('skin', '#fffbe6', '#f0b850', '<stop offset=".55" stop-color="#ffe9b0"/>')}${rad('skin-fire', '#ffe9cf', '#e8804a', '<stop offset=".55" stop-color="#ffc9a0"/>')}${rad('skin-rot', '#eef8c8', '#7fa64a', '<stop offset=".55" stop-color="#c4dd8a"/>')}${rad('skin-ice', '#ffffff', '#8fc4e8', '<stop offset=".55" stop-color="#e2f2fc"/>')}${rad('skin-toxic', '#fbffd8', '#a4cc2f', '<stop offset=".55" stop-color="#e2f58a"/>')}${rad('skin-space', '#f6e8ff', '#a37be0', '<stop offset=".55" stop-color="#dcc2fa"/>')}${rad('gold', '#fff0a0', '#f0940f', '<stop offset=".5" stop-color="#ffcf33"/>')}${lin('wood', '#8a3a1c', '#54200f', 0)}${lin('plank', '#9a6844', '#5f3a28')}${lin('door', '#3f9a58', '#1f6a3f')}
     </defs></svg>`;
   }
 
@@ -134,9 +134,9 @@ globalThis.Art = (() => {
     guest: '',
   };
   const eyes = c(34, 33, 2.8, '#111') + c(46, 33, 2.8, '#111');
-  const bodyArt = (fill, head) => shadow(40, 101, 24, 7)
+  const bodyArt = (fill, head, arm = '#ffdc94') => shadow(40, 101, 24, 7)
     + `<g class="leg a">${r(29, 80, 9, 20, 3, '#2a3348')}</g><g class="leg b">${r(42, 80, 9, 20, 3, '#2a3348')}</g>`
-    + r(14, 56, 9, 23, 4, '#ffdc94') + `<g class="arm">${r(57, 56, 9, 23, 4, '#ffdc94')}<g class="held" transform="translate(50 40) scale(.62)"></g></g>`
+    + r(14, 56, 9, 23, 4, arm) + `<g class="arm">${r(57, 56, 9, 23, 4, arm)}<g class="held" transform="translate(50 40) scale(.62)"></g></g>`
     + r(24, 52, 32, 34, 7, fill) + head;
   function farmer(skinId, behind = false) {
     const s = D.skins.find((k) => k.id === skinId);
@@ -149,12 +149,24 @@ globalThis.Art = (() => {
   const angry = () => soft('0 -14 80 126', bodyArt('#7d3b26', angryHead + line('M12 8l-7-7M10 18H1M68 8l7-7M70 18h9', '#fff', 3.5)) + line('M70 98V2M60 4v14q0 6 10 6t10-6V4M70 2v20', '#4b2c18', 4.5) + line('M60 4v14q0 6 10 6t10-6V4M70 2v20', '#d5dde6', 2.5), '성난 농부');
   const angryFace = () => soft('0 0 100 100', e(50, 50, 48, 48, '#3a0d0d', 'opacity=".55"') + `<g transform="translate(-22 -4) scale(1.8 1.75)">${angryHead}</g>`, '성난 농부');
 
-  // 안경 쓴 동그란 손님
-  function guest(look) {
-    const col = ['#ff9f6b', '#7cc7ff', '#c9a0ff', '#8fe08a', '#ff9fc4', '#ffd45e'][look % 6];
+  // 안경 쓴 동그란 손님. 지형마다 옷차림이 다르다. cloth: 옷 색, skin: 피부, arm: 소매, extra: 옷 위 장식, hats: 머리(번갈아 나온다)
+  const bobble = (k) => c(40, -2, 6, '#fff') + p('M17 24Q17 2 40 2t23 22z', k) + r(14, 19, 52, 9, 4.5, '#fff');
+  const flameHair = p('M18 22Q12 4 24-4q0 7 6 9Q31-8 43-13q-2 9 6 15 5-3 5-9 14 10 8 29-22-12-44 0z', '#ff7a1f') + p('M27 16q0-8 6-11 2 4 5 4 1-7 6-10 0 7 5 10 4 3 3 8-13-5-25-1z', '#ffd84a');
+  const LOOKS = {
+    green: { cloth: ['#ff9f6b', '#7cc7ff', '#c9a0ff', '#8fe08a', '#ff9fc4', '#ffd45e'], hats: [(k) => e(40, 11, 19, 6, k) + p('M27 10Q27-5 40-5t13 15z', mix(k, '#000000', .25)), () => line('M34 10q-2-8 4-11M42 9q2-8 8-8', '#5e2f0c', 4), () => e(40, 13, 30, 7, '#d9a53f') + p('M25 12Q25-5 40-5t15 17q-15 5-30 0z', '#f0c45c') + line('M26 8q14 6 28 0', '#c9472f', 4)] },
+    fire: { skin: 'skin-fire', arm: '#c4452a', cloth: ['#c4342a', '#e0561f', '#a82a3a'], extra: line('M25 66h30M25 77h30', '#ffd84a', 4), hats: [() => p('M14 21Q16-3 40-3t26 24q6 1 8 5-34-9-68 0 2-4 8-5z', '#d92f24') + p('M36-5h8v20h-8z', '#ffd84a') + p('M33 5h14v8q-7 7-14 0z', '#fff3cf'), () => flameHair] },
+    rot: { skin: 'skin-rot', arm: '#9cc46a', cloth: ['#6b5a7a', '#5d6b4a', '#7a5a48'], extra: p('M24 80l5 8 5-7 6 8 5-8 5 7 6-8v7H24z', '#4a4f35') + r(28, 60, 10, 9, 2, '#a88f5a') + line('M30 62l6 5M36 62l-6 5', '#3d3a2a', 1.6), hats: [() => line('M20 19l38-6', '#f3ecd8', 7) + line('M20 25l36-7', '#ddd2b6', 3), () => e(40, 13, 25, 7, '#5d3a78') + p('M20 12Q21-9 40-9t20 21q-20 6-40 0z', '#8a56ad') + c(31, 2, 4, '#e8d8f4') + c(47, -2, 3, '#e8d8f4') + c(50, 8, 3, '#e8d8f4'), () => line('M26 14l-6-9M40 9V-3M53 14l7-8', '#4b5a2c', 4)] },
+    bolt: { arm: '#ffd21f', cloth: ['#ffd21f', '#ffbe1a', '#ffe04a'], extra: p('M42 56l-9 14h6l-3 12 12-16h-7l4-10z', '#3a3f8f'), hats: [() => p('M13 36Q9 6 40 4t27 32q-6-18-27-18T13 36z', '#ffd21f') + p('M20 21q20-11 40 0', 'none', 'stroke="#d99a0c" stroke-width="3"'), () => p('M17 24L10 6l12 5 1-16 11 10 7-15 7 15 11-9 0 15 12-4-8 17q-23-13-46 0z', '#6a63e0')] },
+    ice: { skin: 'skin-ice', arm: '#4f9bd9', cloth: ['#4f9bd9', '#6f7fe0', '#5cc0d0'], extra: r(22, 52, 36, 9, 4.5, '#e84a5f') + r(44, 57, 9, 19, 3, '#e84a5f') + line('M45 72h7', '#fff', 2.5) + c(33, 70, 2, '#fff') + c(33, 79, 2, '#fff'), hats: [bobble, () => p('M16 32Q14 6 40 6t24 26', 'none', 'stroke="#3f4a66" stroke-width="5"') + c(15, 34, 8, '#ff8fb0') + c(65, 34, 8, '#ff8fb0'), bobble] },
+    toxic: { skin: 'skin-toxic', arm: '#e8d21f', cloth: ['#f0dc2a', '#ffb41f', '#c9e03a'], extra: c(40, 69, 9, '#22261c') + [0, 120, 240].map((a) => p('M40 69L36 62a8 8 0 0 1 8 0z', '#f0dc2a', `transform="rotate(${a} 40 69)"`)).join('') + c(40, 69, 2, '#22261c'), mask: r(31, 43, 18, 13, 6, '#4b5160') + c(29, 50, 5, '#7be04a') + c(51, 50, 5, '#7be04a'), hats: [(k) => p('M12 38Q8 4 40 3t28 35q-5-20-28-20T12 38z', k) + r(35, 6, 10, 7, 2, '#22261c'), () => line('M32 11q-6-8-1-14M48 11q6-8 1-14', '#7be04a', 4) + c(31, -5, 4.5, '#c8ff5a') + c(49, -5, 4.5, '#c8ff5a')] },
+    sea: { arm: '#ffffff', cloth: ['#ffffff', '#f4fbff'], extra: line('M26 60h28M26 68h28M26 76h28', '#2f7fd0', 4) + p('M30 52h20l-10 9z', '#e84a5f'), hats: [() => p('M21 15h38l-3-12q-16-7-32 0z', '#fff') + r(18, 11, 44, 8, 4, '#2f5fb0') + c(40, 7, 3, '#ffcf33'), () => line('M66 40V6q0-5 5-5', '#ff8a2e', 5) + line('M16 28h48', '#1f8f9a', 5), () => star(40, 6, 5, 14, 6, '#ff9147') + c(37, 5, 1.5, '#5a2a10') + c(43, 5, 1.5, '#5a2a10')] },
+    space: { arm: '#e6e9f4', cloth: ['#eef0fa', '#dfe4f6', '#f6eefe'], skins: ['skin', 'skin-rot', 'skin-space'], extra: r(31, 63, 18, 13, 3, '#5a6390') + c(36, 67, 2, '#ff5a6a') + c(42, 67, 2, '#6dff8a') + line('M35 72h10', '#7fdcff', 2), hats: [() => c(40, 33, 30, '#bfe6ff', 'opacity=".3"') + c(40, 33, 30, 'none', 'stroke="#e6e9f4" stroke-width="4"') + line('M20 22q5-9 14-11', '#fff', 4), () => line('M31 11L25-4M49 11l6-15', '#8f7be0', 4) + c(24, -6, 5, '#ff7ad9') + c(56, -6, 5, '#ff7ad9')] },
+  };
+  function guest(look, biome = 'green') {
+    const k = LOOKS[biome], pick = (list) => list[look % list.length], col = pick(k.cloth);
     const g = (x) => c(x, 34, 8.5, '#fff', 'stroke="#1c1c28" stroke-width="3"') + c(x, 35, 2.8, '#111');
-    return soft('0 -14 80 126', bodyArt(col, c(40, 34, 25, 'url(#skin)') + g(30) + g(50) + line('M38.5 33h3', '#1c1c28', 3) + line('M34 49q6 5 12 0', '#7a3a1a', 2.6)
-      + (look % 3 ? line('M34 10q-2-8 4-11M42 9q2-8 8-8', '#5e2f0c', 4) : e(40, 11, 19, 6, col) + p('M27 10Q27-5 40-5t13 15z', mix(col, '#000000', .25)))), '손님');
+    return soft('0 -14 80 126', bodyArt(col, (k.extra || '') + c(40, 34, 25, `url(#${k.skins ? pick(k.skins) : k.skin || 'skin'})`) + g(30) + g(50) + line('M38.5 33h3', '#1c1c28', 3) + (k.mask || line('M34 49q6 5 12 0', '#7a3a1a', 2.6))
+      + k.hats[Math.floor(look / 3) % k.hats.length](col), k.arm), '손님');
   }
 
   function tree(b) {
