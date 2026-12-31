@@ -6,7 +6,7 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 button:focus-visible { outline: 3px solid #7fdcff; outline-offset: 2px; }
 #world button[data-go]:focus-visible { outline: none; }
 svg { display: block; width: 100%; height: 100%; overflow: visible; }
-#game { position: relative; width: min(100vw, 566px, max(62dvh, 340px)); height: 100dvh; overflow: hidden; background: #1b1036; }
+#game { position: relative; width: min(100vw, 566px, max(62dvh, 340px)); height: 100dvh; overflow: hidden; background: #1b1036; container-type: inline-size; } /* 안쪽 크기는 창이 아니라 게임 폭(cqw)에 맞춘다 */
 
 /* ---------- 맵: 가로 400 기준 좌표, 화면 폭에 맞춰 확대 ---------- */
 #view { position: absolute; inset: 0; overflow: hidden; isolation: isolate; touch-action: none; }
@@ -74,7 +74,7 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 #snap i { position: absolute; inset: 0; background: #fff2c4; animation: white .5s forwards; } @keyframes white { to { opacity: 0; } }
 #snap .skull { width: min(74%, 40vh); filter: drop-shadow(0 0 30px #ff5a1f); animation: skull .55s cubic-bezier(.2, 1.6, .4, 1), rumble .09s .55s 9 alternate; }
 @keyframes skull { from { transform: scale(3.4); opacity: 0; } }
-#snap h2 { font-size: clamp(34px, 11vw, 54px); line-height: 1.05; font-weight: 900; color: #ffcf3d; -webkit-text-stroke: 9px #3a0a04; paint-order: stroke fill; text-shadow: 0 0 26px #ff5a1f; animation: hero .5s .25s cubic-bezier(.2, 1.7, .5, 1) backwards; }
+#snap h2 { font-size: clamp(34px, 11cqw, 54px); line-height: 1.05; font-weight: 900; color: #ffcf3d; -webkit-text-stroke: 9px #3a0a04; paint-order: stroke fill; text-shadow: 0 0 26px #ff5a1f; animation: hero .5s .25s cubic-bezier(.2, 1.7, .5, 1) backwards; }
 #snap .got { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } #snap .got span { display: flex; align-items: center; gap: 6px; padding: 5px 12px 5px 7px; border-radius: 16px; background: #1a0d10; border: 2px solid #ffb52e; animation: hero .4s cubic-bezier(.2, 1.7, .5, 1) backwards; } #snap .got svg { width: 30px; height: 30px; }
 .card .hot { flex-direction: column; align-items: flex-start; left: 2px; top: 1px; z-index: 1; font-size: 12px; text-shadow: 0 1px 3px #000, 0 0 2px #000; } .card .hot i { display: flex; align-items: center; gap: 1px; font-style: normal; line-height: 1; } .card .hot svg { width: 20px; height: 20px; }
 .meteorFall { position: absolute; width: 74px; height: 74px; margin: -66px 0 0 -40px; pointer-events: none; filter: drop-shadow(0 0 12px #f04bf2); }
@@ -97,7 +97,7 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
 /* ---------- 상단 ---------- */
 header { position: absolute; inset: 0 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: start; padding: max(12px, env(safe-area-inset-top)) 12px 0; pointer-events: none; }
-#count { position: absolute; left: 0; right: 0; top: 21%; text-align: center; font-size: clamp(18px, 5.6vw, 26px); font-weight: 900; line-height: 1.2; font-variant-numeric: tabular-nums; color: #ffe14a; -webkit-text-stroke: 5px #10131c; paint-order: stroke fill; pointer-events: none; white-space: pre; }
+#count { position: absolute; left: 0; right: 0; top: 21%; text-align: center; font-size: clamp(18px, 5.6cqw, 26px); font-weight: 900; line-height: 1.2; font-variant-numeric: tabular-nums; color: #ffe14a; -webkit-text-stroke: 5px #10131c; paint-order: stroke fill; pointer-events: none; white-space: pre; }
 header button { pointer-events: auto; }
 .pills { display: grid; gap: 8px; justify-items: start; }
 .pill { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px 0 9px; border: 2px solid #ffa726; border-radius: 20px; background: linear-gradient(#26301b, #12180d); box-shadow: 0 3px 9px #0006, inset 0 1px #fff3; font-size: 18px; color: #ffd84a; white-space: nowrap; }
@@ -106,7 +106,7 @@ header button { pointer-events: auto; }
 .pill.bump { animation: bump .25s; }
 .mid { display: grid; gap: 6px; justify-items: center; }
 .level { display: flex; align-items: center; gap: 7px; text-shadow: 0 2px 3px #000; font-size: 16px; white-space: nowrap; }
-.bar { position: relative; width: clamp(70px, 24vw, 146px); height: 18px; border: 2px solid #ffffffd0; border-radius: 10px; background: #0b2a14; overflow: hidden; }
+.bar { position: relative; width: clamp(70px, 24cqw, 146px); height: 18px; border: 2px solid #ffffffd0; border-radius: 10px; background: #0b2a14; overflow: hidden; }
 .bar i { display: block; height: 100%; width: 0; background: linear-gradient(#8dff8a, #22b84c); transition: width .3s; }
 #action { position: relative; min-width: 104px; min-height: 34px; padding: 4px 16px; overflow: hidden; border-radius: 6px; background: #fff; color: #1c2230; box-shadow: 0 3px 8px #0005; }
 #action i { position: absolute; inset: 0 auto 0 0; width: 0; background: #ffd23b; } #action span { position: relative; }
@@ -147,7 +147,7 @@ header button { pointer-events: auto; }
 #events b { display: block; margin-top: -5px; position: relative; font-size: 14px; line-height: 1.1; font-variant-numeric: tabular-nums; -webkit-text-stroke: 3px #10131c; paint-order: stroke fill; }
 
 /* ---------- 하단 버튼 7개 ---------- */
-nav { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: clamp(3px, 1.4vw, 8px); padding: 8px 8px max(10px, env(safe-area-inset-bottom)); }
+nav { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: clamp(3px, 1.4cqw, 8px); padding: 8px 8px max(10px, env(safe-area-inset-bottom)); }
 nav button { flex: 0 1 60px; min-width: 0; height: 62px; border-radius: 11px; border: 1.5px solid #3b4a68; background: linear-gradient(#1f2b42, #0d1524); box-shadow: 0 4px 9px #0008, inset 0 1px #fff2; font-size: 12px; white-space: nowrap; letter-spacing: -.5px; transition: transform .1s; position: relative; }
 nav button span { display: block; width: 26px; height: 26px; margin: 2px auto 3px; }
 nav button.warp { border-color: #38b6ff; background: linear-gradient(#15497a, #0c213f); color: #8fe0ff; }
@@ -212,7 +212,7 @@ input, select { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 1
 .prize i { position: absolute; left: 50%; bottom: -6px; width: 84px; height: 330px; margin-left: -42px; background: linear-gradient(#0000, #ff9fc4aa); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); animation: glowbeam .7s infinite alternate; }
 .prize.held { width: 56px; height: 60px; margin: -60px 0 0 -28px; } .prize.held i { display: none; }
 .person.down > svg { transform: rotate(88deg) translateY(12px); } .person.safe { animation: twinkle .12s infinite alternate; }
-#goal { position: absolute; left: 4px; right: 54px; bottom: calc(88px + env(safe-area-inset-bottom)); text-align: center; white-space: nowrap; pointer-events: none; font-size: clamp(15px, 4.4vw, 21px); font-weight: 900; color: #ffe14a; -webkit-text-stroke: 5px #10131c; paint-order: stroke fill; animation: bump 1s infinite; }
+#goal { position: absolute; left: 4px; right: 54px; bottom: calc(88px + env(safe-area-inset-bottom)); text-align: center; white-space: nowrap; pointer-events: none; font-size: clamp(15px, 4.4cqw, 21px); font-weight: 900; color: #ffe14a; -webkit-text-stroke: 5px #10131c; paint-order: stroke fill; animation: bump 1s infinite; }
 
 /* ---------- 3D 컷신 ---------- */
 #cut { position: absolute; inset: 0; z-index: 58; background: #000; overflow: hidden; }
@@ -247,7 +247,7 @@ input, select { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 1
 #reveal > * { position: relative; }
 #reveal .hero { width: 210px; height: 220px; animation: hero .6s cubic-bezier(.2, 1.7, .5, 1); filter: drop-shadow(0 0 24px var(--c)); }
 #reveal h2 { font-size: 34px; text-shadow: 0 3px 8px #000; } #reveal b { font-size: 20px; padding: 3px 22px; border-radius: 20px; background: var(--c); color: #10131c; }
-#reveal .grid { width: min(88vw, 480px); max-width: 100%; } #reveal .card { animation: hero .4s backwards cubic-bezier(.2, 1.7, .5, 1); }
+#reveal .grid { width: min(88cqw, 480px); max-width: 100%; } #reveal .card { animation: hero .4s backwards cubic-bezier(.2, 1.7, .5, 1); }
 #reveal small.tip { margin-top: 14px; opacity: .75; }
 
 @keyframes glowbeam { from { opacity: .45; } }
@@ -281,6 +281,13 @@ input, select { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 1
 @keyframes fall { to { transform: translate(60px, 108vh) rotate(500deg); } }
 @keyframes rise { to { transform: translate(24px, -108vh); } }
 @keyframes twinkle { from { opacity: .05; } to { opacity: .9; } }
-@media (max-width: 440px) { header { padding-inline: 8px; gap: 5px; } .pill { font-size: 16px; padding-right: 11px; height: 34px; } .level { font-size: 14px; } #login { padding: 0 10px; font-size: 13px; } nav { padding-inline: 5px; } nav button { font-size: 11px; } }
+.who, #login { min-width: 0; max-width: 100%; }
+@container (max-width: 540px) {
+  header { grid-template-columns: auto minmax(0, 1fr) fit-content(34cqw); padding-inline: 8px; gap: 6px; }
+  .pill { font-size: 15px; gap: 5px; padding: 0 9px 0 6px; height: 34px; } .pill span { width: 20px; height: 20px; } .pill.coin span { width: 30px; }
+  .mid { justify-items: stretch; } .level { font-size: 14px; gap: 5px; } .bar { flex: 1; width: auto; min-width: 0; } #action { min-width: 0; width: 100%; max-width: 150px; padding: 4px 6px; justify-self: center; }
+  #login { padding: 0 10px; font-size: 13px; gap: 5px; } #login b { max-width: none; } #adminBtn { padding: 0 10px; font-size: 12px; }
+}
+@container (max-width: 440px) { nav { padding-inline: 5px; } nav button { font-size: 11px; } }
 @media (prefers-reduced-motion: reduce) { #air, .tree .leaves, .wcoin svg, #reveal::before { animation: none !important; } #air { display: none; } }
 .card .hot.many { font-size: 9px; } .card .hot.many svg { width: 13px; height: 13px; }
