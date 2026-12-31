@@ -1,0 +1,377 @@
+// 게임 규칙. 화면(DOM)을 전혀 건드리지 않는다.
+globalThis.Logic = (() => {
+  const D = globalThis.DATA;
+  const lasts = (id) => (D.events[id].time || D.eventTime) * 1000; // 특성이 이어지는 시간(ms)
+  // 캐릭터에 붙는 특성. 묶음은 글자를 이어 쓴다: 'm', 'mr', 'mrenc'... 많이 붙은 것이 앞
+  const TRAITS = Object.keys(D.events).filter((id) => D.events[id].mark), MARKS = TRAITS.map((id) => D.events[id].mark);
+  const KINDS = Array.from({ length: 2 ** MARKS.length - 1 }, (_, i) => MARKS.filter((_, k) => (i + 1) >> k & 1).join('')).sort((a, b) => b.length - a.length);
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+  function newState() {
+    return {
+      money: 0, xp: 0, level: 1, biome: 0, bag: {}, seen: {},
+      axe: 0, bestAxe: 0, skins: ['farmer'], skin: 'farmer',
+      boxSpawned: false, coins: 0, stats: { shake: 0, deliver: 0, fuse: 0, coin: 0 },
+      quests: { shake: 0, deliver: 0, fuse: 0, coin: 0 }, codes: [], gifts: {}, order: null, queue: [], lines: {}, ground: [], sound: true,
+      events: Object.fromEntries(Object.keys(D.events).map((id) => [id, 0])), // 특성이 끝나는 시각(ms)
+      // 가방 속 캐릭터에 붙은 특성 개수. { id: { m: 메테오, r: 무지개, mr: 둘 다 } }, 합은 bag 이하
+      traits: {}, fuseSkip: false,
+      raidWon: 0, // 이미 상을 받은 성난 농부 판의 번호. 새로고침해서 또 받는 것을 막는다
+    };
+  }
+
+  // 저장 데이터가 깨졌거나 예전 버전이어도 안전한 상태로 만든다.
+  function restore(raw) {
+    const s = newState();
+    if (!raw || typeof raw !== 'object') return s;
+    const int = (v, min, max, d) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.floor(v))) : d);
+    s.money = int(raw.money, 0, 1e300, 0);
+    s.xp = int(raw.xp, 0, 1e300, 0);
+    s.level = int(raw.level, 1, 9999, 1);
+    s.biome = int(raw.biome, 0, D.biomes.length - 1, 0);
+    if (D.biomes[s.biome].level > s.level) s.biome = 0;
+    for (const id in D.chars) {
+      const n = int(raw.bag && raw.bag[id], 0, 1e9, 0);
+      if (n) s.bag[id] = n;
+      const t = (raw.traits && raw.traits[id]) || { m: raw.meteor && raw.meteor[id] }; // 예전 저장은 meteor만 있다
+      let room = n;
+      for (const k of KINDS) {
+        const v = int(t[k], 0, room, 0);
+        if (v) { (s.traits[id] = s.traits[id] || {})[k] = v; room -= v; }
+      }
+      if (n || (raw.seen && raw.seen[id])) s.seen[id] = true;
+    }
+    s.bestAxe = int(raw.bestAxe, 0, D.axes.length - 1, 0);
+    s.axe = int(raw.axe, 0, s.bestAxe, 0);
+    s.skins = D.skins.filter((k) => k.price === 0 || (Array.isArray(raw.skins) && raw.skins.includes(k.id))).map((k) => k.id);
+    if (s.skins.includes(raw.skin)) s.skin = raw.skin;
+    s.boxSpawned = raw.boxSpawned === true;
+    s.coins = int(raw.coins, 0, 1e9, 0);
+    for (const q of D.quests) {
+      s.stats[q.id] = int(raw.stats && raw.stats[q.id], 0, 1e12, 0);
+      s.quests[q.id] = int(raw.quests && raw.quests[q.id], 0, 1e6, 0);
+    }
+    s.codes = Object.keys(D.codes).filter((c) => Array.isArray(raw.codes) && raw.codes.includes(c));
+    if (raw.gifts && typeof raw.gifts === 'object') for (const [c, at] of Object.entries(raw.gifts).slice(-500)) if (/^[가-힣A-Z0-9]{2,12}$/.test(c) && Number.isFinite(at)) s.gifts[c] = at;
+    s.sound = raw.sound !== false;
+    s.fuseSkip = raw.fuseSkip === true;
+    s.raidWon = int(raw.raidWon, 0, Number.MAX_SAFE_INTEGER, 0);
+    const now = Date.now();
+    for (const id in D.events) {
+      const end = int(raw.events && raw.events[id], 0, now + lasts(id), 0);
+      if (end > now) s.events[id] = end;
+    }
+    const order = (o) => (o && has(D.chars, o.id) && D.chars[o.id].rarity < 5 ? { id: o.id, n: int(o.n, 1, 3, 1), look: int(o.look, 0, 99, 0) } : null);
+    s.order = order(raw.order);
+    // 바닥 물건: { id: 캐릭터 id 또는 'block', biome, x, y, 특성들? } — 특성은 true 붙음, 1 곧 맞을 캐릭터, false 안 맞을 캐릭터
+    if (Array.isArray(raw.ground)) {
+      s.ground = raw.ground.filter((g) => g && (g.id === 'block' || has(D.chars, g.id)) && Number.isFinite(g.x) && Number.isFinite(g.y))
+        .map((g) => ({ id: g.id, biome: int(g.biome, 0, D.biomes.length - 1, 0), x: g.x, y: g.y, ...Object.fromEntries(TRAITS.filter((k) => typeof g[k] === 'boolean' || g[k] === 1).map((k) => [k, g[k]])) }));
+    }
+    if (Array.isArray(raw.queue)) s.queue = raw.queue.map(order).filter(Boolean).slice(0, D.line - 1);
+    D.biomes.forEach((b, i) => { if (i !== s.biome && Array.isArray(raw.lines?.[i])) s.lines[i] = raw.lines[i].map(order).filter(Boolean).slice(0, D.line); });
+    return s;
+  }
+
+  // entries: [[값, 비중], ...]
+  function pick(entries, rng = Math.random) {
+    let roll = rng() * entries.reduce((a, e) => a + e[1], 0);
+    for (const [v, w] of entries) { roll -= w; if (roll < 0) return v; }
+    return entries[entries.length - 1][0];
+  }
+
+  const charId = (biome, rarity) => D.biomes[biome].id + rarity;
+  const count = (s, id) => s.bag[id] || 0;
+
+  const kindOf = (o) => TRAITS.filter((id) => o[id] === true).map((id) => D.events[id].mark).join(''); // ''는 안 붙은 것
+  const ofKind = (s, id, k) => {
+    const t = s.traits[id] || {};
+    return k ? t[k] || 0 : count(s, id) - Object.values(t).reduce((a, n) => a + n, 0);
+  };
+  const traits = (s, id) => Object.fromEntries(TRAITS.map((k) => [k, Object.entries(s.traits[id] || {}).reduce((a, [kind, n]) => a + (kind.includes(D.events[k].mark) ? n : 0), 0)]));
+  const boostOf = (k) => D.eventBonus ** k.length; // 특성 하나에 2배, 두 개면 4배
+
+  const eventLeft = (s, id, now = Date.now()) => Math.max(0, s.events[id] - now);
+  const eventOn = (s, id) => eventLeft(s, id) > 0;
+  function setEvent(s, id, on) {
+    if (!has(D.events, id)) return false;
+    s.events[id] = on ? Date.now() + lasts(id) : 0;
+    return true;
+  }
+  // 서버에서 이미 켜져 있던 특성에 들어간다. 남은 시간만 받는다.
+  function joinEvent(s, id, end, now = Date.now()) {
+    if (!has(D.events, id)) return false;
+    s.events[id] = Number.isFinite(end) && end > now ? Math.min(end, now + lasts(id)) : 0;
+    return s.events[id] > 0;
+  }
+  // 맞을 캐릭터들을 돌려준다. 캐릭터마다 특성 하나에 한 번만 확률을 굴린다.
+  function aim(items, kind, rng = Math.random) {
+    for (const x of items) if (x.id !== 'block' && x[kind] === undefined) x[kind] = rng() < D.traitChance ? 1 : false;
+    return items.filter((x) => x[kind] === 1);
+  }
+  // 맞을 캐릭터에 맞았다. 그사이 주웠으면 안 붙는다.
+  function strike(s, item, kind) {
+    if (!s.ground.includes(item) || item[kind] !== 1) return false;
+    return (item[kind] = true);
+  }
+  function snapPick(rng = Math.random) {
+    const all = [...TRAITS];
+    while (all.length > D.snap.picks) all.splice(Math.floor(rng() * all.length), 1);
+    return all;
+  }
+
+  function add(s, id, kind = '') {
+    const isNew = !s.seen[id];
+    s.bag[id] = count(s, id) + 1;
+    s.seen[id] = true;
+    if (kind) (s.traits[id] = s.traits[id] || {})[kind] = ofKind(s, id, kind) + 1;
+    return { id, isNew, kind };
+  }
+  // 팔 때는 특성이 많이 붙은 것부터, 퓨즈에 넣을 때는 안 붙은 것부터 쓴다. 결과: [[종류, 개수], ...]
+  function plan(s, id, n, bestFirst) {
+    const kinds = bestFirst ? [...KINDS, ''] : ['', ...[...KINDS].reverse()];
+    return kinds.map((k) => { const x = Math.min(n, ofKind(s, id, k)); n -= x; return [k, x]; }).filter((x) => x[1]);
+  }
+  function take(s, id, n, bestFirst) {
+    for (const [k, x] of plan(s, id, n, bestFirst)) if (k && !(s.traits[id][k] -= x)) delete s.traits[id][k];
+    if (s.traits[id] && !Object.keys(s.traits[id]).length) delete s.traits[id];
+    s.bag[id] -= n;
+    if (s.bag[id] <= 0) delete s.bag[id];
+  }
+
+  // odds에서 첫 줄(가장 낮은 등급)을 뺀 나머지 확률을 2배로 올린다.
+  function lucky2(odds) {
+    const up = odds.slice(1).map(([r, p]) => [r, p * D.eventBonus]);
+    return [[odds[0][0], Math.round((100 - up.reduce((a, o) => a + o[1], 0)) * 1000) / 1000], ...up];
+  }
+  function dropOdds(s) {
+    const odds = D.rarities.map((r, i) => [i, r.drop]);
+    return eventOn(s, 'luck') ? lucky2(odds) : odds;
+  }
+  // 캐릭터는 바로 들어오지 않고 at 자리에 떨어진다. collect로 주워야 인벤토리에 들어온다.
+  function shake(s, at, rng) {
+    s.stats.shake++;
+    const id = charId(s.biome, pick(dropOdds(s), rng));
+    const chars = s.ground.filter((g) => g.id !== 'block');
+    if (chars.length >= D.groundMax) collect(s, chars[0]);
+    s.ground.push({ id, biome: s.biome, x: at.x, y: at.y });
+    const xp = Math.max(1, Math.round(D.rarities[D.chars[id].rarity].xp * D.biomes[s.biome].xp * D.shakeXp));
+    return { id, xp, ...addXp(s, xp) };
+  }
+  // 바닥 물건을 줍는다. 럭키블럭이면 열린다.
+  function collect(s, item, rng) {
+    const i = s.ground.indexOf(item);
+    if (i < 0) return null;
+    s.ground.splice(i, 1);
+    return item.id === 'block' ? openLucky(s, 1, rng, item.biome)[0] : add(s, item.id, kindOf(item));
+  }
+  function spawnBlock(s, at) {
+    if (s.coins < D.spawnPrice) return false;
+    s.coins -= D.spawnPrice;
+    s.ground.push({ id: 'block', biome: s.biome, x: at.x, y: at.y });
+    return true;
+  }
+
+  function makeOrder(s, rng, biome = s.biome, line = [s.order, ...s.queue]) {
+    const waiting = line.filter(Boolean).map((o) => o.id);
+    // 절반은 이미 가진 캐릭터를 주문해서 가방에 쌓인 것도 팔 기회를 준다.
+    const owned = Object.keys(s.bag).filter((id) => D.chars[id].rarity < 5 && !waiting.includes(id));
+    let id;
+    if (owned.length && rng() < 0.5) id = owned[Math.floor(rng() * owned.length)];
+    else id = charId(biome, pick(D.rarities.map((r, i) => [i, r.order]), rng));
+    const max = [3, 2, 1, 1, 1][D.chars[id].rarity];
+    return { id, n: 1 + Math.floor(rng() * max), look: Math.floor(rng() * 100) };
+  }
+  function fillLine(s, rng = Math.random) {
+    if (!s.order) s.order = s.queue.shift() || makeOrder(s, rng);
+    while (s.queue.length < D.line - 1) s.queue.push(makeOrder(s, rng));
+  }
+  // 지금 있는 지형 말고 다른 열린 지형에서 기다리는 손님들
+  function fillLines(s, rng = Math.random) {
+    D.biomes.forEach((b, i) => {
+      if (i === s.biome || b.level > s.level) return;
+      const line = s.lines[i] = s.lines[i] || [];
+      while (line.length < D.line) line.push(makeOrder(s, rng, i, line));
+    });
+  }
+  // 맨 앞 손님이 나가고 줄이 한 칸씩 당겨진다.
+  function newOrder(s, rng = Math.random) {
+    s.order = null;
+    fillLine(s, rng);
+    return s.order;
+  }
+
+  const secrets = (s) => Object.keys(s.seen).filter((id) => D.chars[id].rarity === 5).length;
+  const moneyBonus = (s) => 1 + secrets(s) * D.secretBonus;
+
+  function reward(s, o = s.order) {
+    const c = D.chars[o.id], r = D.rarities[c.rarity], b = D.biomes[c.biome];
+    const boost = 1 + plan(s, o.id, Math.min(o.n, count(s, o.id)), true).reduce((a, [k, x]) => a + x * (boostOf(k) - 1), 0) / o.n;
+    return { boost, money: Math.round(r.value * b.money * o.n * moneyBonus(s) * boost), xp: Math.round(r.xp * b.xp * o.n) };
+  }
+
+  function addXp(s, xp) {
+    const before = s.level;
+    s.xp += xp;
+    while (s.xp >= D.xpNeed(s.level)) { s.xp -= D.xpNeed(s.level); s.level++; }
+    const unlocked = D.biomes.filter((b) => b.level > before && b.level <= s.level);
+    return { levels: s.level - before, unlocked };
+  }
+
+  function deliver(s, rng) {
+    const o = s.order;
+    if (!o || count(s, o.id) < o.n) return null;
+    const got = reward(s);
+    take(s, o.id, o.n, true);
+    s.money += got.money;
+    s.stats.deliver++;
+    const up = addXp(s, got.xp);
+    newOrder(s, rng);
+    return { ...got, ...up };
+  }
+
+  function pay(s, price) {
+    if (s.money < price) return false;
+    s.money -= price;
+    return true;
+  }
+
+  function buyAxe(s) {
+    const next = D.axes[s.bestAxe + 1];
+    if (!next || !pay(s, next.price)) return false;
+    s.axe = ++s.bestAxe;
+    return true;
+  }
+  function equipAxe(s, i) {
+    if (!(i >= 0 && i <= s.bestAxe)) return false;
+    s.axe = i;
+    return true;
+  }
+  // 없는 스킨이면 사고, 있는 스킨이면 입는다.
+  function useSkin(s, id) {
+    const skin = D.skins.find((k) => k.id === id);
+    if (!skin) return false;
+    if (!s.skins.includes(id)) {
+      if (s.coins < skin.price) return false;
+      s.coins -= skin.price;
+      s.skins.push(id);
+    }
+    s.skin = id;
+    return true;
+  }
+
+  function luckyPrice(s, n) {
+    const p = D.lucky.packs.find((x) => x.n === n);
+    return p ? Math.round(D.lucky.price * D.biomes[s.biome].money * n * (1 - p.off)) : Infinity;
+  }
+  const openLucky = (s, n, rng, biome = s.biome) => Array.from({ length: n }, () => add(s, charId(biome, pick(D.lucky.odds, rng))));
+  const buyLucky = (s, n, rng) => (pay(s, luckyPrice(s, n)) ? openLucky(s, n, rng) : null);
+
+  function spawnBox(s) {
+    if (s.boxSpawned) return false;
+    return (s.boxSpawned = true);
+  }
+
+  // 퓨즈 럭이 켜져 있으면 가장 낮은 등급을 뺀 나머지 확률이 2배
+  function fusionOdds(s, ids) {
+    if (ids.length !== 4) return null;
+    const odds = D.fusion[Math.floor(ids.reduce((a, id) => a + D.chars[id].rarity, 0) / 4)];
+    return odds ? (eventOn(s, 'fuse') ? lucky2(odds) : odds) : null;
+  }
+  function canFuse(s, ids) {
+    const need = {};
+    for (const id of ids) {
+      if (!has(D.chars, id) || D.chars[id].rarity === 5) return false;
+      need[id] = (need[id] || 0) + 1;
+      if (need[id] > count(s, id)) return false;
+    }
+    return true;
+  }
+  function fuse(s, ids, rng = Math.random) {
+    if (ids.length !== 4 || !canFuse(s, ids)) return null;
+    const rarity = pick(fusionOdds(s, ids), rng);
+    const biome = Math.floor(rng() * D.biomes.length); // 모든 지형에서 랜덤
+    ids.forEach((id) => take(s, id, 1, false));
+    s.stats.fuse++;
+    return add(s, charId(biome, rarity));
+  }
+
+  // 낚시터가 열려 있을 때만 한 마리. 지형은 열린 지형 중 랜덤
+  function fish(s, rng = Math.random) {
+    if (!eventOn(s, 'fish')) return null;
+    const open = D.biomes.filter((b) => b.level <= s.level).length;
+    return add(s, charId(Math.floor(rng() * open), pick(D.fishing.odds, rng)));
+  }
+
+  // 걸어갈 수 있는 가장 먼 지형. 성난 농부 미니게임 중에는 잠겨 있어도 얼음까지 갈 수 있다.
+  function maxZone(s) {
+    const open = D.biomes.filter((b) => b.level <= s.level).length - 1;
+    return eventOn(s, 'raid') ? Math.max(open, D.raid.prize[0]) : open;
+  }
+  // 성난 농부 한 줄: 농부가 서는 칸 번호 2~3개. 빈칸이 항상 1개 이상 남는다.
+  function raidRow(rng = Math.random) {
+    const lanes = Array.from({ length: D.raid.lanes }, (_, i) => i), n = rng() < 0.5 ? 2 : 3;
+    while (lanes.length > n) lanes.splice(Math.floor(rng() * lanes.length), 1);
+    return lanes;
+  }
+  // 신화 캐릭터를 데려왔다. 한 판에 한 번만 받는다.
+  function raidWin(s) {
+    if (!eventOn(s, 'raid')) return null;
+    setEvent(s, 'raid', false);
+    return add(s, charId(...D.raid.prize));
+  }
+
+  function travel(s, i, rng) {
+    if (!D.biomes[i] || D.biomes[i].level > s.level) return false;
+    if (i !== s.biome) { // 있던 지형의 손님은 그대로 기다리고, 가는 지형에서 기다리던 손님을 만난다
+      if (s.order) s.lines[s.biome] = [s.order, ...s.queue];
+      [s.order = null, ...s.queue] = s.lines[i] || [];
+      delete s.lines[i]; s.biome = i; fillLine(s, rng);
+    }
+    return true;
+  }
+
+  function pickCoin(s) { s.coins++; s.stats.coin++; }
+
+  function quest(s, id) {
+    const q = D.quests.find((x) => x.id === id), t = s.quests[id];
+    const top = D.biomes.filter((b) => b.level <= s.level).pop();
+    const need = q.base * (t + 1) * (t + 2) / 2;
+    return { ...q, need, now: s.stats[id], done: s.stats[id] >= need, money: D.questMoney * top.money * (t + 1) };
+  }
+  function claimQuest(s, id) {
+    if (!D.quests.some((q) => q.id === id)) return null;
+    const q = quest(s, id);
+    if (!q.done) return null;
+    s.quests[id]++; s.money += q.money; s.coins += q.coins;
+    return q;
+  }
+
+  // 결과: 'used' | null(없는 코드) | { money, coins, list }
+  function useCode(s, text, rng) {
+    const code = String(text).trim().toUpperCase();
+    if (!has(D.codes, code)) return null;
+    if (s.codes.includes(code)) return 'used';
+    s.codes.push(code);
+    const { money = 0, coins = 0, lucky = 0 } = D.codes[code];
+    s.money += money; s.coins += coins;
+    return { money, coins, list: lucky ? openLucky(s, lucky, rng) : [] };
+  }
+
+  // 화면 위쪽 카운트다운 글자. 끝나고 한참 지났으면 빈 글자
+  function countdown(now = Date.now()) {
+    const { text, at, show } = D.countdown, left = Math.ceil((at - now) / 1000);
+    if (left <= 0) return left > -show ? `${text} NOW!` : '';
+    return `${text} in:\n${Math.floor(left / 3600)}h ${Math.floor(left / 60) % 60}m ${left % 60}s`;
+  }
+  // 관리자가 만든 코드. 한 사람이 한 번만. 같은 이름으로 다시 만든 코드(at이 다름)는 새 코드로 본다
+  function useGift(s, code, { char, at }) {
+    if (!has(D.chars, char) || !Number.isFinite(at)) return null;
+    if (has(s.gifts, code) && s.gifts[code] === at) return 'used';
+    s.gifts[code] = at;
+    return add(s, char);
+  }
+
+  return { newState, restore, pick, charId, count, traits, eventLeft, eventOn, setEvent, joinEvent, lasts, traitIds: TRAITS, aim, strike, snapPick, dropOdds, fish, maxZone, raidRow, raidWin, shake, collect, spawnBlock, newOrder, reward, fillLine, fillLines, deliver, addXp, buyAxe, equipAxe, useSkin,
+    luckyPrice, buyLucky, spawnBox, fusionOdds, canFuse, fuse, travel, pickCoin, quest, claimQuest, useCode, useGift, countdown, moneyBonus, secrets };
+})();

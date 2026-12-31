@@ -1,0 +1,176 @@
+// 실행: node tests/logic.test.js
+const assert = require('assert');
+require('../js/data.js'); require('../js/logic.js');
+const D = globalThis.DATA, L = globalThis.Logic;
+const sum = (a) => a.reduce((x, y) => x + y, 0);
+const near100 = (n, what) => assert(Math.abs(n - 100) < 1e-9, `${what} 확률 합 ${n}`);
+
+near100(sum(D.rarities.map((r) => r.drop)), '나무');
+near100(sum(D.fishing.odds.map((o) => o[1])), '낚시');
+near100(sum(D.lucky.odds.map((o) => o[1])), '럭키블럭');
+D.fusion.forEach((f, i) => near100(sum(f.map((o) => o[1])), '합성' + i));
+assert.deepStrictEqual(D.biomes.map((b) => b.name), ['초록', '불꽃', '썩은', '번개', '얼음', '방사능', '해초', '우주']);
+assert.strictEqual(Object.keys(D.chars).length, 48);
+
+// 저장 칸과 아이디
+{
+  const box = {};
+  globalThis.localStorage = { getItem: (k) => (k in box ? box[k] : null), setItem: (k, v) => { box[k] = String(v); }, removeItem: (k) => { delete box[k]; } };
+  box['deliver-or-die-2'] = '{"money":7}';
+  require('../js/save.js'); require('../js/cloud.js');
+  const V = globalThis.Save, C = globalThis.Cloud;
+  assert.strictEqual(V.load().money, 7, '예전 저장은 게스트 칸');
+  V.use({ uid: 'u1', name: '농부' }); assert.strictEqual(V.load(), null);
+  V.save({ money: 1 }); assert(V.meta().dirty && box['deliver-or-die-2'] === '{"money":7}', '계정 저장이 게스트 칸을 안 건드린다');
+  const sent = V.text(); V.synced(sent, 1); assert(!V.meta().dirty && V.meta().rev === 1);
+  V.save({ money: 1 }); assert(!V.meta().dirty, '안 바뀌면 다시 안 올린다');
+  V.save({ money: 2 }); V.synced(sent, 2); assert(V.meta().dirty, '올리는 사이에 바뀐 것은 남는다');
+  V.use({ uid: 'u2', name: 'b' }); assert(V.load() === null && V.meta().rev === 0);
+  V.use({ uid: 'u1', name: '농부' }); assert(V.load().money === 2 && V.meta().dirty && V.meta().rev === 2);
+  V.use(null); assert.strictEqual(V.load().money, 7); V.clearGuest(); assert.strictEqual(V.load(), null);
+  V.save({ money: 9 }); assert(V.load().money === 9 && !('deliver-or-die-2' in box), '게스트는 기억만 하고 저장하지 않는다');
+  assert(!V.seen('login')); V.see('login'); assert(V.seen('login') && !V.seen('guide'));
+  box['deliver-or-die-2'] = '{깨짐'; V.use(null); assert.strictEqual(L.restore(V.load()).level, 1);
+  assert(C.cleanName(' Panda1 ') === 'panda1' && C.cleanName('농부킹') === '농부킹' && !C.cleanName('a') && !C.cleanName('<b>x') && !C.cleanName('가나다라마바사아자'));
+  for (const n of ['ab', '가나다라마바사아', 'x9농부']) { assert.strictEqual(C.toName(C.toEmail(n)), n); assert(C.toEmail(n).split('@')[0].length <= 64); }
+  assert.strictEqual(C.toName('zz@x'), '플레이어');
+  const e = L.newState(), now = Date.now();
+  assert(L.joinEvent(e, 'luck', now + 5000, now) && e.events.luck === now + 5000);
+  L.joinEvent(e, 'raid', now + 9e9, now); assert.strictEqual(e.events.raid, now + 180000, '너무 긴 시간은 자른다');
+  assert(!L.joinEvent(e, 'luck', now - 1, now) && !L.joinEvent(e, 'luck', undefined, now) && e.events.luck === 0 && !L.joinEvent(e, 'nope', now + 1, now));
+  assert.strictEqual(L.restore({ raidWon: 123 }).raidWon, 123);
+}
+
+let s = L.newState();
+assert(!L.buyAxe(s) && s.axe === 0); assert.strictEqual(L.buyLucky(s, 1), null);
+assert(!L.useSkin(s, 'cowboy') && s.skin === 'farmer');
+s.money = 400; assert(L.buyAxe(s) && s.axe === 1 && s.money === 0);
+assert(L.equipAxe(s, 0) && !L.equipAxe(s, 2));
+s.coins = 40; assert(L.useSkin(s, 'cowboy') && s.coins === 10);
+assert(L.useSkin(s, 'farmer') && L.useSkin(s, 'cowboy') && s.coins === 10, '가진 스킨은 무료');
+assert(L.spawnBox(s) && !L.spawnBox(s));
+assert.strictEqual(L.buyLucky(Object.assign(L.newState(), { money: 1e6 }), 10).length, 10);
+
+s = L.newState(); s.bag = { green0: 3 };
+assert.strictEqual(L.fuse(s, Array(4).fill('green0')), null); assert.strictEqual(s.bag.green0, 3);
+s.bag.green0 = 5; const f = L.fuse(s, Array(4).fill('green0'), () => 0.6);
+assert.strictEqual(f.id, 'ice1', '퓨즈는 모든 지형에서 랜덤'); assert.deepStrictEqual(s.bag, { green0: 1, ice1: 1 });
+{ const got = new Set(); for (let i = 0; i < 400; i++) { s.bag = { green0: 4 }; got.add(D.chars[L.fuse(s, Array(4).fill('green0')).id].biome); } assert.strictEqual(got.size, 8); }
+s.bag = { green5: 4 }; assert.strictEqual(L.fuse(s, Array(4).fill('green5')), null);
+
+s = L.newState(); s.order = { id: 'green0', n: 2, look: 0 }; s.bag = { green0: 1 };
+assert.strictEqual(L.deliver(s), null);
+s.bag.green0 = 2; const d = L.deliver(s);
+assert(d.money === 20 && s.money === 20 && s.xp === 10 && !s.bag.green0 && s.stats.deliver === 1 && s.order);
+assert(s.queue.length === 4);
+{ const next = s.queue[0], third = s.queue[1]; L.newOrder(s); assert(s.order === next && s.queue[0] === third && s.queue.length === 4, '줄이 한 칸 당겨짐'); }
+{ const t = L.newState(), g = L.shake(t, { x: 5, y: 6 }, () => 0); assert(g.id === 'green0' && g.xp === 1 && t.xp === 1, '흔들어도 경험치'); t.xp = D.xpNeed(1) - 1; assert(L.shake(t, { x: 5, y: 6 }, () => 0).levels === 1);
+  assert(!t.bag.green0 && t.ground.length === 2, '줍기 전에는 인벤토리에 없음');
+  const item = t.ground[0]; assert(L.collect(t, item).isNew && t.bag.green0 === 1 && L.collect(t, item) === null && t.ground.length === 1);
+  for (let i = 0; i < 60; i++) L.shake(t, { x: 1, y: 1 }, () => 0);
+  assert(t.ground.length === 40 && t.bag.green0 === 22, '넘치면 자동으로 줍기');
+  t.coins = 9; assert(!L.spawnBlock(t, { x: 1, y: 1 })); t.coins = 10; assert(L.spawnBlock(t, { x: 1, y: 1 }) && t.coins === 0);
+  assert.deepStrictEqual(L.restore(JSON.parse(JSON.stringify(t))).ground, t.ground);
+  const block = t.ground.find((g) => g.id === 'block'); assert(D.chars[L.collect(t, block).id].rarity >= 1 && L.collect(t, block) === null); }
+assert(!L.travel(s, 1)); const up = L.addXp(s, D.xpNeed(1) + D.xpNeed(2) + D.xpNeed(3)); assert(up.unlocked[0].name === '불꽃' && L.travel(s, 1));
+for (let i = 0; i < 5000; i++) assert(D.chars[L.newOrder(s).id].rarity < 5);
+s = L.newState(); L.newOrder(s);
+assert.strictEqual(L.claimQuest(s, 'coin'), null); for (let i = 0; i < 15; i++) L.pickCoin(s);
+assert(L.claimQuest(s, 'coin') && s.money === 100 && s.coins === 15 && !L.claimQuest(s, 'coin') && L.quest(s, 'coin').need === 45);
+assert(L.useCode(s, ' coin ').coins === 10 && L.useCode(s, 'COIN') === 'used' && L.useCode(s, 'constructor') === null);
+assert(L.useCode(s, '납품').list.length === 3);
+{ // 카운트다운
+  const at = Date.parse('2027-01-01T01:00:00Z'); // 한국 시간 1월 1일 아침 10시
+  assert.strictEqual(L.countdown(at - (15 * 3600 + 3 * 60 + 20) * 1000), 'New year AA in:\n15h 3m 20s');
+  assert(L.countdown(at - 1) === 'New year AA in:\n0h 0m 1s' && L.countdown(at) === 'New year AA NOW!' && L.countdown(at + 3600e3) === '');
+}
+{ // 관리자가 만든 코드
+  const g = L.newState(), code = { char: 'ice4', at: 100 };
+  assert(L.useGift(g, 'CONSTRUCTOR', code).id === 'ice4' && g.bag.ice4 === 1);
+  assert(L.useGift(g, 'CONSTRUCTOR', code) === 'used' && g.bag.ice4 === 1, '한 번만');
+  assert(L.useGift(g, 'CONSTRUCTOR', { char: 'ice4', at: 200 }).id && g.bag.ice4 === 2, '다시 만든 코드는 새 코드');
+  assert(L.useGift(g, 'X1', { char: 'toString', at: 1 }) === null && L.useGift(g, 'X1', { char: 'ice4' }) === null && !g.gifts.X1);
+  assert.deepStrictEqual(L.restore(JSON.parse(JSON.stringify(g))).gifts, { CONSTRUCTOR: 200 });
+  assert.deepStrictEqual(L.restore({ gifts: { '<b>': 1, OK: 'x', YES: 3 } }).gifts, { YES: 3 });
+  assert(Cloud.cleanCode(' abc가1 ') === 'ABC가1' && !Cloud.cleanCode('a') && !Cloud.cleanCode('a/b') && !Cloud.cleanCode('__x__'));
+  assert(require('fs').readFileSync(__dirname + '/../firestore.rules', 'utf8').includes(`'${Cloud.toEmail('weqwxe3')}'`), '규칙의 관리자 이메일');
+}
+
+{ // 지형마다 줄이 따로 있고, 다녀와도 그대로 기다린다
+  const t = L.newState(); L.fillLine(t); L.fillLines(t); assert(!Object.keys(t.lines).length, '잠긴 지형에는 손님이 없다');
+  t.level = 8; L.fillLines(t); const green = [t.order, ...t.queue], fire = [...t.lines[1]];
+  assert(fire.length === 5 && L.travel(t, 1) && t.order === fire[0] && t.queue[3] === fire[4] && !t.lines[1]);
+  assert.deepStrictEqual(L.restore(JSON.parse(JSON.stringify(t))).lines, JSON.parse(JSON.stringify(t.lines)));
+  L.travel(t, 0); assert([t.order, ...t.queue].every((o, i) => o === green[i]) && t.lines[1][0] === fire[0], '돌아오면 같은 손님');
+  assert.deepStrictEqual(L.restore({ level: 8, lines: { 1: [{ id: 'x' }, 3], 2: 'a' } }).lines, { 1: [] });
+}
+
+{ // 특성
+  const real = Date.now; let now = 1e12; Date.now = () => now;
+  const t = L.newState(), at = { x: 1, y: 1 }, yes = () => 0.149, no = () => 0.15;
+  const sell = (n) => { t.order = { id: 'green0', n, look: 0 }; return L.deliver(t); };
+  for (let i = 0; i < 4; i++) L.shake(t, at, () => 0);
+  const [g1, g2, g3, g4] = t.ground;
+  assert(!L.strike(t, g1, 'meteor'), '정하기 전에는 안 붙는다');
+  L.aim([g1], 'meteor', yes); L.aim([g1, g2], 'rainbow', yes); assert(L.strike(t, g1, 'meteor') && L.strike(t, g1, 'rainbow') && L.strike(t, g2, 'rainbow') && !L.strike(t, g2, 'rainbow'));
+  assert(!L.aim([g3], 'meteor', no).length && !L.aim([g3], 'meteor', yes).length && !L.strike(t, g3, 'meteor') && g3.rainbow === undefined, '한 번만 굴린다');
+  assert(L.aim([g4], 'crab', yes)[0] === g4 && L.aim([g4], 'crab', no)[0] === g4 && !L.aim([{ id: 'block' }], 'crab', yes).length);
+  assert.deepStrictEqual(L.restore(JSON.parse(JSON.stringify(t))).ground, t.ground, '새로고침해도 다시 못 굴린다');
+  [g1, g2, g3, g4].forEach((g) => L.collect(t, g)); assert(!L.strike(t, g4, 'crab'), '맞기 전에 주우면 안 붙는다');
+  assert.deepStrictEqual(t.traits, { green0: { mr: 1, r: 1 } }); assert.deepStrictEqual(L.traits(t, 'green0'), { meteor: 1, rainbow: 2, extinct: 0, newyear: 0, crab: 0 });
+  assert.deepStrictEqual(L.restore(JSON.parse(JSON.stringify(t))).traits, t.traits);
+  t.bag.green0 = 7; L.fuse(t, Array(4).fill('green0'), () => 0.999); assert(t.bag.green0 === 3 && L.traits(t, 'green0').rainbow === 2, '퓨즈에는 나중에');
+  const one = sell(1), two = sell(2); assert(one.money === 40 && one.boost === 4 && two.money === 30 && two.boost === 1.5 && !t.traits.green0, '둘 다 4배, 하나 2배');
+  t.bag.green0 = 4; t.traits.green0 = { m: 3 }; L.fuse(t, Array(4).fill('green0')); assert(!t.traits.green0);
+  t.bag.green0 = 3; t.traits.green0 = { mrenc: 1, nc: 1 }; assert.deepStrictEqual(L.restore(JSON.parse(JSON.stringify(t))).traits, t.traits);
+  assert(sell(1).boost === 32 && sell(1).boost === 4 && sell(1).boost === 1, '다섯 개면 32배, 많이 붙은 것부터');
+  const seenPick = {}; for (let i = 0; i < 500; i++) { const p = L.snapPick(); assert(p.length === 3 && new Set(p).size === 3 && p.every((k) => D.events[k].mark)); p.forEach((k) => { seenPick[k] = 1; }); } assert(Object.keys(seenPick).length === 5);
+  assert(new Set(L.traitIds.map((k) => D.events[k].mark)).size === 5);
+  let hit = 0; for (let i = 0; i < 20000; i++) { const x = { id: 'green0' }; t.ground = [x]; L.aim([x], 'extinct'); L.aim([x], 'extinct'); hit += L.strike(t, x, 'extinct'); } assert(Math.abs(hit / 20000 - 0.15) < 0.012);
+  assert(!L.setEvent(t, 'constructor') && L.setEvent(t, 'rainbow', true) && L.eventLeft(t, 'rainbow') === 600000);
+  const ids = [0, 1, 2, 3, 4].map((r) => Array(4).fill('green' + r)), base = ids.map((x) => L.fusionOdds(t, x));
+  L.setEvent(t, 'fuse', true);
+  ids.forEach((x, i) => { const o = L.fusionOdds(t, x); near100(sum(o.map((y) => y[1])), '퓨즈 럭' + i); assert(o[0][1] > 0 && o.slice(1).every((y, k) => y[1] === base[i][k + 1][1] * 2)); });
+  assert(L.dropOdds(t)[0][1] === 60); L.setEvent(t, 'luck', true); near100(sum(L.dropOdds(t).map((o) => o[1])), '서버 럭'); assert(L.dropOdds(t)[0][1] === 20 && L.dropOdds(t)[5][1] === 0.1);
+  assert.strictEqual(L.fish(t), null, '낚시터가 닫힘'); L.setEvent(t, 'fish', true); t.level = 4; t.bag = {};
+  for (let i = 0; i < 300; i++) L.fish(t); assert(sum(Object.values(t.bag)) === 300 && Object.keys(t.bag).every((id) => D.chars[id].biome < 2), '열린 지형만');
+  assert(L.restore(t).events.fuse === t.events.fuse && L.restore({ events: { fuse: 1e300 } }).events.fuse === now + 600000);
+  assert.deepStrictEqual(L.restore({ bag: { green0: 2 }, meteor: { green0: 9, x: 1 } }).traits, { green0: { m: 2 } }, '예전 저장');
+  assert.deepStrictEqual(L.restore({ bag: { green0: 2 }, traits: { green0: { mr: 1, m: 5, r: 5, z: 1 }, green1: { m: 1 } } }).traits, { green0: { mr: 1, m: 1 } });
+  now += 600000; assert(!L.eventOn(t, 'rainbow') && L.fusionOdds(t, ids[0]) === D.fusion[0] && L.fish(t) === null && L.restore(t).events.fuse === 0, '10분 뒤 끝');
+  { // 성난 농부 미니게임
+    const r = L.newState(); assert(L.maxZone(r) === 0 && L.raidWin(r) === null); L.setEvent(r, 'raid', true);
+    assert(L.eventLeft(r, 'raid') === 180000 && L.maxZone(r) === 4 && L.restore(r).events.raid === r.events.raid && !L.travel(r, 4), '갈 수는 있지만 열린 건 아님');
+    r.level = 50; assert(L.maxZone(r) === 7); r.level = 1;
+    const sizes = new Set(), used = new Set(); for (let i = 0; i < 2000; i++) { const x = L.raidRow(); sizes.add(x.length); x.forEach((k) => used.add(k)); assert(new Set(x).size === x.length && x.every((k) => k >= 0 && k < 4)); }
+    assert.deepStrictEqual([[...sizes].sort(), used.size], [[2, 3], 4]);
+    const win = L.raidWin(r); assert(win.id === 'ice4' && D.chars[win.id].rarity === 4 && r.bag.ice4 === 1 && L.raidWin(r) === null && r.bag.ice4 === 1 && L.maxZone(r) === 0, '한 번만');
+    L.setEvent(r, 'raid', true); now += 180000; assert(!L.eventOn(r, 'raid') && L.raidWin(r) === null, '3분 뒤 끝');
+  }
+  Date.now = real;
+}
+for (const bad of [null, 5, {}, { money: 'x', level: -3, biome: 99, bag: { nope: 3, green0: NaN }, order: { id: 'constructor' }, skins: 1, axe: 4 }])
+  assert.deepStrictEqual(L.restore(bad), L.newState());
+const full = L.restore(JSON.parse(JSON.stringify(s))); assert.deepStrictEqual(full, s);
+console.log('모든 검사 통과');
+
+if (process.argv.includes('--sim')) { // 봇 9번 중간값: 지형 해제 시각(분). --fuse면 남는 싼 캐릭터를 퓨즈에 넣는다
+  const fuse = process.argv.includes('--fuse'), runs = [];
+  for (let n = 0; n < 9; n++) {
+    s = L.newState(); L.newOrder(s); let t = 0, wait = 0; const at = {};
+    while (s.level < 43 && t < 3600 * 10) {
+      t += D.axes[s.axe].time + 1.2; wait++; L.shake(s, { x: 0, y: 0 }); L.collect(s, s.ground[0]);
+      while (L.count(s, s.order.id) >= s.order.n) { L.deliver(s); t += 4; wait = 0; }
+      if (fuse) {
+        const worth = (id) => D.rarities[D.chars[id].rarity].value * D.biomes[D.chars[id].biome].money, top = 30 * D.biomes[s.biome].money;
+        const spare = Object.keys(s.bag).filter((id) => id !== s.order.id && D.chars[id].rarity < 5 && worth(id) <= top).flatMap((id) => Array(s.bag[id]).fill(id)).sort((a, b) => worth(a) - worth(b));
+        if (spare.length >= 12) { L.fuse(s, spare.slice(0, 4)); t += 5; }
+      }
+      if (wait > 8) { L.newOrder(s); t += 1; wait = 0; }
+      let i = D.biomes.length - 1; while (D.biomes[i].level > s.level) i--; L.travel(s, i); L.buyAxe(s);
+      for (let k = 1; k <= i; k++) at[k] = at[k] || t / 60;
+    }
+    runs.push(at);
+  }
+  console.log(D.biomes.slice(1).map((b, i) => b.name + ' ' + Math.round(runs.map((r) => r[i + 1] || 999).sort((x, y) => x - y)[4]) + '분').join(', '));
+}

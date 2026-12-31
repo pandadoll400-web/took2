@@ -1,0 +1,107 @@
+// 게임 밸런스는 전부 이 파일에서 바꾼다.
+globalThis.DATA = (() => {
+  // drop: 나무를 흔들었을 때 확률(%), order: 손님이 주문할 확률 비중
+  const rarities = [
+    { name: '일반', color: '#a9b8a2', value: 10, xp: 5, drop: 60, order: 50 },
+    { name: '희귀', color: '#4fa3f0', value: 30, xp: 12, drop: 25, order: 30 },
+    { name: '영웅', color: '#b57bf0', value: 100, xp: 35, drop: 10, order: 15 },
+    { name: '전설', color: '#e79a1c', value: 400, xp: 120, drop: 4, order: 4 },
+    { name: '신화', color: '#ff5c93', value: 2000, xp: 500, drop: 0.95, order: 1 },
+    { name: '비밀', color: '#19e6d0', value: 0, xp: 2000, drop: 0.05, order: 0 },
+  ];
+  // names 순서 = 등급 순서 (일반 → 비밀)
+  const biomes = [
+    { id: 'green', name: '초록', level: 1, money: 1, xp: 1, sky: '#bfe8f5', ground: '#57a52f', leaf: '#22cc6c', trunk: '#8a4a28', deco: '#6fb54a',
+      names: ['사과', '돌멩이', '버섯', '꿀단지', '네잎클로버', '씨앗 대왕'] },
+    { id: 'fire', name: '불꽃', level: 4, money: 3, xp: 1.6, sky: '#ffcf9e', ground: '#c9694a', leaf: '#f0642e', trunk: '#5a2f28', deco: '#ffb02e',
+      names: ['성냥', '고추', '양초', '모닥불', '화산', '꼬마 태양'] },
+    { id: 'rot', name: '썩은', level: 8, money: 8, xp: 2.5, sky: '#cfc9a4', ground: '#8b8656', leaf: '#6d7238', trunk: '#4f4331', deco: '#5e5a35',
+      names: ['썩은 바나나', '뼈다귀', '곰팡이 치즈', '쓰레기통', '묘비', '해골왕'] },
+    { id: 'bolt', name: '번개', level: 13, money: 20, xp: 4, sky: '#8f8fc4', ground: '#6f6aa3', leaf: '#ffd93b', trunk: '#4a4270', deco: '#ffe979',
+      names: ['건전지', '전구', '플러그', '먹구름', '번개', '테슬라 코일'] },
+    { id: 'ice', name: '얼음', level: 19, money: 50, xp: 6.5, sky: '#d3f0fb', ground: '#eef8fc', leaf: '#9adcf2', trunk: '#7d92a8', deco: '#b8dfee',
+      names: ['얼음 조각', '아이스크림', '눈사람', '이글루', '눈결정', '오로라 수정'] },
+    { id: 'toxic', name: '방사능', level: 26, money: 130, xp: 10, sky: '#dcf0a0', ground: '#7f9a4c', leaf: '#a8f03c', trunk: '#4c5540', deco: '#c8ff4f',
+      names: ['드럼통', '비커', '형광 젤리', '원자로', '원자', '핵 오리'] },
+    { id: 'sea', name: '해초', level: 34, money: 350, xp: 16, sky: '#5fb9cf', ground: '#e6d49a', leaf: '#239a78', trunk: '#2f6b57', deco: '#2c9c86',
+      names: ['조개', '미역', '불가사리', '잠수함', '보물상자', '크라켄'] },
+    { id: 'space', name: '우주', level: 43, money: 1000, xp: 25, sky: '#231c4a', ground: '#7a6da8', leaf: '#c86be0', trunk: '#4b3d7c', deco: '#5b4f8c',
+      names: ['운석', '로켓', '토성', 'UFO', '별똥별', '블랙홀'] },
+  ];
+  const chars = {};
+  biomes.forEach((b, bi) => b.names.forEach((name, r) => {
+    const id = b.id + r;
+    chars[id] = { id, name, rarity: r, biome: bi };
+  }));
+
+  return {
+    rarities, biomes, chars,
+    axes: [
+      { name: '낡은 도끼', time: 3.0, price: 0, color: '#a08c74' },
+      { name: '돌 도끼', time: 2.4, price: 400, color: '#8b9299' },
+      { name: '철 도끼', time: 1.8, price: 12000, color: '#cfd9e0' },
+      { name: '금 도끼', time: 1.2, price: 400000, color: '#ffcb3d' },
+      { name: '다이아 도끼', time: 0.6, price: 15000000, color: '#66e0ee' },
+    ],
+    season: '시즌 1',
+    // price = 인피니티 코인 개수 (바닥에서 줍는다)
+    skins: [
+      { id: 'farmer', name: '농부', price: 0, shirt: '#d9503f', pants: '#3f6fb5' },
+      { id: 'cowboy', name: '카우보이', price: 30, shirt: '#c98a4b', pants: '#5a4634' },
+      { id: 'wizard', name: '마법사', price: 120, shirt: '#6a4bc4', pants: '#4a3392' },
+      { id: 'astro', name: '우주비행사', price: 300, shirt: '#eef2f6', pants: '#c9d3dd' },
+    ],
+    // odds: [등급, 확률%]
+    lucky: { price: 200, odds: [[1, 70], [2, 22], [3, 7], [4, 1]], packs: [{ n: 1, off: 0 }, { n: 3, off: 0.1 }, { n: 10, off: 0.2 }] },
+    // 재료 4개의 평균 등급(내림)별 결과 확률
+    fusion: [
+      [[0, 55], [1, 35], [2, 9], [3, 1]],
+      [[1, 55], [2, 36], [3, 8.5], [4, 0.5]],
+      [[2, 55], [3, 39], [4, 5.8], [5, 0.2]],
+      [[3, 55], [4, 43], [5, 2]],
+      [[4, 90], [5, 10]],
+    ],
+    shakeXp: 0.2, // 나무를 흔들어 얻으면 납품 경험치의 20%
+    line: 5, // 줄 서는 손님 수
+    secretBonus: 0.1, // 비밀 캐릭터 1종 발견마다 돈 +10%
+    coin: { every: 6, max: 8 }, // 인피니티 코인이 떨어지는 간격(초), 한 번에 깔리는 최대 개수
+    spawnPrice: 10, // 인피니티 코인 샵에서 해적 럭키블럭 1개를 스폰하는 값
+    groundMax: 40, // 바닥에 놓일 수 있는 캐릭터 수. 넘으면 오래된 것부터 자동으로 줍는다
+    // 단계 t의 목표 = base * (t+1)(t+2)/2
+    quests: [
+      { id: 'shake', name: '나무 흔들기', base: 20, coins: 4 },
+      { id: 'deliver', name: '손님에게 납품', base: 8, coins: 5 },
+      { id: 'fuse', name: '퓨즈하기', base: 3, coins: 5 },
+      { id: 'coin', name: '코인 줍기', base: 15, coins: 0 },
+    ],
+    questMoney: 100, // x 열린 지형의 돈 배수
+    // 10분 특성과 미니게임. 관리자 계정이 관리자 창에서 켜면 접속한 모두에게 켜진다.
+    events: {
+      // mark가 있으면 캐릭터에 붙는 특성(저장할 때 쓰는 글자, 서로 달라야 한다). fall: 떨어지는 간격(초), walk: 돌아다니는 마릿수
+      meteor: { name: '메테오', text: '15% 확률로 캐릭터에 떨어져서 붙어요. 2배로 팔려요', mark: 'm', color: '#ff9dfb', fall: 2.5 },
+      rainbow: { name: '무지개 유성', text: '15% 확률로 캐릭터에 떨어져서 붙어요. 2배로 팔려요', mark: 'r', color: '#ffe14a', fall: 2.5 },
+      extinct: { name: '멸종', text: '해골이 돌아다니다가 15% 확률로 붙여요. 2배로 팔려요', mark: 'e', color: '#9dffd8', walk: 2 },
+      newyear: { name: '새해', text: '불꽃이 마구 떨어지다가 15% 확률로 붙어요. 2배로 팔려요', mark: 'n', color: '#ffd84a', fall: 1 },
+      crab: { name: '꽃게', text: '꽃게가 돌아다니다가 15% 확률로 붙여요. 2배로 팔려요', mark: 'c', color: '#ff8a5c', walk: 2 },
+      fuse: { name: '퓨즈 럭', text: '퓨즈에서 높은 등급이 나올 확률 2배' },
+      luck: { name: '서버 럭 2배', text: '나무에서 희귀 이상이 나올 확률 2배' },
+      fish: { name: '낚시', text: '낚시터가 열려요. 터치해서 캐릭터를 낚아요', mini: true },
+      raid: { name: '성난 농부', text: '얼음 지형의 신화 캐릭터를 3분 안에 일반 지형으로 데려와요', mini: true, time: 180, start: '컷신 틀기' },
+    },
+    // 성난 농부 미니게임. prize: [지형, 등급], lanes: 맵을 나눈 칸 수, speed: 달리는 속도(농부는 240), every: 줄 간격(초) [처음, 끝]
+    raid: { prize: [4, 4], lanes: 4, speed: 290, carry: 170, every: [2.6, 1.9], down: 1, safe: 1.5 },
+    traitChance: 0.15, // 캐릭터마다 특성 하나에 한 번 정한다: 이 확률로 그 캐릭터가 맞고(붙고), 아니면 다른 곳에만 떨어진다
+    // 타이탄 포지 스냅: 대장장이가 walk초 걸어와서 내려치면 서버 럭과 랜덤 특성 picks개가 켜진다. show: 해골 화면(초)
+    snap: { name: '타이탄 포지 스냅', text: '대장장이가 와서 서버 럭과 랜덤 특성 3개를 켜요', walk: 10, show: 3.6, picks: 3 },
+    // odds: [등급, 확률%]. 지형은 열린 지형 중 랜덤. bite: 찌가 움직일 때까지(초), 세게 던질수록 짧다. hook: 당길 수 있는 시간(초)
+    fishing: { odds: [[0, 45], [1, 30], [2, 16], [3, 7], [4, 1.8], [5, 0.2]], bite: [1, 3], hook: 1.2 },
+    adminLevel: 1000, // 관리자 계정은 적어도 이 레벨에서 시작한다
+    countdown: { text: 'New year AA', at: Date.parse('2027-01-01T10:00:00+09:00'), show: 3600 }, // 화면 위쪽 카운트다운(한국 시간). show: 시작한 뒤 더 보여 줄 시간(초)
+    messageMax: 40, // 서버 전체 메세지 글자 수
+    eventTime: 600, // 초. time이 따로 있는 특성은 그 시간을 쓴다
+    eventBonus: 2,
+    // 원래 들어 있는 코드. 관리자가 만드는 코드는 서버(codes)에 있다
+    codes: { COIN: { coins: 10 }, '농부': { money: 500 }, '납품': { lucky: 3 } },
+    xpNeed: (level) => Math.round(110 * Math.pow(1.16, level - 1)),
+  };
+})();

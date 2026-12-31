@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>트리버스터2</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game">
+  <main id="view"><div id="world"></div></main>
+  <div id="air" aria-hidden="true"></div>
+  <div id="stick" aria-hidden="true" hidden><i></i></div>
+  <div id="count" role="timer" hidden></div>
+  <header>
+    <div class="pills">
+      <div class="pill cash"><span id="cashIcon"></span><b id="money">0</b></div>
+      <button class="pill coin" data-open="coin" aria-label="인피니티 코인 샵"><span id="coinIcon"></span><b id="coins">0</b></button>
+    </div>
+    <div class="mid">
+      <div class="level"><b id="level">LV. 1</b><div class="bar"><i id="xpBar"></i></div></div>
+      <button id="action"><i></i><span></span></button>
+    </div>
+    <div class="who">
+      <button id="login" data-open="login"><span id="userIcon"></span><b id="userName">로그인</b></button>
+      <button id="adminBtn" data-open="admin" hidden>🔨 관리자</button>
+    </div>
+  </header>
+  <div id="banner" hidden></div>
+  <aside id="events" aria-label="켜진 특성"></aside>
+  <nav id="nav"></nav>
+  <div id="goal" hidden></div>
+  <div id="guide" role="status" hidden><p></p><button data-act="skipGuide">건너뛰기</button></div>
+  <section id="fish" aria-label="낚시터" hidden></section>
+  <div id="fusing" hidden></div>
+  <div id="cut" hidden></div>
+  <div id="snap" hidden></div>
+  <div id="message" role="status" hidden></div>
+  <div id="toasts" role="status"></div>
+  <div id="overlay" hidden>
+    <section id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+      <div class="head"><h2 id="panelTitle"></h2><button id="close" aria-label="닫기">✕</button></div>
+      <div id="tabs"></div>
+      <div id="body"></div>
+    </section>
+  </div>
+  <button id="reveal" hidden></button>
+  <div id="kicked" role="alertdialog" aria-label="다른 기기에서 접속" hidden><div><h2>다른 기기에서 접속했어요</h2><p>기록이 섞이지 않게 여기서는 멈췄어요.</p><button class="btn wide">여기서 계속하기</button></div></div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/save.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/characters.js"></script>
+<script src="js/cutscene.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

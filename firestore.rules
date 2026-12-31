@@ -1,0 +1,40 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function mine(uid) { return request.auth != null && request.auth.uid == uid; }
+    // 관리자는 weqwxe3 계정 하나. 게임은 아이디를 이 모양의 이메일로 바꿔서 로그인한다 (js/cloud.js의 toEmail)
+    function admin() { return request.auth != null && request.auth.token.email == '77657177786533@took-456af.firebaseapp.com'; }
+
+    // 게임 기록: 본인만
+    match /saves/{uid} {
+      allow read, delete: if mine(uid);
+      allow create, update: if mine(uid)
+        && request.resource.data.keys().hasOnly(['data', 'rev', 'by', 'device', 'at'])
+        && request.resource.data.keys().hasAll(['data', 'rev', 'by', 'device', 'at'])
+        && request.resource.data.data is string && request.resource.data.data.size() < 200000
+        && request.resource.data.rev is int
+        && request.resource.data.by is string && request.resource.data.by.size() < 65
+        && request.resource.data.device is string && request.resource.data.device.size() < 65
+        && request.resource.data.at is timestamp;
+    }
+
+    // 서버 전체 메세지, 특성, 미니게임: 모두 보고 관리자만 바꾼다
+    match /server/live {
+      allow get: if true;
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['message', 'events'])
+        && (!('message' in request.resource.data)
+          || (request.resource.data.message.text is string && request.resource.data.message.text.size() <= 40));
+    }
+
+    // 관리자가 만든 코드: 코드를 아는 사람은 하나씩 읽고, 목록 보기와 만들기와 닫기는 관리자만
+    match /codes/{code} {
+      allow get: if true;
+      allow list: if admin();
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['char', 'live', 'at'])
+        && request.resource.data.char is string && request.resource.data.char.size() < 20
+        && request.resource.data.live is bool && request.resource.data.at is int;
+    }
+  }
+}
