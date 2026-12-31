@@ -40,12 +40,20 @@ globalThis.Cutscene = (() => {
     [16.6, [0, 1.9, 83.8], [0, 2.2, 96], 1], [19.1, [0, 1.2, 82.6], [0, 2, 95]],
     [19.1, [-1.6, 4.6, 48.5], [0, 2.6, 57], 1], [21, [0, 1.9, 51.6], [0, 2.3, 57]], [23.2, [0.3, 1.7, 52.4], [0, 2.6, 57]],
   ];
+  const CASTLE = 600; // 검사 편의 성
   const SCRIPTS = {
     fish: { end: 16.2, camera: CAMERA, lines: LINES, sound: SOUND, flashes: [ROYAL], title: [14, '🎣 낚시터 OPEN!'] },
     raid: {
       end: 23.2, camera: RAID_CAMERA, flashes: [6.75, 9.9, DAY, 16.6, 19.1], title: [20.8, '신화 캐릭터를 데려와라!', '제한시간 3분'],
       lines: [[1, 3.4, 'farmer', '우와, 불꽃 축제다!'], [3.7, 4.9, 'farmer', '안으로 가 보자!'], [7.9, 9.6, 'farmer', '으악! 황소다!!'], [11.5, 12.5, 'farmer', '헉헉... 살았다'], [16.8, 18.9, 'boss', '거기 서!!']],
       sound: [[0.5, 220, 900], [1.3, 260, 1100], [2.1, 200, 800], [2.9, 300, 1200], [3.7, 520, 660], [7.7, 160, 120, 160, 120], [8.6, 700, 500, 350], [10, 160, 130, 160, 130], [DAY, 392, 523], [16.6, 130, 98, 82], [17.7, 150, 110, 150, 110, 150, 110], [19.6, 1047, 1319, 1568], [20.8, 523, 659, 784, 1047]],
+    },
+    // 검사 편: 황소를 피한다 → 계단 → 2층의 황소 탄 검사 → 1층까지 쫓긴다 → 검 대 낚싯대 → 던진 검이 꿀단지에
+    duel: {
+      end: 24.6, flashes: [12.95, 19.2], title: [21.9, '꿀 & RIP 특성 ON!', '15% 확률로 붙어요'],
+      lines: [[0.3, 1.35, 'farmer', '또 황소야?!'], [3.6, 5.2, 'farmer', '위로 도망가자!'], [7.6, 8.55, 'boss', '여기까지다!'], [8.62, 9.05, 'farmer', '으악!!'], [9.5, 10.7, 'boss', '거기 서라!'], [13.02, 13.5, 'farmer', '낚싯대 방어!'], [17.2, 17.8, 'boss', '받아라!!'], [18.2, 18.84, 'honey', '♪ 흠흠~'], [18.9, 19.18, 'honey', '응?'], [20.05, 21.3, 'honey', '내 꿀...']],
+      sound: [[0.3, 160, 120, 160, 120, 160], [1.45, 400, 900], [2.5, 90, 60], [3.2, 392, 440, 494, 523], [4.4, 440, 494, 523, 587], [6.2, 98, 92], [7, 130, 98, 82], [8.15, 1600, 2400], [8.65, 700, 500, 350], [9.3, 160, 120, 160, 120, 160, 120], [10.5, 160, 120, 160, 120, 160], [11.75, 500, 900], [12.25, 90],
+        ...[12.95, ...[0, 1, 2, 3].flatMap((i) => [13.65 + i * 0.75, 14.145 + i * 0.75]), 16.66].map((at, i) => [at, 2300 - (i % 3) * 260, 1500]), ...[0, 1, 2, 3].map((i) => [13.86 + i * 0.75, 700, 380]), [17.8, 500, 900, 500, 900, 500, 900], [19.2, 110, 70], [19.95, 400, 300, 200], [20.95, 80, 60], [21.6, 330, 350, 330, 350], [22, 523, 659, 784, 1047]].sort((a, b) => a[0] - b[0]),
     },
   };
 
@@ -494,15 +502,46 @@ globalThis.Cutscene = (() => {
       let i = 0; while (i < CAMERA.length - 2 && (CAMERA[i + 1][0] <= t)) i++;
       if (CAMERA[i + 1][3]) i++;
       const A = CAMERA[i], B = CAMERA[Math.min(i + 1, CAMERA.length - 1)], c = ease(seg(t, A[0], B[0]));
-      camera.position.set(...A[1].map((x, j) => lerp(x, B[1][j], c)));
+      shoot(A[1].map((x, j) => lerp(x, B[1][j], c)), A[2].map((x, j) => lerp(x, B[2][j], c)), t, jolt);
+    }
+    function shoot(pos, look, t, jolt) {
+      camera.position.set(...pos);
       camera.position.x += Math.sin(t * 1.1) * 0.03; camera.position.y += Math.sin(t * 1.7) * 0.025;
       camera.position.y += Math.sin(t * 90) * jolt;
-      camera.lookAt(pb.set(...A[2].map((x, j) => lerp(x, B[2][j], c))));
+      camera.lookAt(pb.set(...look));
       sun.target.position.set(pb.x, 0, pb.z); sun.position.set(pb.x - 5, 13, pb.z - 7);
       sky.position.copy(camera.position);
     }
+    /* ---------- 성난 농부 편과 검사 편이 같이 쓰는 것 ---------- */
+    // 황소
+    function makeBull(hide, belly) {
+      const root = group(scene), body = group(root, 0, 1.05, 0), coat = round(hide, belly);
+      const trunk = add(body, pill(0.56, 0.95), coat, 0, 0, -0.1, 0.03); trunk.rotation.x = Math.PI / 2; add(body, ball(0.56, 22), coat, 0, 0.24, 0.42, 0.03);
+      const legs = [[-0.32, 0.5], [0.32, 0.5], [-0.32, -0.72], [0.32, -0.72]].map(([x, z]) => { const g = group(body, x, -0.3, z); add(g, pill(0.13, 0.42), hide, 0, -0.28, 0, 0.022); add(g, tube(0.14, 0.16, 0.16, 14), '#1c1418', 0, -0.62, 0, 0.018); return g; });
+      const head = group(body, 0, 0.32, 1.02); add(head, ball(0.38, 24), coat, 0, 0, 0, 0.028); const nose = add(head, ball(0.27, 22), '#f2b8a0', 0, -0.13, 0.27, 0.022); nose.scale.set(1.1, 0.8, 0.9);
+      for (const k of [-1, 1]) {
+        add(head, ball(0.045, 10), '#5a2a22', k * 0.1, -0.08, 0.5); const w = add(head, ball(0.105, 14), '#ffffff', k * 0.17, 0.13, 0.29); w.scale.z = 0.6; add(head, ball(0.055, 10), '#c81e1e', k * 0.15, 0.12, 0.355);
+        const b = add(head, pill(0.035, 0.17), '#1c1418', k * 0.17, 0.25, 0.32); b.rotation.z = Math.PI / 2 + k * 0.5;
+        const horn = add(head, new T.TorusGeometry(0.24, 0.07, 10, 18, 1.9), '#fff3d6', k * 0.36, 0.42, 0, 0.018); horn.rotation.set(0, k > 0 ? 0 : Math.PI, -1.35); const ear = add(head, ball(0.12, 12), hide, k * 0.42, 0.06, -0.05, 0.016); ear.scale.set(1.3, 0.6, 0.5);
+      }
+      const ringNose = add(head, new T.TorusGeometry(0.09, 0.022, 8, 20), gold, 0, -0.26, 0.49, 0.008); ringNose.castShadow = false;
+      const tail = group(body, 0, 0.3, -1.05); add(tail, pill(0.035, 0.5), hide, 0, -0.25, -0.08); add(tail, ball(0.1, 10), '#1c1418', 0, -0.56, -0.1);
+      return { root, body, legs, head, tail };
+    }
+    const gallop = (b, x, z, turn, t, k = 1) => { b.root.visible = true; b.root.position.set(x, 0, z); b.root.rotation.y = turn; const a = t * 17; b.body.position.y = 1.05 + Math.abs(Math.sin(a)) * 0.2 * k; b.body.rotation.x = Math.sin(a) * 0.11 * k; b.legs.forEach((l, i) => { l.rotation.x = Math.sin(a + (i > 1 ? 2.3 : 0) + (i % 2) * 0.5) * 0.95 * k; }); b.head.rotation.x = 0.25 + Math.sin(a) * 0.12 * k; b.tail.rotation.x = -0.9 * k + Math.sin(a) * 0.3; };
+    // 농부 한 명의 자세. run: 0~1 달리기, up: 두 팔 들기, slump: 숙이기, talk: 말하기
+    function act(f, x, y, z, turn, t, { run = 0, up = 0, slump = 0, talk = 0, hop = 0, speed = 14.5 } = {}) {
+      const a = t * speed, high = Math.abs(Math.sin(a)) * 0.09 * run + Math.abs(Math.sin(t * 9)) * 0.16 * hop;
+      f.root.visible = true; f.root.position.set(x, y, z); f.root.rotation.y = turn; f.hip.position.y = 0.42 + high; f.hip.rotation.x = 0.2 * run; f.chest.rotation.set(0.6 * slump, 0, 0); f.chest.scale.setScalar(1 + Math.sin(t * (slump ? 9 : 3)) * (slump ? 0.035 : 0.01));
+      f.legs.forEach((l, i) => { l.rotation.x = Math.sin(a + i * Math.PI) * 0.95 * run; });
+      f.arms.forEach((m, i) => { const k = i ? 1 : -1; m.rotation.set(lerp(lerp(k * Math.sin(a) * 0.9 * run, -0.7, slump), -2.7 + Math.sin(t * 20 + i) * 0.2, up), 0, k * lerp(0.16, 0.42, up)); });
+      f.head.rotation.set(-0.35 * slump, 0, Math.sin(t * 5) * 0.05 * talk); f.mouth.scale.set(1 + 0.3 * up, talk ? 0.35 + Math.abs(Math.sin(t * 13)) * 0.9 : up ? 1.1 : 0.22, 0.4);
+      f.eyes.forEach((e) => { e.scale.y = Math.sin(t * 1.9) > 0.985 ? 0.1 : 1 + up * 0.25; });
+    }
+    const puff = (i, x, z, age, q = 1) => { const m = dust[i]; m.visible = age > 0 && age < 0.6; m.position.set(x, 0.12 + age * 0.6, z); m.scale.setScalar((0.5 + age * 2) * q); m.material.opacity = 0.6 * (1 - age / 0.6); };
+
     /* ---------- 성난 농부 편에만 나오는 것 ---------- */
-    const raidCast = isRaid ? makeRaid() : null;
+    const cast = isRaid ? makeRaid() : kind === 'duel' ? makeDuel() : null;
     function makeRaid() {
       // 게임 맵의 나머지 지형 7개를 위로 잇는다
       const DEEP = 660 / 48, zoneZ = (i) => EDGE + 15.7 + (i - 1) * DEEP, crownGeo = new T.LatheGeometry(shape.getPoints(40), 40);
@@ -569,23 +608,7 @@ globalThis.Cutscene = (() => {
 
       guests.forEach((f) => { f.root.position.x += 0.9; }); // 도망쳐 오는 길을 터 준다
 
-      // 황소
-      function makeBull(hide, belly) {
-        const root = group(scene), body = group(root, 0, 1.05, 0), coat = round(hide, belly);
-        const trunk = add(body, pill(0.56, 0.95), coat, 0, 0, -0.1, 0.03); trunk.rotation.x = Math.PI / 2; add(body, ball(0.56, 22), coat, 0, 0.24, 0.42, 0.03);
-        const legs = [[-0.32, 0.5], [0.32, 0.5], [-0.32, -0.72], [0.32, -0.72]].map(([x, z]) => { const g = group(body, x, -0.3, z); add(g, pill(0.13, 0.42), hide, 0, -0.28, 0, 0.022); add(g, tube(0.14, 0.16, 0.16, 14), '#1c1418', 0, -0.62, 0, 0.018); return g; });
-        const head = group(body, 0, 0.32, 1.02); add(head, ball(0.38, 24), coat, 0, 0, 0, 0.028); const nose = add(head, ball(0.27, 22), '#f2b8a0', 0, -0.13, 0.27, 0.022); nose.scale.set(1.1, 0.8, 0.9);
-        for (const k of [-1, 1]) {
-          add(head, ball(0.045, 10), '#5a2a22', k * 0.1, -0.08, 0.5); const w = add(head, ball(0.105, 14), '#ffffff', k * 0.17, 0.13, 0.29); w.scale.z = 0.6; add(head, ball(0.055, 10), '#c81e1e', k * 0.15, 0.12, 0.355);
-          const b = add(head, pill(0.035, 0.17), '#1c1418', k * 0.17, 0.25, 0.32); b.rotation.z = Math.PI / 2 + k * 0.5;
-          const horn = add(head, new T.TorusGeometry(0.24, 0.07, 10, 18, 1.9), '#fff3d6', k * 0.36, 0.42, 0, 0.018); horn.rotation.set(0, k > 0 ? 0 : Math.PI, -1.35); const ear = add(head, ball(0.12, 12), hide, k * 0.42, 0.06, -0.05, 0.016); ear.scale.set(1.3, 0.6, 0.5);
-        }
-        const ringNose = add(head, new T.TorusGeometry(0.09, 0.022, 8, 20), gold, 0, -0.26, 0.49, 0.008); ringNose.castShadow = false;
-        const tail = group(body, 0, 0.3, -1.05); add(tail, pill(0.035, 0.5), hide, 0, -0.25, -0.08); add(tail, ball(0.1, 10), '#1c1418', 0, -0.56, -0.1);
-        return { root, body, legs, head, tail };
-      }
       const bulls = Array.from({ length: 9 }, (_, i) => makeBull(...[['#7a4426', '#43210f'], ['#3b2f3a', '#1b141c'], ['#a5673a', '#5e3417']][i % 3]));
-      const gallop = (b, x, z, turn, t, k = 1) => { b.root.visible = true; b.root.position.set(x, 0, z); b.root.rotation.y = turn; const a = t * 17; b.body.position.y = 1.05 + Math.abs(Math.sin(a)) * 0.2 * k; b.body.rotation.x = Math.sin(a) * 0.11 * k; b.legs.forEach((l, i) => { l.rotation.x = Math.sin(a + (i > 1 ? 2.3 : 0) + (i % 2) * 0.5) * 0.95 * k; }); b.head.rotation.x = 0.25 + Math.sin(a) * 0.12 * k; b.tail.rotation.x = -0.9 * k + Math.sin(a) * 0.3; };
 
       // 성난 농부 네 명: 가로로 서면 맵 폭이 꽉 찬다
       const mob = ['#7d3b26', '#5b3a2a', '#8a4a1c', '#6a2f3a'].map((col, i) => {
@@ -607,16 +630,6 @@ globalThis.Cutscene = (() => {
       beam.position.set(0, 8, 57); scene.add(beam);
       const rings = [0, 1, 2].map(() => { const m = flat(new T.RingGeometry(0.86, 1, 50), new T.MeshBasicMaterial({ color: '#ff9fc8', transparent: true, depthWrite: false }), 0, 0.03, 57); m.receiveShadow = false; return m; });
 
-      // 농부 한 명의 자세. run: 0~1 달리기, up: 두 팔 들기, slump: 숙이기, talk: 말하기
-      function act(f, x, y, z, turn, t, { run = 0, up = 0, slump = 0, talk = 0, hop = 0, speed = 14.5 } = {}) {
-        const a = t * speed, high = Math.abs(Math.sin(a)) * 0.09 * run + Math.abs(Math.sin(t * 9)) * 0.16 * hop;
-        f.root.visible = true; f.root.position.set(x, y, z); f.root.rotation.y = turn; f.hip.position.y = 0.42 + high; f.hip.rotation.x = 0.2 * run; f.chest.rotation.set(0.6 * slump, 0, 0); f.chest.scale.setScalar(1 + Math.sin(t * (slump ? 9 : 3)) * (slump ? 0.035 : 0.01));
-        f.legs.forEach((l, i) => { l.rotation.x = Math.sin(a + i * Math.PI) * 0.95 * run; });
-        f.arms.forEach((m, i) => { const k = i ? 1 : -1; m.rotation.set(lerp(lerp(k * Math.sin(a) * 0.9 * run, -0.7, slump), -2.7 + Math.sin(t * 20 + i) * 0.2, up), 0, k * lerp(0.16, 0.42, up)); });
-        f.head.rotation.set(-0.35 * slump, 0, Math.sin(t * 5) * 0.05 * talk); f.mouth.scale.set(1 + 0.3 * up, talk ? 0.35 + Math.abs(Math.sin(t * 13)) * 0.9 : up ? 1.1 : 0.22, 0.4);
-        f.eyes.forEach((e) => { e.scale.y = Math.sin(t * 1.9) > 0.985 ? 0.1 : 1 + up * 0.25; });
-      }
-
       function poseRaid(t) {
         time.value = t; clouds.position.x = t * 0.35;
         const night = t < DAY || t < 0; mood(night ? 1 : seg(t, 14.7, 15.6) * 0.85);
@@ -629,7 +642,7 @@ globalThis.Cutscene = (() => {
         hall.visible = inside; honey.root.visible = false; bulls.forEach((b) => { b.root.visible = false; }); dust.forEach((m) => { m.visible = false; }); drops.forEach((m) => { m.visible = false; });
         mob.forEach((f) => { f.root.visible = t >= 15; }); flakeBox.visible = beam.visible = t >= 19.1; farmer.root.visible = t < DAY;
         crown.rotation.z = Math.sin(t * 1.3) * 0.02; guests.forEach((f, i) => { const wow = t > 9.9 && t < DAY ? 1 : 0; f.hip.position.y = 0.42 + Math.abs(Math.sin(t * 9 + i)) * 0.14 * wow; f.arms.forEach((a, k) => { a.rotation.set(-2.5 * wow, 0, (k ? 1 : -1) * (0.16 + 0.3 * wow)); }); });
-        const puff = (i, x, z, age, q = 1) => { const m = dust[i]; m.visible = age > 0 && age < 0.6; m.position.set(x, 0.12 + age * 0.6, z); m.scale.setScalar((0.5 + age * 2) * q); m.material.opacity = 0.6 * (1 - age / 0.6); };
+
 
         // 1. 연못에서 불꽃 축제를 본다
         const fishing = t < 4.9; rod.visible = fishing; bobber.visible = string.visible = t < 3.6;
@@ -680,9 +693,343 @@ globalThis.Cutscene = (() => {
       return { pose: poseRaid, boss: mob[1].head };
     }
 
-    const headOf = { farmer: [farmer.head, 1.05], honey: [honey.chest, 1.15], boss: raidCast ? [raidCast.boss, 1.05] : null };
+    /* ---------- 검사 편에만 나오는 것: 2층짜리 성, 황소를 탄 검사, 꿀단지 ---------- */
+    function makeDuel() {
+      const place3 = (x, y, z) => new T.Vector3(CASTLE + x, y, z), UP = new T.Vector3(0, 1, 0), DOWN = new T.Vector3(0, -1, 0);
+      const castle = group(scene, CASTLE, 0, 0), stone = matte('#5a35b0'), GLASS = new T.PlaneGeometry(1, 1.67), glassMat = new T.MeshBasicMaterial({ map: lit, transparent: true, fog: false });
+      const bright = (color, extra) => new T.MeshBasicMaterial({ color, ...extra });
+      const still = (m) => { m.castShadow = false; return m; };
+
+      /* 성: 1층(z -5~17), 계단(z -5~-13), 2층(y 4, z -13~-30) */
+      const TOP = 4, ground = (z) => TOP * seg(z, -5, -13);
+      const marbleTex = (rx, ry) => paint(128, 128, (g) => { g.fillStyle = '#e9dcff'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#c3a9ee'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64); g.strokeStyle = '#a98add'; g.lineWidth = 3; g.strokeRect(0, 0, 64, 64); g.strokeRect(64, 64, 64, 64); }, rx, ry);
+      const floor = (w, d, y, z, mat) => { const m = new T.Mesh(new T.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(0, y, z); m.receiveShadow = true; castle.add(m); return m; };
+      floor(18, 22, 0, 6, matte('#ffffff', { map: marbleTex(7, 8.5) })); floor(18, 17, TOP, -21.5, matte('#ffffff', { map: marbleTex(7, 6.6) }));
+      const red = matte('#c42532'); floor(3, 21.6, 0.012, 5.9, red); floor(3, 13, TOP + 0.012, -19.5, red);
+      for (const k of [-1, 1]) { floor(0.18, 21.6, 0.02, 5.9, matte(GOLD)).position.x = k * 1.42; floor(0.18, 13, TOP + 0.02, -19.5, matte(GOLD)).position.x = k * 1.42; }
+      for (let i = 0; i < 16; i++) { // 계단
+        const y = (i + 1) * 0.25, z = -5.25 - i * 0.5;
+        add(castle, box(5, y, 0.5), i % 2 ? '#d9c8f7' : '#e9dcff', 0, y / 2, z); add(castle, box(2.9, 0.03, 0.5), red, 0, y + 0.012, z); add(castle, box(2.9, 0.23, 0.03), '#a51d27', 0, y - 0.115, z + 0.255);
+        for (const k of [-1, 1]) if (i % 2 === 0) { add(castle, tube(0.05, 0.07, 0.9, 10), marble, k * 2.4, y + 0.45, z); }
+      }
+      const SLOPE = Math.atan2(TOP, 8);
+      for (const k of [-1, 1]) {
+        const rail = add(castle, box(0.2, 0.14, 9.1), gold, k * 2.4, TOP / 2 + 1.05, -9); rail.rotation.x = SLOPE;
+        for (const [z, y] of [[-4.8, 0], [-13.2, TOP]]) { add(castle, box(0.42, 1.25, 0.42), marble, k * 2.4, y + 0.62, z); add(castle, ball(0.27, 20), gold, k * 2.4, y + 1.45, z); }
+        add(castle, box(6.4, TOP, 0.4), '#6a42c4', k * 5.8, TOP / 2, -13.2); add(castle, box(6.4, 0.28, 0.6), gold, k * 5.8, TOP - 0.1, -13.1); // 2층 앞면
+        for (let i = 0; i < 7; i++) add(castle, tube(0.06, 0.09, 0.8, 10), marble, k * (3 + i * 0.92), TOP + 0.45, -13.2); add(castle, box(6.4, 0.14, 0.24), gold, k * 5.8, TOP + 0.9, -13.2);
+        const flagCloth = new T.Mesh(new T.PlaneGeometry(1.5, 2.55), matte('#ffffff', { map: crest, transparent: true })); flagCloth.position.set(k * 4.6, 2.1, -12.95); castle.add(flagCloth);
+        still(add(castle, box(0.6, 13, 48), stone, k * 9, 6.5, -6.5)); still(add(castle, box(0.75, 0.4, 48), gold, k * 8.95, 9.4, -6.5));
+        for (let i = 0; i < 8; i++) { // 벽 기둥, 창문, 횃불
+          const z = 14 - i * 5.6, y = z < -13 ? TOP : 0, h = 11.4 - y, g = group(castle, k * 7.6, y, z);
+          add(g, box(1.1, 0.35, 1.1), gold, 0, 0.17, 0); add(g, tube(0.4, 0.46, h, 20), marble, 0, h / 2, 0); add(g, spin([[0.42, 0], [0.46, 0.12], [0.7, 0.4], [0.7, 0.55], [0, 0.55]], 20), gold, 0, h - 0.1, 0);
+          add(g, box(0.5, 0.08, 0.12), gold, -k * 0.6, 2.3, 0); add(g, spin([[0, 0], [0.09, 0.04], [0.15, 0.24], [0, 0.24]], 14), gold, -k * 0.85, 2.3, 0); still(add(g, ball(0.12, 14), glow, -k * 0.85, 2.66, 0)).scale.y = 1.7;
+          const hot = group(g, -k * 0.85, 0, 0); halo(hot, 2.7, 2.4);
+          const w = new T.Mesh(GLASS, glassMat); w.scale.setScalar(2.1); w.position.set(k * 8.66, y + 3.4, z - 2.8); w.rotation.y = -k * Math.PI / 2; castle.add(w);
+        }
+      }
+      still(add(castle, box(19, 0.4, 49), matte('#3a1f80'), 0, 12.6, -6.5));
+      still(add(castle, box(18, 13, 0.6), stone, 0, 6.5, -30.3)); still(add(castle, box(18, 0.5, 0.8), gold, 0, 9.4, -30));
+      // 2층 뒤의 캄캄한 아치. 검사가 여기서 나온다
+      const DARK = -25.6; add(castle, box(18, 9, 0.5), '#4a2a9c', 0, TOP + 4.5, DARK - 0.6).castShadow = false;
+      const gloom = bright('#0b0418', { fog: false }), door2 = new T.Mesh(new T.PlaneGeometry(4.4, 3.4), gloom); door2.position.set(0, TOP + 1.7, DARK - 0.3); castle.add(door2);
+      const archTop = new T.Mesh(new T.CircleGeometry(2.2, 34, 0, Math.PI), gloom); archTop.position.set(0, TOP + 3.4, DARK - 0.3); castle.add(archTop);
+      still(add(castle, new T.TorusGeometry(2.35, 0.2, 12, 44, Math.PI), gold, 0, TOP + 3.4, DARK - 0.25)); for (const k of [-1, 1]) add(castle, tube(0.2, 0.24, 3.4, 16), gold, k * 2.35, TOP + 1.7, DARK - 0.25);
+      for (const x of [-5.4, 5.4]) { const w = new T.Mesh(GLASS, glassMat); w.scale.setScalar(2.4); w.position.set(x, TOP + 4, DARK - 0.32); castle.add(w); }
+      // 1층 정문
+      still(add(castle, box(18, 13, 0.6), stone, 0, 6.5, 17.3)); add(castle, box(4.6, 5.4, 0.4), gold, 0, 2.7, 16.95);
+      for (const k of [-1, 1]) { add(castle, box(1.95, 4.9, 0.3), '#7a3f1c', k * 1, 2.45, 16.75); add(castle, ball(0.12, 14), gold, k * 0.3, 2.3, 16.5); for (const y of [1, 2.45, 3.9]) add(castle, box(1.8, 0.14, 0.1), '#4a2412', k * 1, y, 16.57); const w = new T.Mesh(GLASS, glassMat); w.scale.setScalar(2.6); w.position.set(k * 5.2, 4.2, 16.95); w.rotation.y = Math.PI; castle.add(w); }
+      for (const z of [-20, 1, 10]) { // 샹들리에
+        const g = group(castle, 0, 8.6, z); add(g, tube(0.04, 0.04, 4, 6), gold, 0, 2, 0); still(add(g, new T.TorusGeometry(1.3, 0.09, 10, 40), gold)).rotation.x = Math.PI / 2;
+        for (let i = 0; i < 8; i++) { const a = i * 0.785; still(add(g, ball(0.13, 12), glow, Math.cos(a) * 1.3, 0.24, Math.sin(a) * 1.3)); } halo(g, 0.2, 5);
+      }
+
+      /* 갑옷을 입은 검사 */
+      const steel = round('#eef3fb', '#69788f'), darkSteel = round('#8895ab', '#3c4660');
+      const knight = person('#8d9ab2', '#3c4660', 0.33);
+      {
+        const { chest, head, arms, legs } = knight;
+        add(chest, spin([[0.2, 0], [0.31, 0.06], [0.345, 0.24], [0.3, 0.4], [0.16, 0.5], [0, 0.5]], 30), steel, 0, 0.1, 0, 0.018).scale.z = 0.94;
+        add(chest, box(0.6, 0.09, 0.58), '#7a2f22', 0, 0.12, 0, 0.012); add(chest, box(0.17, 0.15, 0.06), gold, 0, 0.12, 0.31, 0.01); const badge = add(chest, new T.OctahedronGeometry(0.085, 0), '#ff3d4a', 0, 0.4, 0.31, 0.01); badge.scale.z = 0.5;
+        const helm = group(head, 0, 0.29, 0); add(helm, ball(0.405, 34), steel, 0, 0, 0, 0.022); add(helm, new T.TorusGeometry(0.405, 0.035, 10, 40), gold, 0, -0.1, 0, 0.008).rotation.x = Math.PI / 2;
+        const slit = add(helm, box(0.46, 0.13, 0.16), '#120c1c', 0, 0.03, 0.335); slit.castShadow = false; add(helm, box(0.06, 0.4, 0.06), gold, 0, -0.08, 0.405, 0.01); for (const k of [-1, 1]) for (let i = 0; i < 3; i++) add(helm, box(0.03, 0.12, 0.02), '#2b3246', k * (0.11 + i * 0.07), -0.22, 0.345 - i * 0.03);
+        knight.eyes = [-1, 1].map((k) => { const e = still(add(helm, ball(0.042, 14), bright('#ff4326'), k * 0.12, 0.035, 0.42)); e.scale.set(1.35, 0.75, 0.4); return e; });
+        for (const k of [-1, 1]) { const wingHorn = add(helm, new T.ConeGeometry(0.075, 0.34, 14), gold, k * 0.42, 0.2, 0, 0.012); wingHorn.rotation.z = -k * 0.7; }
+        knight.plume = Array.from({ length: 7 }, (_, i) => add(helm, ball(0.115 - i * 0.007, 14), i % 2 ? '#e0243a' : '#ff4a5c', 0, 0.45, -0.05 - i * 0.09, 0.012));
+        arms.forEach((a, i) => { add(a, ball(0.17, 20), steel, 0, 0.03, 0, 0.016).scale.y = 0.82; add(a, tube(0.095, 0.105, 0.16, 16), darkSteel, 0, -0.2, 0, 0.012); a.tip.material = darkSteel; a.children[0].material = matte('#4a546e'); });
+        legs.forEach((l) => { add(l, tube(0.11, 0.12, 0.2, 16), steel, 0, -0.2, 0, 0.012); l.tip.material = darkSteel; });
+        const cloak = new T.PlaneGeometry(0.72, 0.95, 8, 10); cloak.translate(0, -0.475, 0); knight.cloth = add(chest, cloak, matte('#b3202d', { side: T.DoubleSide }), 0, 0.56, -0.27); knight.cloth.receiveShadow = false; knight.rest = cloak.attributes.position.array.slice();
+        head.traverse((m) => { m.receiveShadow = false; });
+      }
+      function wave(t, wind) { // 망토와 투구 깃털이 바람에 날린다. wind 0~1
+        const a = knight.cloth.geometry.attributes.position, r0 = knight.rest;
+        for (let i = 0; i < a.count; i++) { const x = r0[i * 3], y = r0[i * 3 + 1], q = -y / 0.95; a.setXYZ(i, x * (1 + q * 0.35), y * (1 - wind * 0.35), -q * (0.12 + wind * 0.75) - Math.sin(q * 5 - t * (6 + wind * 9) + x * 3) * 0.09 * q); }
+        a.needsUpdate = true; knight.cloth.geometry.computeVertexNormals();
+        knight.plume.forEach((m, i) => { m.position.y = 0.45 - i * i * 0.007 + Math.sin(t * 9 - i * 0.7) * 0.012 * i; });
+      }
+
+      /* 검사의 황소: 갑옷과 안장을 얹은 검은 황소. 첫 장면의 갈색 황소는 따로 */
+      const wild = makeBull('#7a4426', '#43210f'), steed = makeBull('#2a2230', '#120d18');
+      add(steed.body, tube(0.6, 0.6, 0.62, 28, 1), '#b3202d', 0, 0.02, -0.12, 0.012).rotation.x = Math.PI / 2; for (const z of [-0.43, 0.19]) add(steed.body, new T.TorusGeometry(0.6, 0.035, 10, 36), gold, 0, 0.02, z);
+      const seat = add(steed.body, pill(0.24, 0.24), '#6b3a1e', 0, 0.56, -0.12, 0.014); seat.rotation.x = Math.PI / 2; seat.scale.z = 0.5;
+      const plate = add(steed.head, ball(0.4, 24), steel, 0, 0.07, -0.03, 0.014); plate.scale.set(1, 0.95, 0.96); add(steed.head, new T.ConeGeometry(0.07, 0.4, 14), gold, 0, 0.5, 0.18, 0.012).rotation.x = 0.5;
+      const fury = [-1, 1].map((k) => { const e = still(add(steed.head, ball(0.075, 14), bright('#ff3b1f'), k * 0.17, 0.12, 0.375)); e.scale.z = 0.5; return e; });
+      const glare = group(scene), glares = [-1, 1].map((k) => { const m = new T.Sprite(new T.SpriteMaterial({ map: haloTex, color: '#ff5a3a', blending: T.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true })); m.side = k; glare.add(m); return m; });
+
+      /* 검 */
+      const BLADE = 1.3, sword = group(scene); // 손잡이가 원점, 칼날은 +y
+      add(sword, tube(0.036, 0.036, 0.3, 12), '#5a2430', 0, -0.03, 0, 0.012); add(sword, ball(0.068, 16), gold, 0, -0.21, 0, 0.012); add(sword, box(0.44, 0.075, 0.09), gold, 0, 0.14, 0, 0.014); for (const k of [-1, 1]) add(sword, ball(0.058, 14), gold, k * 0.23, 0.14, 0, 0.012); add(sword, new T.OctahedronGeometry(0.06, 0), '#ff3d4a', 0, 0.14, 0.05, 0.008);
+      const edge = new T.CylinderGeometry(0.078, 0.1, BLADE - 0.34, 4, 1), point = new T.ConeGeometry(0.078, 0.2, 4, 1); edge.scale(1, 1, 0.34); point.scale(1, 1, 0.34);
+      const shine = matte('#f4f8ff', { emissive: '#7f93bd' }); add(sword, edge, shine, 0, 0.16 + (BLADE - 0.34) / 2, 0, 0.012); add(sword, point, shine, 0, BLADE - 0.08, 0, 0.012); add(sword, box(0.025, BLADE - 0.5, 0.075), '#a9bbdc', 0, 0.62, 0);
+      rod.scale.setScalar(0.8); const ROD_LONG = ROD * 0.8;
+
+      /* 검과 낚싯대가 지나간 자국 */
+      const SEG = 16, makeTrail = (color) => {
+        const geo = new T.BufferGeometry(), idx = []; geo.setAttribute('position', new T.BufferAttribute(new Float32Array(SEG * 6), 3)); const a = new Float32Array(SEG * 2); for (let i = 0; i < SEG; i++) a[i * 2] = a[i * 2 + 1] = 1 - i / (SEG - 1); geo.setAttribute('fade', new T.BufferAttribute(a, 1));
+        const side = new Float32Array(SEG * 2); for (let i = 0; i < SEG; i++) side[i * 2 + 1] = 1; geo.setAttribute('side', new T.BufferAttribute(side, 1));
+        for (let i = 0; i < SEG - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); geo.setIndex(idx);
+        const m = new T.Mesh(geo, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { c: { value: new T.Color(color) }, k: { value: 1 } },
+          vertexShader: 'attribute float fade, side; varying float f, s; void main(){ f = fade; s = side; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+          fragmentShader: 'uniform vec3 c; uniform float k; varying float f, s; void main(){ gl_FragColor = vec4(mix(c, vec3(1.), s * f), f * f * (.15 + .85 * s * s) * k); }' }));
+        m.frustumCulled = false; scene.add(m); return m;
+      };
+      const swordTrail = makeTrail('#6fb8ff'), rodTrail = makeTrail('#ffb52e');
+      const drawTrail = (m, at, t, from, low, high, span, k = 1) => {
+        m.visible = k > 0; if (!m.visible) return; m.material.uniforms.k.value = k;
+        const pos = m.geometry.attributes.position; for (let i = 0; i < SEG; i++) { const w = at(Math.max(from, t - span * i / (SEG - 1))); pos.setXYZ(i * 2, w.p.x + w.d.x * low, w.p.y + w.d.y * low, w.p.z + w.d.z * low); pos.setXYZ(i * 2 + 1, w.p.x + w.d.x * high, w.p.y + w.d.y * high, w.p.z + w.d.z * high); } pos.needsUpdate = true;
+      };
+
+      /* 부딪칠 때: 불꽃, 번쩍임, 퍼지는 고리, 집중선 */
+      const SPARKS = 56, sparks = new T.InstancedMesh(box(1, 1, 1), bright('#ffffff'), SPARKS); sparks.frustumCulled = false; scene.add(sparks);
+      const shot = Array.from({ length: SPARKS }, (_, i) => { const a = rnd() * 6.283, b = Math.acos(rnd() * 1.7 - 0.8), v = 2.2 + rnd() * 5.5; sparks.setColorAt(i, tint.set(['#fff6c0', '#ffd23b', '#ff9a2e', '#ffffff'][i % 4])); return [new T.Vector3(Math.sin(b) * Math.cos(a) * v, Math.cos(b) * v, Math.sin(b) * Math.sin(a) * v), 0.25 + rnd() * 0.3]; });
+      const starTex = paint(256, 256, (g) => { g.translate(128, 128); const f = g.createRadialGradient(0, 0, 0, 0, 0, 60); f.addColorStop(0, '#ffffff'); f.addColorStop(0.35, 'rgba(255,240,170,.9)'); f.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = f; g.fillRect(-128, -128, 256, 256); g.fillStyle = '#fffbe0'; for (let i = 0; i < 12; i++) { const q = i % 2 ? 62 : i % 4 ? 96 : 126; g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(-7, 0); g.lineTo(0, -q); g.lineTo(7, 0); g.fill(); } });
+      const burst = new T.Sprite(new T.SpriteMaterial({ map: starTex, blending: T.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true })); scene.add(burst);
+      const hoop = new T.Mesh(new T.RingGeometry(0.86, 1, 48), bright('#fff1b8', { transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); scene.add(hoop);
+      const rushTex = paint(512, 512, (g) => { g.translate(256, 256); g.fillStyle = '#ffffff'; for (let i = 0; i < 90; i++) { const a = rnd() * 6.283, q = 175 + rnd() * 70, w = 0.006 + rnd() * 0.018; g.globalAlpha = 0.35 + rnd() * 0.6; g.beginPath(); g.moveTo(Math.cos(a) * q, Math.sin(a) * q); g.lineTo(Math.cos(a - w) * 380, Math.sin(a - w) * 380); g.lineTo(Math.cos(a + w) * 380, Math.sin(a + w) * 380); g.fill(); } });
+      const rush = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: rushTex, transparent: true, depthTest: false, depthWrite: false, fog: false })); rush.renderOrder = 9; rush.position.z = -1; camera.add(rush); scene.add(camera);
+
+      /* 꿀 방울, 꿀 웅덩이, 비석, 벌, 어질어질 별 */
+      const GOO = 46, gooMat = matte('#ffc21e', { emissive: '#8a5200' }), goo = new T.InstancedMesh(ball(1, 14), gooMat, GOO); goo.frustumCulled = false; goo.castShadow = true; scene.add(goo);
+      const blobs = Array.from({ length: GOO }, (_, i) => { const a = rnd() * 6.283, v = 0.6 + rnd() * 2; return [Math.cos(a) * v, 2 + rnd() * 3, Math.sin(a) * v * 0.75, 0.035 + rnd() * 0.06]; });
+      const puddle = floor(1, 1, 0.03, 12, gooMat); puddle.geometry.dispose(); puddle.geometry = new T.CircleGeometry(1, 40);
+      const grave = group(castle, 0.42, 0, 13.35); add(grave, box(1.9, 0.2, 0.75), '#6d7488', 0, 0.1, 0, 0.02); add(grave, box(1.45, 1.25, 0.32), '#a4acc0', 0, 0.8, 0, 0.024); const cap = add(grave, new T.CylinderGeometry(0.725, 0.725, 0.32, 36, 1, false, Math.PI / 2, Math.PI), '#a4acc0', 0, 1.42, 0, 0.024); cap.rotation.x = Math.PI / 2; grave.scale.setScalar(1.3);
+      label(grave, paint(280, 340, (g) => { words(g, 'RIP', 140, 82, 120, '#3b4256'); g.strokeStyle = '#6d7488'; g.lineWidth = 7; g.beginPath(); g.moveTo(70, 152); g.lineTo(210, 152); g.stroke(); words(g, '꿀단지', 140, 192, 54, '#3b4256'); }), 1.35, 1.64, 0, 1.12, -0.172);
+      for (const k of [-1, 1]) for (let i = 0; i < 3; i++) { const f = group(grave, k * (0.75 + i * 0.16), 0.2, -0.3 - (i % 2) * 0.14); add(f, tube(0.014, 0.014, 0.22, 6), '#3c8a24', 0, 0.1, 0); for (let j = 0; j < 5; j++) add(f, ball(0.05, 8), k < 0 ? '#ffffff' : '#ff9fd8', Math.cos(j * 1.257) * 0.065, 0.24, Math.sin(j * 1.257) * 0.065); add(f, ball(0.04, 8), '#ffd23b', 0, 0.27, 0); }
+      const crosses = [-1, 1].map((k) => { const g = group(honey.head, k * 0.15, 0.4, 0.5); for (const q of [-1, 1]) still(add(g, pill(0.022, 0.13), '#17121f')).rotation.z = q * 0.785; return g; });
+      const bees = Array.from({ length: 14 }, (_, i) => { const g = group(scene), b = add(g, ball(0.1, 16), '#ffcf26', 0, 0, 0, 0.012); b.scale.z = 1.35; for (const z of [-0.055, 0.04]) add(g, new T.TorusGeometry(0.092, 0.018, 8, 20), '#241a18', 0, 0, z); for (const k of [-1, 1]) add(g, ball(0.02, 8), '#17121f', k * 0.045, 0.03, 0.115); const wingsB = [-1, 1].map((k) => { const w = still(add(g, ball(0.085, 10), matte('#ffffff', { transparent: true, opacity: 0.75 }), k * 0.08, 0.1, -0.01)); w.scale.set(1.1, 0.2, 0.7); return w; }); g.wingsB = wingsB; g.k = i; return g; });
+      const dizzy = Array.from({ length: 4 }, () => still(add(scene, new T.OctahedronGeometry(0.1, 0), bright('#ffe14a'))));
+
+      /* 싸움의 좌표: s = 검사에서 농부 쪽, y = 위, n = 카메라 쪽. 싸우는 동안 둘이 빙 돌아서 끝에는 농부가 정문 쪽에 선다 */
+      const CENTER = 3, angle = (t) => Math.PI / 2 * ease(seg(t, 13.4, 16.6));
+      const world = (t, s, y, n, out = new T.Vector3()) => { const a = angle(t), c = Math.cos(a), q = Math.sin(a); return out.set(CASTLE + s * c - n * q, y, CENTER + s * q + n * c); };
+      const aim3 = (t, s, y, n, out = new T.Vector3()) => { const a = angle(t), c = Math.cos(a), q = Math.sin(a); return out.set(s * c - n * q, y, s * q + n * c).normalize(); };
+      const track = (keys, t) => { // [시각, 값...]을 부드럽게 잇는다
+        let i = 0; while (i < keys.length - 2 && keys[i + 1][0] <= t) i++;
+        const A = keys[i], B = keys[i + 1], k = ease(seg(t, A[0], B[0])); return A.slice(1).map((x, j) => lerp(x, B[j + 1], k));
+      };
+      // 부딪치는 순간에는 두 무기가 반드시 한 점(P)을 지난다: 손 = P - 방향 × 거리
+      const through = (P, d, far) => { const q = Math.hypot(...d); return [...P.map((x, i) => x - d[i] / q * far), ...d.map((x) => x / q)]; };
+      const START = 13.5, REP = 0.75, swordKeys = [], rodKeys = [], clashes = [];
+      const clash = (t, P, sd, sf, rd, rf, power) => { swordKeys.push([t, ...through(P, sd, sf)]); rodKeys.push([t, ...through(P, rd, rf)]); clashes.push([t, P, power]); };
+      const READY = [-0.72, 0.9, 0.22, 0.5, 0.85, 0.1], GUARD = [0.64, 0.74, 0.12, -0.36, 0.93, 0.05];
+      swordKeys.push([12.3, ...READY], [12.7, -1.35, 0.98, 0.25, 1, 0.04, -0.08]); rodKeys.push([12.3, ...GUARD], [12.8, 0.72, 0.62, 0.3, -0.5, 0.6, -0.5]);
+      clash(12.95, [0.42, 1, 0.02], [1, 0.02, 0.12], 1.0, [-0.26, 0.93, 0.2], 0.42, 1.5);
+      for (const [t, q] of [[13.12, 0.02], [13.28, -0.02], [13.42, 0.02]]) { swordKeys.push([t, ...through([0.4 + q, 1 + q, 0.02], [1, 0.04 + q, 0.12], 1.0)]); rodKeys.push([t, ...through([0.4 + q, 1 + q, 0.02], [-0.26, 0.93, 0.2], 0.42)]); }
+      for (let i = 0; i < 4; i++) {
+        const at = START + i * REP, m = i % 2 ? -1 : 1, U = (u, a) => [at + u * REP, ...a]; // m: 한 번은 앞에서, 한 번은 뒤에서 벤다
+        swordKeys.push(U(0.03, READY)); rodKeys.push(U(0.05, GUARD));
+        clash(at + 0.2 * REP, [0.4, 1.02, 0.02], [1, 0.02, 0.12 * m], 1.0, [-0.26, 0.93, 0.22 * m], 0.42, 1);
+        swordKeys.push(U(0.36, [-0.74, 1.25, 0.42 * m, -0.05, 0.55, 0.85 * m]), U(0.5, [-0.42, 1.42, 0.06, 1, 0.08, 0.1 * m]), U(0.62, [-0.62, 1.25, -0.36 * m, 0.25, 0.12, -0.95 * m]));
+        rodKeys.push(U(0.36, [0.72, 0.55, 0.16, -0.62, 0.25, 0.55 * m]), U(0.52, [0.8, 0.46, 0.16, -0.3, 0.2, 0.75 * m]), U(0.68, [0.82, 1.12, 0.24 * m, 0.42, 0.88, 0.3 * m]));
+        clash(at + 0.86 * REP, [-0.24, 1.36, 0.02], [0.24, 0.9, -0.36 * m], 0.62, [-0.92, 0.3, 0.12 * m], 0.95, 1);
+      }
+      // 힘겨루기 → 밀어내기 → 검을 던질 준비
+      clash(16.66, [0.02, 1.12, 0.02], [0.55, 0.8, 0.2], 0.62, [-0.6, 0.78, -0.2], 0.72, 1.4); for (const [t, q] of [[16.8, 0.03], [16.94, -0.03]]) { swordKeys.push([t, ...through([0.02 + q, 1.12, 0.02], [0.55, 0.8, 0.2], 0.62)]); rodKeys.push([t, ...through([0.02 + q, 1.12, 0.02], [-0.6, 0.78, -0.2], 0.72)]); }
+      const BACK = -2.5; swordKeys.push([17.2, BACK + 0.3, 0.75, -0.3, 0.55, -0.3, -0.7], [17.55, BACK - 0.35, 1.45, -0.34, -0.75, 0.65, -0.1], [17.8, BACK + 0.45, 1.4, -0.25, 1, 0.1, 0]);
+      rodKeys.push([17.2, 0.5, 1.0, 0.1, -0.85, 0.5, 0.1], [17.6, ...GUARD], [17.85, 0.86, 0.5, 0.2, -0.2, 0.3, 0.8], [18.6, 0.86, 0.5, 0.2, -0.2, 0.3, 0.8]);
+      const knightKeys = [[12.3, -1.05], [12.75, -1.1], [12.95, -0.82], [13.45, -0.8]], farmerKeys = [[12.3, 1.05], [12.9, 1], [12.98, 1.06], [13.45, 1.02]], duck = [[12, 0]];
+      for (let i = 0; i < 4; i++) { const at = START + i * REP; knightKeys.push([at + 0.02, -0.98], [at + 0.15, -0.82], [at + 0.27, -0.98], [at + 0.38, -0.86], [at + 0.56, -0.95], [at + 0.645, -1.06]); farmerKeys.push([at + 0.02, 1], [at + 0.15, 1.05], [at + 0.38, 1.06], [at + 0.645, 0.86]); duck.push([at + 0.2, 0], [at + 0.32, 1], [at + 0.42, 1], [at + 0.54, 0]); }
+      knightKeys.push([16.66, -0.72], [16.94, -0.72], [17.25, BACK], [17.6, BACK - 0.1], [17.8, BACK + 0.15], [18.5, BACK]); farmerKeys.push([16.66, 0.72], [16.94, 0.66], [17.2, 0.72], [17.6, 1], [18.6, 1]); duck.push([17.78, 0], [17.98, 1.15], [18.5, 1.15], [18.9, 0]);
+
+      const POT = [0.3, 12], HIT = 19.2, THROW = 17.8, pot = (w, dir) => { honey.chest.updateWorldMatrix(true, false); return dir ? w.transformDirection(honey.chest.matrixWorld) : honey.chest.localToWorld(w); };
+      const STUCK = new T.Vector3(-0.34, 0.36, 1.3), STUCK_D = new T.Vector3(0.05, -0.05, -1).normalize(); // 꿀단지에 꽂힌 자리(꿀단지 기준)
+      const release = {}, land = { p: new T.Vector3(CASTLE + POT[0] + 0.34, 0.66, POT[1] - 1.3), d: new T.Vector3(-0.05, -0.05, 1).normalize() };
+      const swordAt = (t) => {
+        if (t < THROW) { const q = track(swordKeys, t); return { p: world(t, q[0], q[1], q[2]), d: aim3(t, q[3], q[4], q[5]) }; }
+        if (!release.p) Object.assign(release, swordAt(THROW - 1e-6));
+        const u = seg(t, THROW, HIT), k = u < 0.17 ? u * 0.75 : lerp(0.1275, 1, (u - 0.17) / 0.83), a = (1 - k) * Math.PI * 12, d = new T.Vector3(land.d.x * k, Math.sin(a) + land.d.y * k, Math.cos(a)).normalize();
+        const mid = release.p.clone().addScaledVector(release.d, 0.55).lerp(land.p.clone().addScaledVector(land.d, 0.55), k); mid.y += Math.sin(k * Math.PI) * 0.42;
+        return { p: mid.addScaledVector(d, -0.55), d };
+      };
+      const rodAt = (t) => { const q = track(rodKeys, t); return { p: world(t, q[0], q[1], q[2]), d: aim3(t, q[3], q[4], q[5]) }; };
+
+      /* 팔을 무기까지 뻗는다. 닿지 않으면 만화처럼 늘어난다 */
+      const w1 = new T.Vector3(), w2 = new T.Vector3();
+      function reach(f, i, target) {
+        const a = f.arms[i]; f.chest.updateWorldMatrix(true, false); w1.copy(target); f.chest.worldToLocal(w1).sub(a.position);
+        const k = Math.min(1.95, Math.max(0.75, w1.length() / a.len)); a.quaternion.setFromUnitVectors(DOWN, w1.normalize()); a.scale.set(1, k, 1); a.tip.scale.y = 1 / k;
+      }
+      const setWeapon = (m, p, d) => { m.visible = true; m.position.copy(p); m.quaternion.setFromUnitVectors(UP, w2.copy(d).normalize()); };
+      const inHand = (m, f, i, d, slide = 0) => { const a = f.arms[i]; a.updateWorldMatrix(true, false); a.localToWorld(w1.set(0, -a.len, 0)); setWeapon(m, w1, d); m.position.addScaledVector(w2, -slide); };
+      const calm = (f) => { f.arms.forEach((a) => { a.scale.set(1, 1, 1); a.tip.scale.y = 1; }); f.root.rotation.set(0, 0, 0); f.hip.rotation.set(0, 0, 0); f.hip.scale.setScalar(1); };
+      const ride = (t, sway) => { // 황소 등에 앉는다
+        if (knight.root.parent !== steed.body) steed.body.add(knight.root);
+        calm(knight); knight.root.visible = true; knight.root.position.set(0, 0.3, -0.12); knight.hip.position.y = 0.42; knight.chest.rotation.set(0.12 + Math.sin(t * 17) * 0.05 * sway, 0, 0); knight.chest.scale.setScalar(1);
+        knight.legs.forEach((l, i) => { l.rotation.set(-0.35, 0, (i ? 1 : -1) * 1.05); }); knight.arms[0].rotation.set(-1.05, 0, 0.25); knight.head.rotation.set(0, 0, 0);
+      };
+      const walkOn = () => { if (knight.root.parent !== scene) scene.add(knight.root); };
+
+      const FLIP = [1.42, 2.02], bullZ = (t) => (t < 2.5 ? lerp(-3.5, 15, seg(t, 0.2, 2.5) ** 1.25) : 15 - Math.sin(seg(t, 2.5, 2.95) * Math.PI) * 0.5);
+      const chaseZ = (t) => lerp(-15.2, CENTER, seg(t, 9, 11.7)), climbZ = (t) => lerp(5, -16.2, ease(seg(t, 3, 6.1)) * 0.35 + seg(t, 3, 6.1) * 0.65);
+
+      // 장면마다 카메라: [끝나는 시각, (t, k) => [위치, 보는 곳, 흔들림]]
+      const V = (x, y, z) => [CASTLE + x, y, z], F = (t, s, y, n) => world(t, s, y, n).toArray();
+      const SHOTS = [
+        [2.1, (t, k) => [V(lerp(1.5, 1, k), lerp(2, 1.3, k), lerp(13.4, 12.4, k)), V(lerp(0, -0.9, k), 1.05, lerp(2, 6, k)), 0.02 + 0.03 * k]],
+        [3, (t, k) => [V(-1, 2.1, lerp(2.2, 2.8, k)), V(-1.15, 1.05, 13), Math.max(0, 1 - Math.abs(t - 2.55) * 5) * 0.16]],
+        [6.1, (t) => { const z = climbZ(t); return [V(1.15, ground(z + 3.4) + 2.1 + 0.6 * seg(t, 5.2, 6.1), z + 4.3), V(0, ground(z - 1) + 1.15, z - 1), 0.012]; }],
+        [7.5, (t, k) => [V(lerp(1.05, 0.8, k), TOP + 1.75, lerp(-12.7, -13.4, k)), V(-0.1, TOP + 1.55, -25), 0.004 + 0.03 * seg(t, 6.7, 7.4)]],
+        [8.6, (t, k) => [V(lerp(-1.5, -1.05, ease(k)), TOP + lerp(0.5, 0.75, k), lerp(-18.2, -18.7, k)), V(0, TOP + lerp(1.75, 2.15, k), -22), 0.01]],
+        [9.05, (t, k) => [V(0.25, TOP + 1.15, lerp(-18.6, -18.2, k)), V(0, TOP + 1.1, -16.2), 0.02]],
+        [10.75, (t) => { const z = chaseZ(t); return [V(0.75, ground(z + 3.3) + 1.75, z + 4), V(-0.1, ground(z - 1.5) + 1.45, z - 1.5), 0.04]; }],
+        [12.35, (t, k) => [V(lerp(-0.4, 0, ease(k)), lerp(0.6, 1.15, k), lerp(8.4, 8, ease(k))), V(lerp(0, 0, k), lerp(1.7, 1.15, ease(seg(t, 11.7, 12.3))), lerp(0, CENTER, k)), 0.03 + Math.max(0, 1 - Math.abs(t - 12.33) * 8) * 0.1]],
+        [START, (t, k) => { const q = ease(seg(t, 12.6, 13)); return [F(t, lerp(-0.35, 0.3, k), lerp(1.3, 1.12, q), lerp(5, 3.7, q) - k * 0.2), F(t, lerp(0, 0.12, q), 1.05, 0), 0.012]; }],
+        [START + REP, (t, k) => [F(t, lerp(-0.5, 0.4, k), 1.25, lerp(4.9, 4.2, k)), F(t, 0, 1.05, 0), 0.012]],
+        [START + REP * 2, (t, k) => [F(t, lerp(2.5, 2.7, k), lerp(1.75, 1.5, k), lerp(1.6, 2.1, k)), F(t, -0.25, 1.05, 0), 0.012]],
+        [START + REP * 3, (t, k) => [F(t, lerp(-1.7, -0.6, k), lerp(0.4, 0.6, k), lerp(3.9, 3.7, k)), F(t, 0, 1.15, 0), 0.012]],
+        [START + REP * 4, (t, k) => [F(t, lerp(0.7, -0.4, k), lerp(2.6, 1.5, k), lerp(4.3, 3.9, k)), F(t, 0, 1, 0), 0.012]],
+        [16.97, (t, k) => [F(t, 0.1, 1.15, lerp(3.3, 2.9, k)), F(t, 0, 1.1, 0), 0.02]],
+        [18.05, (t, k) => [F(t, lerp(3.4, 3.1, k), lerp(1.5, 1.15, k), lerp(-1.75, -1.55, k)), F(t, -1.2, 1.1, 0.12), 0.012]],
+        [18.85, (t) => { const m = swordAt(t), z = m.p.z + m.d.z * 0.55; return [V(-0.8, 1.72, z - 2.9), V(-0.12, 0.95, z + 3), 0.015]; }],
+        [19.9, (t, k) => [V(lerp(-1.7, -1.5, k), 0.95, lerp(9.1, 9.3, k)), V(0.25, 0.62, 11.75), Math.max(0, 1 - Math.abs(t - HIT - 0.03) * 5) * 0.13]],
+        [21.5, (t, k) => [V(lerp(-0.7, -0.2, ease(k)), lerp(1.5, 1.8, k), lerp(8.2, 7.6, k)), V(0.3, lerp(0.65, 1, ease(k)), 12.6), Math.max(0, 1 - Math.abs(t - 20.95) * 6) * 0.07]],
+        [99, (t) => { const k = ease(seg(t, 21.5, 23.6)); return [V(-0.1, lerp(1.8, 2.3, k), lerp(7.6, 6.4, k)), V(0.25, lerp(1, 1.9, k), 12.6), 0.004]; }],
+      ];
+
+      const o3 = new T.Object3D(), hide = [wild.root, steed.root, knight.root, rod, sword, swordTrail, rodTrail, glare, puddle, grave, ...bees, ...dizzy, bobber, string, goo, sparks, burst, hoop, honey.root];
+      function poseDuel(t) {
+        time.value = t; mood(1); rising.forEach(([g]) => { g.visible = false; }); shafts.forEach((m) => { m.visible = false; });
+        hide.forEach((m) => { m.visible = false; }); drops.forEach((m) => { m.visible = false; }); dust.forEach((m) => { m.visible = false; });
+        calm(farmer); farmer.arms.forEach((a) => a.rotation.set(0, 0, 0)); const scared = (f, k) => { f.eyes.forEach((e) => { e.scale.setScalar(1 + 0.45 * k); e.scale.z = 0.5; }); };
+        rod.visible = true;
+
+        // 1. 돌진하는 황소를 옆으로 공중제비를 돌아 피한다
+        if (t < 3) {
+          const k = seg(t, ...FLIP), up = Math.sin(k * Math.PI), x = lerp(0, -2.3, k), z = bullZ(t), dazed = seg(t, 2.5, 2.6);
+          act(farmer, CASTLE + x, 0, 8, t < 2 ? Math.PI : mixTurn(Math.PI, 0.3, ease(seg(t, 2.1, 2.4))), t, { talk: t < 1.3 ? 1 : 0, hop: t < 1.2 ? seg(t, 0.3, 0.5) : 0, up: t < 1.3 ? 0.6 * seg(t, 0.4, 0.6) : 0 }); if (t < 1.4) scared(farmer, 1);
+          farmer.hip.position.y += up * 1.35; farmer.hip.rotation.z = k * Math.PI * 2; if (k > 0 && k < 1) farmer.legs.forEach((l) => { l.rotation.x = -1.1 * up; });
+          inHand(rod, farmer, 1, w2.set(0.25, 1, 0.45), 0.25);
+          gallop(wild, CASTLE, z, 0, t, 1 - dazed); wild.head.rotation.x += 0.25 * (1 - dazed); if (dazed) { wild.body.rotation.set(0.06, 0, Math.sin(t * 7) * 0.08); wild.head.rotation.z = Math.sin(t * 9) * 0.25; } else wild.head.rotation.z = 0;
+          if (dazed) dizzy.forEach((m, i) => { const a = t * 6 + i * 1.57; m.visible = true; m.position.set(CASTLE + Math.cos(a) * 0.6, 2.15, z + 1 + Math.sin(a) * 0.6); m.rotation.y = a; });
+          for (let i = 0; i < 12; i++) { const at = 0.4 + i * 0.17; puff(i, CASTLE + (i % 2 ? 0.35 : -0.35), bullZ(at) - 0.6, t - at, 1.7); } for (let i = 12; i < 20; i++) { const a = i * 0.8; puff(i, CASTLE + Math.cos(a) * 1.3, 15.6 + Math.sin(a) * 0.4, t - 2.5 - (i % 3) * 0.03, 2.6); }
+        }
+        // 2. 계단을 뛰어 올라간다
+        if (t >= 3 && t < 9) {
+          const z = climbZ(t), run = t < 6.1 ? 1 : 1 - seg(t, 6.1, 6.25), shock = seg(t, 7.1, 7.3) * (t < 8.6 ? 0.35 : 1);
+          act(farmer, CASTLE + lerp(-1.4, 0, ease(seg(t, 3, 3.7))), ground(z), z, Math.PI, t, { run, talk: (t > 3.6 && t < 5.2) || t > 8.6 ? 1 : 0, hop: t > 8.6 ? 1 : 0, up: t > 8.6 ? 0.85 : 0, speed: 16 });
+          if (t > 6.5) farmer.head.rotation.x = -0.12; if (shock) scared(farmer, shock);
+          if (t <= 8.6) farmer.arms[1].rotation.set(-0.9 + Math.sin(t * 16) * 0.15 * run, 0, 0.2); inHand(rod, farmer, 1, t > 8.6 ? w2.set(0.5, 1, 0.1) : w2.set(0.18, 0.75, 1), 0.3);
+          for (let i = 0; i < 14; i++) { const at = 3.1 + i * 0.21, q = climbZ(at); puff(i, CASTLE + (i % 2 ? 0.15 : -0.15), q + 0.2, t - at); dust[i].position.y += ground(q); }
+        }
+        // 3. 어둠 속의 눈, 그리고 황소를 탄 검사
+        if (t >= 6 && t < 12.6) {
+          const gap = lerp(6.4, 3.5, seg(t, 9.2, 11)), park = ease(seg(t, 11.5, 12.4));
+          let x = 0, z = t < 9 ? lerp(-29, -22, ease(seg(t, 6.75, 7.8))) : chaseZ(t) - gap, go = t < 9 ? Math.sin(Math.PI * seg(t, 6.75, 7.8)) ** 0.5 : 1;
+          if (t < 6.75 || z < DARK - 2.4) z = -34; // 어둠 뒤에 숨어 있다
+          if (t > 11.5) { const from = chaseZ(11.5) - 3.5; x = lerp(0, -4.6, park); z = lerp(from, -2.4, park); go = 1 - park; }
+          gallop(steed, CASTLE + x, z, t > 11.5 ? lerp(0, 0.9, park) - Math.sin(park * Math.PI) * 0.7 : 0, t, go); steed.root.position.y = ground(z - 0.1); steed.root.rotation.order = 'YXZ'; steed.root.rotation.x = SLOPE * seg(z, -13.8, -12.6) * (1 - seg(z, -5.6, -4.4)); steed.head.rotation.z = 0;
+          if (t < 9) { const paw = seg(t, 7.8, 8) * (1 - go); steed.legs[0].rotation.x = -0.5 * Math.max(0, Math.sin(t * 9)) * paw; steed.head.rotation.x += 0.12 * Math.sin(t * 4.5) * paw; }
+          if (t < 11.7) {
+            ride(t, go); const lift = back(ease(seg(t, 7.85, 8.2))), cut = t > 9 ? Math.max(0, Math.sin((t - 9.3) * 7)) : 0;
+            knight.arms[1].rotation.set(t < 9 ? lerp(-0.5, -2.75, lift) : lerp(-2.5, -0.9, cut), 0, 0.35); steed.root.updateMatrixWorld(true);
+            inHand(sword, knight, 1, t < 9 ? w2.set(lerp(0.75, 0.12, lift), lerp(-0.5, 1, lift), lerp(0.3, 0.05, lift)) : w2.set(0.25, lerp(1, 0.05, cut), lerp(0.1, 1, cut)));
+            wave(t, 0.15 + 0.85 * go);
+          }
+          const seen = ease(seg(t, 6.2, 6.5)) * (1 - seg(t, 7.1, 7.5)); // 붉은 눈빛
+          glare.visible = seen > 0; glares.forEach((m) => { m.position.set(CASTLE + m.side * 0.2, TOP + 1.55, lerp(DARK - 0.1, -24, seg(t, 6.9, 7.4))); m.scale.setScalar(0.62 * seen * (Math.sin(t * 2.6) > 0.97 ? 0.1 : 1)); });
+          if (t > 8.2 && t < 8.6) { burst.visible = true; const k = seg(t, 8.2, 8.6); sword.updateMatrixWorld(true); burst.position.copy(sword.localToWorld(w1.set(0, BLADE, 0))); burst.scale.setScalar(Math.sin(k * Math.PI) * 1.5); burst.material.rotation = k; burst.material.opacity = 1; } // 칼끝이 번쩍
+          if (t > 9) for (let i = 0; i < 22; i++) { const age = ((t * 1.7 + i * 0.137) % 1) * 0.6, q = z - 0.5 - age * 4.5; puff(i, CASTLE + x + (i % 2 ? 0.4 : -0.4), q, age, 1.8 * go); dust[i].position.y += ground(q); }
+        }
+        // 4. 1층까지 쫓긴다
+        if (t >= 9 && t < 12.3) {
+          const z = chaseZ(t), stop = ease(seg(t, 11.6, 11.8)), x = lerp(0, 1.05, ease(seg(t, 11.1, 11.7)));
+          act(farmer, CASTLE + x, ground(z), z, mixTurn(0, -Math.PI / 2, ease(seg(t, 11.7, 12))), t, { run: 1 - stop, up: (1 - ease(seg(t, 11.4, 11.7))) * 0.8, talk: 1, speed: 18 }); scared(farmer, 1 - stop);
+          const ready = ease(seg(t, 11.8, 12.2)); if (ready < 1) inHand(rod, farmer, 1, w2.set(lerp(0.4, -0.36, ready), 1, 0.1), 0.3);
+          if (ready) { const w = rodAt(12.3); reach(farmer, 1, w1.copy(rod.position).lerp(w.p, ready).clone()); setWeapon(rod, w1.copy(rod.position).lerp(w.p, ready).clone(), w2.set(0.4, 1, 0.1).normalize().lerp(w.d, ready).clone()); }
+        }
+        // 5. 황소에서 뛰어내려 공중제비로 앞을 막는다
+        if (t >= 11.7 && t < 12.3) {
+          const k = seg(t, 11.7, 12.25), a = Math.sin(k * Math.PI); walkOn(); calm(knight); act2(knight, -1.05 * k - 0.6 * (1 - k), lerp(1.7, 0, k) + a * 1.9, lerp(-0.7, CENTER, k), mixTurn(0, Math.PI / 2, k), t);
+          knight.hip.position.y = 0.42 + a * 0.5; knight.hip.rotation.x = k * Math.PI * 2; knight.legs.forEach((l) => { l.rotation.set(-1.3 * a, 0, 0); }); knight.arms[1].rotation.set(-1.4, 0, 0.3); knight.arms[0].rotation.set(-1.2, 0, -0.5);
+          knight.root.updateMatrixWorld(true); inHand(sword, knight, 1, w2.set(0, 1, 0.3).applyQuaternion(knight.hip.getWorldQuaternion(qa))); wave(t, 0.9);
+        }
+        // 6. 검 대 낚싯대
+        if (t >= 12.3 && t < 19.05) {
+          walkOn(); const ks = track(knightKeys, t)[0], fs = track(farmerKeys, t)[0], low = track(duck, t)[0], a = angle(t), turn = Math.atan2(Math.cos(a), Math.sin(a)), sw = swordAt(Math.min(t, THROW)), rd = rodAt(t);
+          const p1 = world(t, ks, 0, 0), p2 = world(t, fs, 0, 0), speed = (keys) => Math.min(1, Math.abs(track(keys, t + 0.03)[0] - track(keys, t - 0.03)[0]) * 7);
+          calm(knight); act2(knight, p1.x - CASTLE, 0, p1.z, turn, t); act(farmer, p2.x, 0, p2.z, turn + Math.PI, t, { talk: (t > 13 && t < 13.5) || t > 16.66 ? 1 : 0 });
+          const lunge = seg(ks, -1.05, -0.8), push = seg(t, 16.6, 16.7) * (1 - seg(t, 16.94, 17.1)), slide = seg(t, 16.94, 17.05) * (1 - seg(t, 17.2, 17.4)), stepK = speed(knightKeys), stepF = speed(farmerKeys);
+          knight.hip.position.y = 0.4 - 0.06 * lunge; knight.chest.rotation.set(0.12 + 0.26 * lunge + 0.12 * push - 0.35 * slide, 0, 0); knight.legs[0].rotation.x = -0.5 - 0.25 * lunge + Math.sin(t * 24) * 0.3 * stepK; knight.legs[1].rotation.x = 0.55 + 0.2 * lunge - Math.sin(t * 24) * 0.3 * stepK; knight.head.rotation.set(-0.08, 0, 0);
+          farmer.hip.position.y = 0.4 - 0.17 * low; farmer.chest.rotation.set(0.1 + 0.62 * low + 0.2 * push, 0, 0.12 * low); farmer.legs[0].rotation.x = -0.5 - 0.6 * low + Math.sin(t * 24) * 0.3 * stepF; farmer.legs[1].rotation.x = 0.5 + 0.5 * low - Math.sin(t * 24) * 0.3 * stepF; farmer.head.rotation.set(-0.3 * low, 0, 0);
+          farmer.brows.forEach((b, i) => { b.rotation.z = Math.PI / 2 + (i ? 1 : -1) * 0.42; }); scared(farmer, low * 0.8 + 0.1); farmer.mouth.scale.set(1.15, 0.3 + 0.5 * Math.max(push, low), 0.4);
+          if (t < THROW) { setWeapon(sword, sw.p, sw.d); reach(knight, 1, sw.p); if (t < 17.1) reach(knight, 0, w1.copy(sw.p).addScaledVector(sw.d, -0.16).clone()); else knight.arms[0].rotation.set(-1.3 * seg(t, 17.2, 17.5), 0, -0.5); }
+          else { knight.arms[1].rotation.set(lerp(-1.6, -0.6, ease(seg(t, THROW, 18.1))), 0, 0.2); knight.arms[0].rotation.set(0.5, 0, -0.4); }
+          setWeapon(rod, rd.p, rd.d); reach(farmer, 1, rd.p); reach(farmer, 0, w1.copy(rd.p).addScaledVector(rd.d, 0.26).clone());
+          wave(t, 0.25 + 0.5 * Math.max(lunge * 0.5, slide));
+          if (t > 11.5) { gallop(steed, CASTLE - 4.6, -2.4, 0.9, t, 0); steed.root.position.y = 0; steed.root.rotation.x = 0; steed.head.rotation.x = 0.1 + Math.sin(t * 3) * 0.08; }
+          for (let i = 0; i < 10; i++) { const e = i * 0.63; puff(i, CASTLE - 1.05 + Math.cos(e) * (0.4 + t - 12.25), CENTER + Math.sin(e) * (0.4 + t - 12.25), t - 12.25, 1.3); } // 착지
+          if (slide || t < 17.6 && t > 17) for (let i = 0; i < 12; i++) { const at = 16.96 + i * 0.02, q = track(knightKeys, at)[0]; const g = world(t, q + 0.2, 0, i % 2 ? 0.15 : -0.15); puff(i, g.x, g.z, t - at, 1.2); }
+          rodTrail.visible = false; if (t > 12.7 && t < 17.1) { drawTrail(rodTrail, rodAt, t, 12.6, 0.7, ROD_LONG * 0.98, 0.1, 0.55); drawTrail(swordTrail, swordAt, t, 12.6, 0.3, BLADE, 0.12, 1); }
+        }
+        // 7. 던진 검이 돌면서 날아간다
+        if (t >= THROW && t < HIT) { const w = swordAt(t); setWeapon(sword, w.p, w.d); drawTrail(swordTrail, swordAt, t, THROW, 0.35, BLADE, 0.1, 1); }
+        // 8. 꿀단지
+        if (t >= 16.97) {
+          const wow = seg(t, 18.86, 18.95), hit = t - HIT, fall = ease(seg(t, 19.95, 20.3)), bump = fall === 1 ? Math.abs(Math.sin(seg(t, 20.3, 20.75) * Math.PI * 2)) * 0.09 * (1 - seg(t, 20.3, 20.75)) : 0;
+          honey.root.visible = true; honey.root.position.set(CASTLE + POT[0], 0, POT[1]); honey.root.rotation.y = Math.PI; const wob = hit > 0 && !fall ? Math.sin(hit * 34) * 0.2 * Math.exp(-hit * 5) : 0;
+          honey.legs.forEach((l, i) => { l.rotation.set(-1.25 * fall, 0, (i ? 1 : -1) * 0.3 * fall); }); honey.hip.rotation.set(-0.5 * fall - (hit > 0 ? 0.16 * Math.exp(-hit * 4) : 0), 0, hit > 0 ? wob : Math.sin(t * 5) * 0.09 * (1 - wow)); honey.hip.position.y = lerp(0.3 + (hit < 0 ? Math.abs(Math.sin(t * 5)) * 0.05 * (1 - wow) + Math.max(0, Math.sin(wow * Math.PI)) * 0.12 : 0), 0.13, fall) + bump;
+          const sq = hit > 0 && hit < 0.5 ? 1 - Math.sin(seg(hit, 0, 0.5) * Math.PI * 3) * 0.16 * (1 - hit * 2) : 1; honey.chest.scale.set(2 - sq, sq, 2 - sq);
+          honey.eyes.forEach((e) => { const k = 1 + wow * 0.6; e.scale.set(k, k, 0.6); e.visible = t < 20.05; }); crosses.forEach((g) => { g.visible = t >= 20.05; });
+          honey.mouth.scale.set(1 + wow * 0.4, wow ? (t < 19.95 ? 1.1 : 0.35) : 0.4 + Math.abs(Math.sin(t * 9)) * 0.4, 0.4); const [hl, hr] = honey.arms, flail = wow * (1 - fall); calm({ arms: honey.arms, root: { rotation: { set() {} } }, hip: { rotation: { set() {} }, scale: { setScalar() {} } } });
+          hl.rotation.set(lerp(Math.sin(t * 5) * 0.5, -2.6 + Math.sin(t * 24) * 0.2 * (hit > 0.3 ? 0.3 : 1), flail), 0, lerp(-0.4, -1.5, fall)); hr.rotation.set(lerp(-Math.sin(t * 5) * 0.5, -2.6 - Math.sin(t * 24) * 0.2 * (hit > 0.3 ? 0.3 : 1), flail), 0, lerp(0.4, 1.5, fall));
+          if (hit >= 0) {
+            setWeapon(sword, pot(w1.copy(STUCK)).clone(), pot(w2.copy(STUCK_D), true).clone());
+            if (hit < 0.6) { sword.rotateX(Math.sin(hit * 70) * 0.05 * (1 - hit / 0.6)); }
+            goo.visible = true; blobs.forEach(([x, y, z, q], i) => { const h = 0.75 + y * hit - 4.9 * hit * hit, down = (y + Math.sqrt(y * y + 14.7)) / 9.8, s1 = Math.min(hit, down), flatK = h < 0.02 ? 1 : 0; o3.position.set(CASTLE + POT[0] + x * s1, Math.max(0.02, h), POT[1] - 0.35 + z * s1); o3.rotation.set(0, 0, 0); o3.scale.set(q * (1 + flatK * 0.7), q * (flatK ? 0.25 : 1.2), q * (1 + flatK * 0.7)); o3.updateMatrix(); goo.setMatrixAt(i, o3.matrix); }); goo.instanceMatrix.needsUpdate = true;
+            const pool = ease(seg(t, 19.5, 21.6)); puddle.visible = pool > 0; puddle.position.set(POT[0], 0.03, POT[1] + 0.2); puddle.scale.set(0.2 + pool * 1.15, 0.2 + pool * 0.95, 1);
+          }
+          const rise2 = back(ease(seg(t, 20.75, 21.05))); grave.visible = t > 20.75; grave.position.y = -3.1 * (1 - rise2); for (let i = 0; i < 14; i++) puff(i + 6, CASTLE + POT[0] - 1.1 + (i % 7) * 0.37, 13.6 + (i > 6 ? 0.7 : 0), t - 20.85 - (i % 3) * 0.03, 1.7);
+          bees.forEach((g) => { // 꿀에서 벌떼가 솟아올라 화면을 맴돈다
+            const age = t - 21.45 - g.k * 0.05; g.visible = age > 0; if (!g.visible) return; const at = (q) => { const r1 = 0.3 + Math.min(1.5, q * 1.3) * (0.7 + (g.k % 3) * 0.25), a1 = g.k * 2.4 + q * (2.6 + (g.k % 4) * 0.3); return [CASTLE + POT[0] + Math.cos(a1) * r1, 0.6 + (1 - Math.exp(-q * 1.8)) * (0.9 + (g.k % 5) * 0.42) + Math.sin(q * 5 + g.k) * 0.12, 11.9 + Math.sin(a1) * r1 * 0.9]; };
+            const A = at(age), B = at(age + 0.03); g.position.set(...A); g.rotation.set(0, Math.atan2(B[0] - A[0], B[2] - A[2]), 0); g.scale.setScalar(1.25 * back(ease(seg(age, 0, 0.3)))); g.wingsB.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (0.2 + Math.sin(t * 70 + g.k) * 0.7); });
+          });
+        }
+
+        // 부딪친 순간의 불꽃
+        const last = t < HIT ? clashes.filter((c) => c[0] <= t).pop() : null, age = last ? t - last[0] : 9;
+        if (age < 0.6) {
+          const P = world(last[0], ...last[1]), pw = last[2]; sparks.visible = true;
+          shot.forEach(([v, life], i) => { const k = age / (life * pw); o3.position.copy(P).addScaledVector(v, age * 0.75 * pw * (1 - age * 0.5)); o3.position.y -= age * age * 5; const q = k < 1 && o3.position.y > 0 ? 1 - k : 0; o3.quaternion.setFromUnitVectors(UP, w2.set(v.x, v.y - age * 9, v.z).normalize()); o3.scale.set(0.028 * q, 0.24 * q, 0.028 * q); o3.updateMatrix(); sparks.setMatrixAt(i, o3.matrix); }); sparks.instanceMatrix.needsUpdate = true;
+          const f = age / (0.16 * pw); if (f < 1) { burst.visible = true; burst.position.copy(P); burst.scale.setScalar((1.1 + f * 0.7) * pw); burst.material.rotation = last[0] * 7; burst.material.opacity = 1 - f * f; }
+          const h = age / 0.3; if (h < 1) { hoop.visible = true; hoop.position.copy(P); hoop.scale.setScalar(0.15 + h * 1.3 * pw); hoop.material.opacity = 0.8 * (1 - h); }
+        }
+        if (t >= HIT && t < HIT + 0.2) { burst.visible = true; const f = (t - HIT) / 0.2; burst.position.set(land.p.x, 0.72, POT[1] - 0.6); burst.scale.setScalar(1.6 + f); burst.material.opacity = 1 - f; }
+
+        const i = SHOTS.findIndex((q) => t < q[0]), [pos, look, jolt] = SHOTS[i][1](t, seg(t, i ? SHOTS[i - 1][0] : 0, SHOTS[i][0]));
+        shoot(pos, look, t, jolt + Math.max(0, 1 - age * 7) * 0.05 * (last?.[2] || 0)); sun.target.position.y = pb.y - 1; sun.position.set(pb.x + (pos[0] - look[0]) * 0.5 - 4, pb.y + 11, pb.z + (pos[2] > look[2] ? 6 : -6)); // 카메라 쪽에서 비춘다
+        const lift = camera.aspect < 0.8 ? 0.11 : 0; camera.setViewOffset(camera.aspect, 1, 0, -lift, camera.aspect, 1); // 세로 화면은 빈 바닥 대신 위쪽을 더 보여 준다
+        if (hoop.visible) hoop.quaternion.copy(camera.quaternion);
+        const hurry = Math.max(t > 0.5 && t < 2 ? 0.45 : 0, t > 9.05 && t < 11.6 ? 0.4 : 0, age < 0.3 ? 0.85 * (1 - age / 0.3) : 0, t > 18.05 && t < 18.85 ? 0.7 : 0);
+        rush.visible = hurry > 0; rush.material.opacity = hurry; const high = 2 * Math.tan(camera.fov * Math.PI / 360); rush.position.y = lift * high; rush.scale.set(high * camera.aspect * 1.42, high * 1.42, 1); rush.rotation.z = Math.floor(t * 18) * 2.1; if (Math.abs(camera.aspect - 1) > 0.2) rush.rotation.z = Math.floor(t * 18) % 2 * Math.PI;
+      }
+      // 검사의 기본 자세
+      function act2(f, x, y, z, turn, t) { f.root.visible = true; f.root.position.set(CASTLE + x, y, z); f.root.rotation.set(0, turn, 0); f.hip.position.y = 0.42; f.chest.rotation.set(0, 0, 0); f.chest.scale.setScalar(1 + Math.sin(t * 6) * 0.012); f.head.rotation.set(0, 0, 0); }
+      return { pose: poseDuel, boss: knight.head };
+    }
+
+    const headOf = { farmer: [farmer.head, 1.05], honey: [honey.chest, 1.15], boss: cast ? [cast.boss, 1.05] : null };
     return {
-      pose: isRaid ? raidCast.pose : pose,
+      pose: cast ? cast.pose : pose,
       size(w, h) { gl.setSize(w, h, false); camera.aspect = w / h; camera.fov = Math.min(74, Math.max(42, 2 * Math.atan(0.36 / (w / h)) * 180 / Math.PI)); camera.updateProjectionMatrix(); },
       ratio: (q) => gl.setPixelRatio(q),
       draw: () => gl.render(scene, camera),

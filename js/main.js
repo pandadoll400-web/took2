@@ -218,13 +218,13 @@
   const TRAITS = L.traitIds;
   const items = new Map();
   // 특성마다 캐릭터 둘레에서 나는 빛과, 붙은 그림의 자리 [x, y, 폭, 높이](캐릭터 칸은 46x50)
-  const GLOW = { meteor: [[5, '#f04bf2'], [2, '#f04bf2']], rainbow: [[4, '#ffe14a'], [3, '#ff6fb0']], extinct: [[5, '#4dffc0'], [3, '#9dffd8']], newyear: [[6, '#ffd84a'], [3, '#ff4d6a']], crab: [[5, '#ff5a36'], [2, '#ffb08c']] };
-  const HOT = { meteor: [-13, -20, 72, 78], rainbow: [-26, -26, 66, 70], newyear: [-18, -16, 82, 78], extinct: [28, -20, 44, 58], crab: [-18, 28, 36, 34] }, FRONT = ['extinct', 'crab'];
+  const GLOW = { meteor: [[5, '#f04bf2'], [2, '#f04bf2']], rainbow: [[4, '#ffe14a'], [3, '#ff6fb0']], extinct: [[5, '#4dffc0'], [3, '#9dffd8']], newyear: [[6, '#ffd84a'], [3, '#ff4d6a']], crab: [[5, '#ff5a36'], [2, '#ffb08c']], honey: [[5, '#ffc21e'], [2, '#fff0a8']], rip: [[5, '#9a7bff'], [2, '#e0d6ff']] };
+  const HOT = { meteor: [-13, -20, 72, 78], rainbow: [-26, -26, 66, 70], newyear: [-18, -16, 82, 78], extinct: [28, -20, 44, 58], crab: [-18, 28, 36, 34], honey: [-1, -12, 48, 38], rip: [-9, -38, 64, 70] }, FRONT = ['honey', 'extinct', 'crab'], WORN = { honey: 'drip' }; // WORN: HUD와 붙은 그림이 다른 것
   const wave = (t, time) => (1 - Math.cos(t / time * Math.PI)) / 2; // 0과 1 사이를 부드럽게 오간다
   function itemSprite(item, on, settled) {
     const block = item.id === 'block', [w, h] = block ? [68, 62] : [46, 50];
     const body = Stage.picture(block ? Art.lucky() : Art.char(item.id), w, h, on.length ? GLOW[on[on.length - 1]] : [[4, block ? '#ffd84a' : rar(item.id).color]]);
-    const hots = [...on.filter((k) => !FRONT.includes(k)), ...on.filter((k) => FRONT.includes(k))].map((k) => ({ box: HOT[k], front: FRONT.includes(k), art: Stage.picture(Art.event(k), HOT[k][2], HOT[k][3]) }));
+    const hots = [...on.filter((k) => !FRONT.includes(k)), ...on.filter((k) => FRONT.includes(k))].map((k) => ({ box: HOT[k], front: FRONT.includes(k), art: Stage.picture(Art.event(WORN[k] || k), HOT[k][2], HOT[k][3]) }));
     const list = [...hots.filter((q) => !q.front).map((q) => [q.art, ...q.box]), [body, 0, 0], ...hots.filter((q) => q.front).map((q) => [q.art, ...q.box])], key = item.id + on.join();
     return Stage.add({ kind: ['item', block ? 'block' : '', ...on].join(' '), x: item.x, y: item.y, z: item.y + 320, draw(g, age) {
       const k = settled ? 1 : Math.min(1, age / .65), fall = k * k;
@@ -545,7 +545,7 @@
     } });
   }
   // 떨어진 자리에 퍼지는 동그란 충격. [테두리, 안쪽 색]
-  const RING = { meteor: ['#ff9dfb', '#f04bf2'], rainbow: ['#ffe14a', '#7fdcff'], newyear: ['#ffd84a', '#ff4d6a'], dust: ['#e8d3b0', '#b9986a'] };
+  const RING = { meteor: ['#ff9dfb', '#f04bf2'], rainbow: ['#ffe14a', '#7fdcff'], newyear: ['#ffd84a', '#ff4d6a'], rip: ['#d9ccff', '#8f6bff'], dust: ['#e8d3b0', '#b9986a'] };
   function crater(kind, x, y, time = .6) {
     const [edge, color] = RING[kind];
     Stage.add({ kind: 'crater ' + kind, x, y, life: time, draw(g, t) {
@@ -556,8 +556,9 @@
       g.strokeStyle = edge; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 51, 0, 7); g.stroke();
     } });
   }
-  // 돌아다니는 해골(팔다리를 흔드는 다섯 자세)과 꽃게
+  // 돌아다니는 해골(팔다리를 흔드는 다섯 자세)과 꽃게, 날아다니는 벌
   function walkerSprite(w) {
+    if (w.kind === 'honey') return beeSprite(w);
     const bone = w.kind === 'extinct', art = Art.event(w.kind);
     const poses = bone ? [-1, -.5, 0, .5, 1].map((k) => Stage.picture(Art.posed(art, k), 62, 80, [[6, '#4dffc0']])) : [Stage.picture(art, 50, 50)];
     return Stage.add({ kind: 'walker ' + w.kind, x: -99, y: -99, draw(g, age) {
@@ -566,6 +567,16 @@
       if (hit < 1) Stage.turn(0, bone ? -38 : -23, -.21 * Math.sin(hit * Math.PI), 1 + .5 * Math.sin(hit * Math.PI));
       g.translate(0, -2 * step); Stage.turn(0, bone ? -38 : -23, .087 * (step * 2 - 1), 1);
       Stage.stamp(poses[Math.min(poses.length - 1, Math.round(step * (poses.length - 1)))], bone ? -31 : -25, bone ? -78 : -48);
+    } });
+  }
+  function beeSprite(w) {
+    const wings = [1, .35].map((k) => Stage.picture(Art.event('bee', k), 44, 44, [[4, '#ffcf26']])); let side = 1, last = 0;
+    return Stage.add({ kind: 'walker honey', x: -99, y: -99, draw(g, age) {
+      const hit = (performance.now() - (w.hit || -1e4)) / 420, dive = hit < 1 ? Math.sin(hit * Math.PI) : 0;
+      if (Math.abs(this.x - last) > .2) side = this.x < last ? -1 : 1; last = this.x;
+      Stage.shadow(0, -2, 11, 3, .24);
+      g.translate(Math.sin(age * 2.3) * 5, -30 + Math.sin(age * 5.2) * 6 + dive * 16); g.scale(side, 1); Stage.turn(0, -22, Math.sin(age * 3.1) * .12 + dive * .5, 1 + .3 * dive);
+      Stage.stamp(wings[Math.floor(age * 22) % 2], -22, -44);
     } });
   }
   const walkers = [];
@@ -598,8 +609,22 @@
       Object.assign(w.sprite, { x: w.x, y: w.y, z: w.y + 321 });
     }
   }
+  // 검이 돌면서 날아와 꽂힌다. 잠깐 떨다가 사라진다
+  function dropBlade(item, at) {
+    const art = Stage.picture(Art.event('blade'), 42, 70, [[6, '#9a7bff']]), side = Math.random() < .5 ? -1 : 1;
+    Stage.add({ kind: 'meteorFall rip', x: at.x, y: at.y, z: 9997, life: .6, draw(g, t) {
+      const far = 1 - (t / .6) ** 1.8; g.translate(side * 170 * far, -430 * far); Stage.turn(0, -32, side * far * 12.566, 1); Stage.stamp(art, -21, -66);
+    }, end() {
+      crater('rip', at.x, at.y); $('view').animate([{ translate: '0 0' }, { translate: '0 4px' }, { translate: '0 0' }], 140); beep(1500, 240);
+      if (item) attach(item, 'rip');
+      Stage.add({ x: at.x, y: at.y, z: at.y + 321, life: .9, draw(g, t) {
+        g.globalAlpha = Math.min(1, (.9 - t) * 4); Stage.turn(0, 0, Math.sin(t * 50) * .14 * Math.exp(-t * 6), 1); Stage.stamp(art, -21, -66);
+      } });
+    } });
+  }
   function dropMeteor(kind) {
     const targets = targetsOf(kind), item = targets[Math.floor(Math.random() * targets.length)], at = item || emptySpot();
+    if (kind === 'rip') return dropBlade(item, at);
     const year = kind === 'newyear', [x, y, w] = year ? [-31, -56, 62] : kind === 'rainbow' ? [-53, -54, 74] : [-40, -66, 74], side = year ? Math.random() * 120 - 60 : -210;
     const art = Stage.picture(Art.event(kind), w, w, [[9, year || kind === 'rainbow' ? '#fff' : '#f04bf2']], year ? Math.floor(Math.random() * 6) * 60 : 0);
     Stage.add({ kind: 'meteorFall ' + kind, x: at.x, y: at.y, z: 9997, life: .65, draw(g, t) {
@@ -808,6 +833,16 @@
     save();
   }
 
+  // 검사 컷신: 끝나면(건너뛰어도) 꿀과 RIP가 같이 켜진다. 같이 켜지는 방식은 스냅과 같다
+  let dueling = false;
+  async function startDuel(on) {
+    closeFishing(); if (panel) close(); endFusing?.(); reveals = []; nextReveal(); setShaking(false); stopMoving();
+    cutting = dueling = true;
+    try { await Cutscene.play('duel', $('cut'), beep); } catch (err) { console.warn('3D 컷신을 건너뜀:', err.message); }
+    cutting = dueling = false; endDuel(on);
+  }
+  function endDuel(on) { if (grantSnap(on).length) { banner('꿀 & RIP 특성!'); beep(520, 660, 780, 1040); } save(); }
+
   /* ---------- 성난 농부 미니게임: 얼음에서 신화 캐릭터를 들고 일반 지형으로 ---------- */
   const LANE = 400 / D.raid.lanes, laneX = (i) => LANE * (i + .5), PRIZE = L.charId(...D.raid.prize);
   const prizeHome = () => ({ x: 200, y: zoneTop(D.raid.prize[0]) + 372 });
@@ -922,13 +957,15 @@
 
   const traitTag = (id) => {
     const n = L.traits(s, id), on = TRAITS.filter((k) => n[k]);
-    return on.length ? `<span class="hot ${on.length > 2 ? 'many' : ''}">${on.map((k) => `<i>${Art.event(k)}${n[k]}</i>`).join('')}</span>` : '';
+    return on.length ? `<span class="hot ${on.length > 5 ? 'many lots' : on.length > 2 ? 'many' : ''}">${on.map((k) => `<i>${Art.event(k)}${n[k]}</i>`).join('')}</span>` : '';
   };
   const eventRow = (id) => {
     const on = served[id]?.end > Date.now();
     return `<div class="row"><span class="pic">${Art.event(id)}</span><div><h3>${D.events[id].name}</h3><p>${D.events[id].text}</p></div>${btn(on ? '끄기' : D.events[id].start || '켜기', 'admin:' + id, true, on ? 'red' : '')}</div>`;
   };
 
+  const duelOn = () => served.duel?.end > Date.now(); // 컷신이 나오는 중
+  const duelRow = () => `<div class="row"><span class="pic">${Art.event('blade')}</span><div><h3>${D.duel.name}</h3><p>${D.duel.text}</p></div>${btn(duelOn() ? '취소' : '컷신 틀기', 'duel', true, duelOn() ? 'red' : '')}</div>`;
   const snapOn = () => served.snap?.end > Date.now(); // 대장장이가 걸어오는 중
   const snapRow = () => `<div class="row"><span class="pic">${Art.event('snap')}</span><div><h3>${D.snap.name}</h3><p>${D.snap.text}</p></div>${btn(snapOn() ? '취소' : '스냅', 'snap', true, snapOn() ? 'red' : '')}</div>`;
 
@@ -1068,6 +1105,7 @@
     }).join('')],
     admin: ['관리자', () => (tab === 'codes' ? codesPanel() : `<h3>서버 전체 메세지</h3><div class="send"><input id="messageInput" maxlength="${D.messageMax}" autocomplete="off" aria-label="서버 전체 메세지" placeholder="메세지 입력">${btn('전송', 'send')}</div>
       <h3>미니게임 전체 활성화</h3>${eventIds.filter((id) => D.events[id].mini).map(eventRow).join('')}
+      <h3 class="section">검사 컷신</h3>${duelRow()}
       <h3 class="section">스냅</h3>${snapRow()}
       <h3 class="section">10분 특성</h3>${eventIds.filter((id) => !D.events[id].mini).map(eventRow).join('')}
       <p>접속한 모든 사람에게 켜지고 보여요.</p>`), [['server', '서버'], ['codes', '코드']]],
@@ -1145,6 +1183,10 @@
     snap() {
       document.activeElement?.blur();
       tell(snapOn() ? Cloud.endSnap(eventIds.filter((id) => served[id]?.on === served.snap.on)) : Cloud.sendSnap(['luck', ...L.snapPick()], HIT * 1000, L.lasts('luck')));
+    },
+    duel() {
+      document.activeElement?.blur();
+      tell(duelOn() ? Cloud.endSnap(D.duel.gives.filter((id) => served[id]?.on === served.duel.on), 'duel') : Cloud.sendSnap(D.duel.gives, D.duel.wait * 1000, L.lasts(D.duel.gives[0]), 'duel'));
     },
     guest() { close(); toast('게스트예요. 저장하려면 로그인하세요'); },
     guide() { close(); guide = { step: -1 }; },
@@ -1282,11 +1324,14 @@
     const now = served.snap, play = !first && now?.on !== old.snap?.on; // 스냅이 새로 켜지거나 취소됐다
     const group = play && now?.end && Math.abs(Date.now() - now.on) < RECENT ? now.on : 0, show = group && canSnap();
     if (play && !now?.end && snap?.stage < 2) { endSnap(); toast('스냅이 취소됐어요'); }
+    const fight = served.duel, news = !first && fight?.on !== old.duel?.on; // 검사 컷신도 같은 방식
+    const pair = news && fight?.end && Math.abs(Date.now() - fight.on) < RECENT ? fight.on : 0, showDuel = pair && canSnap() && !snap && !fishing;
+    if (news && !fight?.end && dueling) { $('cut').querySelector('.skip')?.click(); toast('컷신이 취소됐어요'); }
     if (first) joinServed();
     else for (const id of eventIds) {
       const e = served[id];
       if (e?.on === old[id]?.on) continue;
-      if (group && e?.on === group) continue; // 스냅이 켜 준다
+      if ((group && e?.on === group) || (pair && e?.on === pair)) continue; // 스냅이나 검사 컷신이 켜 준다
       if (!e?.end) { L.setEvent(s, id, false); if (id === 'fish') closeFishing(); if (id === 'raid') endRaid(); }
       else if (Math.abs(Date.now() - e.on) > RECENT) L.joinEvent(s, id, e.end);
       else {
@@ -1296,6 +1341,7 @@
     }
     live = eventIds.filter((id) => L.eventOn(s, id));
     minis.forEach(startMini);
+    if (showDuel) startDuel(pair); else if (pair) endDuel(pair);
     if (show) startSnap(group);
     else if (group) { grantSnap(group); banner('TITAN FORGE SNAP!'); beep(520, 660, 780, 1040); }
     const note = data.message;

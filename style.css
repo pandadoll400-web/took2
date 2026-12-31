@@ -281,3 +281,7 @@ input, select { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 1
 /* ---------- 렉 줄이기 ---------- */
 #view.covered { visibility: hidden; } .resting .leaves { animation-play-state: paused; }
 .lite .tree:not(.shaking) .leaves { animation: none; } .lite .smith, .lite #snap .skull, .lite #events svg, .lite .angry svg { filter: none; } .lite .rays { display: none; }
+/* 특성이 여섯 개 넘게 붙은 카드는 왼쪽 네 개, 나머지는 오른쪽 */
+.card .hot.lots { right: 3px; display: grid; grid: repeat(4, auto) / auto-flow; justify-content: space-between; justify-items: start; } .card .hot.lots i:nth-child(n+5) { translate: 0 15px; }
+/* 아홉 개가 넘게 켜지면 작게 두 줄로 놓아서 손님 주문을 안 가린다 */
+#events:has(:nth-child(9)) { grid-template-rows: repeat(5, auto); gap: 3px; } #events:has(:nth-child(9)) button { width: 41px; } #events:has(:nth-child(9)) svg { width: 34px; height: 32px; } #events:has(:nth-child(9)) b { font-size: 12px; }

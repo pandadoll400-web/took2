@@ -83,6 +83,8 @@ globalThis.DATA = (() => {
       extinct: { name: '멸종', text: '해골이 돌아다니다가 15% 확률로 붙여요. 2배로 팔려요', mark: 'e', color: '#9dffd8', walk: 2 },
       newyear: { name: '새해', text: '불꽃이 마구 떨어지다가 15% 확률로 붙어요. 2배로 팔려요', mark: 'n', color: '#ffd84a', fall: 1 },
       crab: { name: '꽃게', text: '꽃게가 돌아다니다가 15% 확률로 붙여요. 2배로 팔려요', mark: 'c', color: '#ff8a5c', walk: 2 },
+      honey: { name: '꿀', text: '벌이 돌아다니다가 15% 확률로 꿀을 묻혀요. 2배로 팔려요', mark: 'h', color: '#ffd23b', walk: 3 },
+      rip: { name: 'RIP', text: '검이 날아와서 15% 확률로 꽂혀요. 2배로 팔려요', mark: 'x', color: '#c9b8ff', fall: 2.5 },
       fuse: { name: '퓨즈 럭', text: '퓨즈에서 높은 등급이 나올 확률 2배' },
       luck: { name: '서버 럭 2배', text: '나무에서 희귀 이상이 나올 확률 2배' },
       fish: { name: '낚시', text: '낚시터가 열려요. 터치해서 캐릭터를 낚아요', mini: true },
@@ -94,6 +96,8 @@ globalThis.DATA = (() => {
     traitChance: 0.15, // 캐릭터마다 특성 하나에 한 번 정한다: 이 확률로 그 캐릭터가 맞고(붙고), 아니면 다른 곳에만 떨어진다
     // 타이탄 포지 스냅: 대장장이가 walk초 걸어와서 내려치면 서버 럭과 랜덤 특성 picks개가 켜진다. show: 해골 화면(초)
     snap: { name: '타이탄 포지 스냅', text: '대장장이가 와서 서버 럭과 랜덤 특성 3개를 켜요', walk: 10, show: 3.6, picks: 3 },
+    // 검사 컷신: 접속한 모두에게 나오고, wait초(컷신 길이) 뒤에 gives 특성이 같이 켜진다
+    duel: { name: '검사 컷신', text: '황소 탄 검사와 싸우는 컷신이 나오고 꿀과 RIP 특성이 켜져요', wait: 25, gives: ['honey', 'rip'] },
     // odds: [등급, 확률%]. 지형은 열린 지형 중 랜덤. bite: 찌가 움직일 때까지(초), 세게 던질수록 짧다. hook: 당길 수 있는 시간(초)
     fishing: { odds: [[0, 45], [1, 30], [2, 16], [3, 7], [4, 1.8], [5, 0.2]], bite: [1, 3], hook: 1.2 },
     adminLevel: 1000, // 관리자 계정은 적어도 이 레벨에서 시작한다

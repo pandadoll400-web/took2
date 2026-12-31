@@ -195,12 +195,12 @@ globalThis.Cloud = (() => {
       await limit(fb.runTransaction(fb.db, async (tx) => { tx.update(codeRef(code), { live: false }); }));
     },
     sendMessage: (text) => tell({ message: { id: Date.now(), text } }),
-    // 스냅: wait(ms) 뒤에 대장장이가 내려친다. 같이 켜지는 특성은 on이 스냅과 같다
-    sendSnap(ids, wait, ms) {
+    // 스냅(과 검사 컷신): wait(ms) 뒤에 대장장이가 내려친다. 같이 켜지는 특성은 on이 스냅과 같다
+    sendSnap(ids, wait, ms, key = 'snap') {
       const on = Date.now(), end = on + wait + ms;
-      return tell({ events: { snap: { on, end: on + wait }, ...Object.fromEntries(ids.map((id) => [id, { on, end }])) } });
+      return tell({ events: { [key]: { on, end: on + wait }, ...Object.fromEntries(ids.map((id) => [id, { on, end }])) } });
     },
-    endSnap(ids) { const on = Date.now(); return tell({ events: Object.fromEntries(['snap', ...ids].map((id) => [id, { on, end: 0 }])) }); },
+    endSnap(ids, key = 'snap') { const on = Date.now(); return tell({ events: Object.fromEntries([key, ...ids].map((id) => [id, { on, end: 0 }])) }); },
     sendEvent: (id, ms) => tell({ events: { [id]: { on: Date.now(), end: ms ? Date.now() + ms : 0 } } }),
   };
 })();
