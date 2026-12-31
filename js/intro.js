@@ -14,7 +14,7 @@ globalThis.Intro = (() => {
     document.getElementById('game').append(box);
     const q = (x) => box.querySelector(x), back = q('.back'), oak = q('.oak'), fly = q('.fly'), cracks = [...box.querySelectorAll('.cracks path')], letters = [...box.querySelectorAll('h1 span')], bar = q('p i');
     q('.held').innerHTML = Art.axe(axe).replace('<svg ', '<svg width="60" height="60" ');
-    let t = 0, last = 0, dropped = 0, boomed = false, done = false, kick = 0;
+    let t = 0, last = 0, dropped = 0, boomed = false, done = false, kick = 0, quiet = 0;
 
     const add = (cls, html, x, y) => { const el = document.createElement('div'); el.className = cls; el.innerHTML = html; el.style.left = x; el.style.top = y; fly.append(el); return el; };
     const gone = (el, frames, ms, easing = 'linear') => { el.animate(frames, { duration: ms, easing, fill: 'forwards' }).onfinish = () => el.remove(); };
@@ -36,7 +36,7 @@ globalThis.Intro = (() => {
     }
     function tap(ev) {
       ev.preventDefault(); ev.stopPropagation();
-      if (done) return;
+      if (done) { quiet = performance.now(); return; }
       t += TAP; kick = 1; drop();
       const r = box.getBoundingClientRect(), at = ev.clientX === undefined ? [r.width / 2, r.height * .55] : [ev.clientX - r.left, ev.clientY - r.top];
       const hit = add('hit', ['퍽!', '쾅!', '뚝!', '우지끈!'][Math.floor(Math.random() * 4)], at[0] + 'px', at[1] + 'px');
@@ -61,7 +61,10 @@ globalThis.Intro = (() => {
       if (boomed) back.style.setProperty('--r', ((Math.min(1, (t - BOOM) / (END - BOOM))) ** 1.6 * 130).toFixed(1) + 'vmax');
       if (t < END) { requestAnimationFrame(draw); return; }
       done = true; box.classList.add('done');
-      setTimeout(() => { box.remove(); removeEventListener('keydown', key, true); }, 300); // 마지막 연타가 게임을 누르지 않게 잠깐 더 막는다
+      const end = quiet = performance.now(), timer = setInterval(() => { // 아직 연타하는 중이면 게임 버튼이 눌리지 않게 손을 멈출 때까지(최대 1.5초) 막는다
+        if (performance.now() - quiet < 320 && performance.now() - end < 1500) return;
+        clearInterval(timer); box.remove(); removeEventListener('keydown', key, true);
+      }, 40);
     }
     box.addEventListener('pointerdown', tap);
     box.addEventListener('click', (ev) => ev.stopPropagation());
