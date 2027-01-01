@@ -401,7 +401,35 @@ globalThis.Boss = (() => {
     const { add, spin, ball, tube, matte, T } = K, skin = DATA.skins.find((k) => k.id === id) || DATA.skins[0], f = id === 'cowboy' ? K.makeFarmer(skin.shirt, skin.pants, '#5a3a1c', '#6f4a24', '#d9a53a') : K.makeFarmer(skin.shirt, skin.pants);
     if (id === 'wizard') { f.hat.clear(); add(f.hat, spin([[0, 0], [0.56, 0], [0.55, 0.05], [0.3, 0.06], [0.24, 0.3], [0.13, 0.62], [0, 0.95]], 32), K.round('#6a4bc4', '#35218a'), 0, 0, 0, 0.018); add(f.hat, tube(0.285, 0.31, 0.09, 28), '#ffd24a', 0, 0.1, 0); add(f.hat, new T.OctahedronGeometry(0.08, 0), K.bright('#ffe88a'), 0, 0.3, 0.27); }
     if (id === 'astro') { f.hat.clear(); const glass = add(f.head, ball(0.52, 30), matte('#bfe8ff', { transparent: true, opacity: 0.28 }), 0, 0.3, 0); glass.castShadow = false; add(f.head, new T.TorusGeometry(0.36, 0.06, 10, 30), '#cfd9e0', 0, -0.06, 0, 0.014).rotation.x = Math.PI / 2; add(f.chest, K.box(0.42, 0.5, 0.2), '#dfe6ee', 0, 0.3, -0.3, 0.018); }
+    if (skin.gem) gemHat(K, f, id);
     return f;
+  }
+  // 보석 스킨의 투구, 복면, 뿔, 왕관과 망토
+  function gemHat(K, f, id) {
+    const { add, ball, tube, box, T } = K, gold = K.round('#ffe27a', '#c9821a'), stone = (r) => new T.OctahedronGeometry(r, 0), cone = (r, h, n = 6) => new T.ConeGeometry(r, h, n);
+    const ring = (n, r, y, fn) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; fn(Math.sin(a) * r, y, Math.cos(a) * r, i); } };
+    const cape = (color, edge) => { const m = add(f.chest, new T.CylinderGeometry(0.3, 0.56, 1.02, 20, 1, true, Math.PI * 0.62, Math.PI * 0.76), K.matte(color, { side: T.DoubleSide }), 0, 0.02, 0); add(f.chest, new T.TorusGeometry(0.31, 0.06, 8, 24), edge, 0, 0.54, 0, 0.012).rotation.x = Math.PI / 2; return m; };
+    f.hat.clear();
+    if (id === 'crystal') {
+      add(f.hat, new T.SphereGeometry(0.43, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.5), K.round('#e8fbff', '#7fb8dc'), 0, -0.12, 0, 0.016); add(f.hat, tube(0.44, 0.44, 0.07, 28), gold, 0, -0.1, 0);
+      for (const [x, h, z] of [[0, 0.62, 0], [-0.17, 0.42, 0.02], [0.17, 0.42, 0.02], [0, 0.4, -0.2]]) add(f.hat, cone(0.1, h, 5), K.bright(x || z ? '#8feaff' : '#d8fbff'), x, 0.24 + h * 0.36, z, 0.014).rotation.z = -x * 1.2;
+      add(f.hat, stone(0.08), K.bright('#3fc8ff'), 0, 0.02, 0.42); for (const k of [-1, 1]) add(f.chest, cone(0.12, 0.34, 5), K.bright('#8feaff'), k * 0.4, 0.55, 0, 0.014).rotation.z = -k * 0.5;
+    }
+    if (id === 'sapphire') {
+      add(f.hat, new T.SphereGeometry(0.43, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.52), K.round('#4f7dff', '#1b2f8f'), 0, -0.12, 0, 0.016); add(f.hat, tube(0.445, 0.445, 0.1, 28), '#8fb4ff', 0, -0.06, 0); add(f.hat, stone(0.09), K.bright('#bcd2ff'), 0, -0.05, 0.44);
+      add(f.head, new T.CylinderGeometry(0.41, 0.34, 0.24, 28, 1, true), K.matte('#2343b8', { side: T.DoubleSide }), 0, 0.02, 0); for (const k of [-1, 1]) add(f.hat, box(0.1, 0.42, 0.03), '#4f7dff', k * 0.1, -0.22, -0.46, 0.012).rotation.z = k * 0.35;
+      const sword = add(f.chest, box(0.07, 1.25, 0.05), '#16246b', 0, 0.25, -0.34, 0.014); sword.rotation.z = -0.7; const grip = add(f.chest, box(0.2, 0.05, 0.1), gold, 0.42, 0.66, -0.34, 0.01); grip.rotation.z = -0.7;
+    }
+    if (id === 'ruby') {
+      add(f.hat, tube(0.4, 0.37, 0.16, 28), gold, 0, 0, 0, 0.016); ring(8, 0.37, 0.18, (x, y, z, i) => { add(f.hat, cone(0.1, i % 2 ? 0.2 : 0.3, 4), gold, x, y, z, 0.012); if (i % 2 === 0) add(f.hat, stone(0.055), K.bright('#ff3d6e'), x * 1.1, 0, z * 1.1); });
+      for (const k of [-1, 1]) { const a = add(f.hat, cone(0.13, 0.42, 10), K.round('#5c0d2c', '#22040f'), k * 0.46, 0.05, 0, 0.014); a.rotation.z = -k * 1.05; const b = add(f.hat, cone(0.085, 0.44, 10), K.round('#8c1236', '#3a0a1e'), k * 0.64, 0.3, 0, 0.014); b.rotation.z = -k * 0.15; }
+      cape('#a8163f', '#ffc62e'); for (const k of [-1, 1]) { const c = add(f.chest, box(0.2, 0.36, 0.04), '#5c0d2c', k * 0.3, 0.66, -0.14, 0.014); c.rotation.set(-0.25, k * -0.6, -k * 0.35); }
+    }
+    if (id === 'diamond') {
+      add(f.hat, tube(0.42, 0.37, 0.17, 30), gold, 0, 0, 0, 0.016); add(f.hat, tube(0.4, 0.4, 0.07, 30), '#ffffff', 0, -0.1, 0);
+      ring(6, 0.4, 0.26, (x, y, z) => { add(f.hat, cone(0.12, 0.4, 4), gold, x, y, z, 0.012); add(f.hat, ball(0.055, 12), '#ffffff', x * 1.02, 0.5, z * 1.02); add(f.hat, stone(0.075), K.bright('#bff2ff'), x * 1.12, 0.04, z * 1.12); });
+      add(f.hat, stone(0.17), K.bright('#e6fbff'), 0, 0.44, 0, 0.014); cape('#8fb4ff', '#ffffff'); add(f.chest, stone(0.12), K.bright('#bff2ff'), 0, 0.3, 0.34, 0.012);
+    }
   }
 
   /* ---------- 화면과 조작을 묶는다 ---------- */

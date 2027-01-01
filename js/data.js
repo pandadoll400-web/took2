@@ -54,9 +54,34 @@ globalThis.DATA = (() => {
       { id: 'cowboy', name: '카우보이', price: 30, shirt: '#c98a4b', pants: '#5a4634' },
       { id: 'wizard', name: '마법사', price: 120, shirt: '#6a4bc4', pants: '#4a3392' },
       { id: 'astro', name: '우주비행사', price: 300, shirt: '#eef2f6', pants: '#c9d3dd' },
+      // gem: 크리스탈 럭키블럭에서만 나온다. 가게에서는 안 판다. price: 이미 있을 때 대신 받는 코인
+      { id: 'crystal', name: '수정 기사', price: 10, gem: true, color: '#7fe9ff', shirt: '#b9f3ff', pants: '#3f8fd0', arm: '#d8eef8' },
+      { id: 'sapphire', name: '사파이어 닌자', price: 20, gem: true, color: '#4f7dff', shirt: '#2f5fe6', pants: '#16246b', arm: '#2342a8' },
+      { id: 'ruby', name: '루비 마왕', price: 50, gem: true, color: '#ff3d6e', shirt: '#e0244f', pants: '#4a0a24', arm: '#7a1236' },
+      { id: 'diamond', name: '다이아 황제', price: 150, gem: true, color: '#e6fbff', shirt: '#f4fdff', pants: '#8fb8ff', arm: '#ffffff' },
     ],
-    // odds: [등급, 확률%]
-    lucky: { price: 200, odds: [[1, 70], [2, 22], [3, 7], [4, 1]], packs: [{ n: 1, off: 0 }, { n: 3, off: 0.1 }, { n: 10, off: 0.2 }] },
+    // odds: [등급, 확률%]. 해적 럭키블럭은 이제 안 판다. 전에 바닥에 나와 있던 것을 열 때만 쓴다
+    lucky: { odds: [[1, 70], [2, 22], [3, 7], [4, 1]] },
+    // 크리스탈 럭키블럭. price: 연 최고 지형의 돈 배수에 곱한다, odds: [스킨, 확률%]
+    crystal: { price: 1600, odds: [['crystal', 50], ['sapphire', 30], ['ruby', 15], ['diamond', 5]], packs: [{ n: 1, off: 0 }, { n: 3, off: 0.1 }, { n: 10, off: 0.2 }] },
+    // 비밀 농장(Cloud.isTester만). 값과 돈 보상은 연 최고 지형의 돈 배수에 곱한다
+    farm: {
+      plots: 9, every: 300, // every: 씨앗 재고가 새로 채워지는 간격(초)
+      // time: 자라는 시간(초), stock: [재고 개수, 비중], gifts: 나오는 것 { p: 확률%, money | coins | rarity(그 등급의 캐릭터) | axe | skin }
+      seeds: [
+        { id: 'basic', name: '일반 씨앗', color: '#6fd04f', price: 60, time: 60, stock: [[0, 8], [1, 10], [2, 18], [3, 24], [4, 22], [5, 18]],
+          gifts: [{ p: 45, money: 40, name: '돈 조금' }, { p: 25, money: 120, name: '돈 많이' }, { p: 15, coins: 3 }, { p: 10, rarity: 1 }, { p: 4, axe: 1 }, { p: 1, skin: 'cowboy' }] },
+        { id: 'year', name: '27씨앗', color: '#ffc62e', price: 900, time: 300, stock: [[0, 45], [1, 22], [2, 15], [3, 10], [4, 5], [5, 3]],
+          gifts: [{ p: 40, money: 1400, name: '돈 많이' }, { p: 25, coins: 15 }, { p: 18, rarity: 3 }, { p: 10, axe: 3 }, { p: 5, skin: 'wizard' }, { p: 2, skin: 'sapphire' }] },
+        { id: 'admin', name: '어드민 씨앗', color: '#c04bff', price: 6000, time: 900, stock: [[0, 90], [1, 8], [2, 2]],
+          gifts: [{ p: 35, money: 10000, name: '돈 대박' }, { p: 25, coins: 80 }, { p: 20, rarity: 4 }, { p: 8, axe: 4 }, { p: 7, skin: 'ruby' }, { p: 5, rarity: 5 }] },
+      ],
+      // 장비. 단계마다 값과 줄어드는 시간(비율). can: 식물마다 한 번, 남은 시간이 준다. rain: 새로 심는 식물의 시간이 준다
+      gear: {
+        can: { name: '물뿌리개', price: [400, 2500, 12000], cut: [0.2, 0.35, 0.5] },
+        rain: { name: '스프링클러', price: [800, 5000, 25000], cut: [0.15, 0.3, 0.45] },
+      },
+    },
     // 재료 4개의 평균 등급(내림)별 결과 확률
     fusion: [
       [[0, 55], [1, 35], [2, 9], [3, 1]],
@@ -69,7 +94,6 @@ globalThis.DATA = (() => {
     line: 5, // 줄 서는 손님 수
     secretBonus: 0.1, // 비밀 캐릭터 1종 발견마다 돈 +10%
     coin: { every: 6, max: 8 }, // 인피니티 코인이 떨어지는 간격(초), 한 번에 깔리는 최대 개수
-    spawnPrice: 10, // 인피니티 코인 샵에서 해적 럭키블럭 1개를 스폰하는 값
     groundMax: 40, // 바닥에 놓일 수 있는 캐릭터 수. 넘으면 오래된 것부터 자동으로 줍는다
     // 네 개를 다 깨면(보상까지 받으면) 다음 날 밤 12시(한국 시간)에 새로 채워진다. base: 목표 횟수
     quests: [
@@ -169,7 +193,7 @@ globalThis.DATA = (() => {
     eventTime: 600, // 초. time이 따로 있는 특성은 그 시간을 쓴다
     eventBonus: 2,
     // 원래 들어 있는 코드. 관리자가 만드는 코드는 서버(codes)에 있다
-    codes: { COIN: { coins: 10 }, '농부': { money: 500 }, '납품': { lucky: 3 } },
+    codes: { COIN: { coins: 10 }, '농부': { money: 500 }, '납품': { crystal: 1 } },
     xpNeed: (level) => Math.round(110 * Math.pow(1.16, level - 1)),
   };
 })();

@@ -13,9 +13,12 @@
   // 연구소는 지형 번호가 없다. 암흑 세계보다 더 아래에 있는 방이고, 그 안에 있는 동안 inLab이다
   const LAB_TOP = DARK_TOP + Z + DEEP + 1000, BEASTS = D.boss.beasts;
   let inLab = false;
+  // 비밀 농장도 그렇다. 연구소보다 아래에 있고, 썩은 지형(ROT)에서 들어간다. 정해진 두 계정에만 보인다
+  const FARM_TOP = LAB_TOP + Z + DEEP + 1000, FARM_DEEP = 110, ROT = D.biomes.findIndex((b) => b.id === 'rot');
+  let inFarm = false;
   const landName = (i) => D.lands[i].name + (i === DARK ? ' 세계' : ' 지형');
   const zoneTop = (i) => (i === DARK ? DARK_TOP : (N - 1 - i) * Z);
-  const zoneAt = (y) => (y > WORLD + 600 ? DARK : Math.min(N - 1, Math.max(0, N - 1 - Math.floor(y / Z))));
+  const zoneAt = (y) => (y > FARM_TOP - 500 ? ROT : y > WORLD + 600 ? DARK : Math.min(N - 1, Math.max(0, N - 1 - Math.floor(y / Z))));
   // at = 물건 위치, stand = 농부가 서는 자리 (지형 안 좌표)
   const spots = {
     tree: { at: [200, 290], stand: [200, 300] },
@@ -27,9 +30,14 @@
     portal: { at: [338, 418], stand: [338, 412] }, // 초록 지형과 암흑 세계에 하나씩
     hole: { at: [66, 404], stand: [66, 394] }, // 암흑 세계 바닥의 구멍
     ladder: { at: [350, 600], stand: [342, 610], lab: true },
+    farm: { at: [336, 446], stand: [336, 440] }, // 썩은 지형의 농장 텔레포트
+    home: { at: [200, 648], stand: [200, 642], farm: true },
+    seeds: { at: [92, 164], stand: [98, 184], farm: true },
+    gear: { at: [308, 164], stand: [302, 184], farm: true },
+    ...Object.fromEntries(Array.from({ length: D.farm.plots }, (_, i) => [78 + (i % 3) * 122, 302 + Math.floor(i / 3) * 109]).map(([x, y], i) => ['plot' + i, { at: [x, y], stand: [x, y + 12], farm: true }])),
     ...Object.fromEntries(BEASTS.map((b, i) => ['cage' + i, { at: [42 + i * 79, 300], stand: [42 + i * 79, 322], lab: true }])),
   };
-  const labels = { tree: '👆 클릭!', machine: '⚗️ 퓨즈', sign: '🪙 코인 샵', board: '🏆 순위', fish: '🎣 낚시터', portal: '🌀 포탈', hole: '🕳️ 구멍', ladder: '🪜 올라가기' };
+  const labels = { tree: '👆 클릭!', machine: '⚗️ 퓨즈', sign: '🪙 코인 샵', board: '🏆 순위', fish: '🎣 낚시터', portal: '🌀 포탈', hole: '🕳️ 구멍', ladder: '🪜 올라가기', farm: '🌱 농장으로', home: '🚪 돌아가기', seeds: '🌱 씨앗 상점', gear: '🔧 장비 상점' };
   BEASTS.forEach((b, i) => { labels['cage' + i] = '🔒 ' + b.name; });
 
   const world = $('world'), els = {}, zones = [];
@@ -62,7 +70,7 @@
   let openedAt = 0;
   function dropStick() { stick.id = null; stick.on = false; stick.x = stick.y = 0; $('stick').hidden = true; }
   function stopMoving() { keys.clear(); dropStick(); }
-  const abs = (name, key = 'stand', z = s.biome) => ({ x: spots[name][key][0], y: (spots[name].lab ? LAB_TOP : zoneTop(z)) + spots[name][key][1] });
+  const abs = (name, key = 'stand', z = s.biome) => ({ x: spots[name][key][0], y: (spots[name].lab ? LAB_TOP : spots[name].farm ? FARM_TOP : zoneTop(z)) + spots[name][key][1] });
   const make = (cls, html = '', parent = world, tag = 'div') => {
     const el = document.createElement(tag);
     el.className = cls; el.innerHTML = html; parent.append(el);
@@ -129,6 +137,7 @@
 
   /* ---------- 맵 만들기 ---------- */
   const propSpots = [[34, 330], [372, 90], [370, 350], [30, 445], [24, 512], [300, 410], [380, 618], [24, 90], [374, 480], [96, 392]];
+  const padProps = []; // 농장 텔레포트가 있으면 비켜 줄 장식
   function build() {
     document.body.insertAdjacentHTML('afterbegin', Art.defs());
     world.style.height = WORLD + 'px';
@@ -138,7 +147,7 @@
       zone.style.height = (dark ? SKY + Z + DEEP : Z) + 'px';
       (dark ? zone.lastElementChild : zone).style.background = `${Art.pattern(b)}, ${b.ground}`;
       const parts = [zone];
-      propSpots.forEach(([x, y], k) => { if (i ? dark && (y < 240 || [2, 3, 5, 9].includes(k)) : [2, 3, 5, 9].includes(k)) return; const el = make('thing prop', Art.prop(b.id, k)); put(el, x, top + y); parts.push(el); });
+      propSpots.forEach(([x, y], k) => { if (i ? dark && (y < 240 || [2, 3, 5, 9].includes(k)) : [2, 3, 5, 9].includes(k)) return; const el = make('thing prop', Art.prop(b.id, k)); put(el, x, top + y); parts.push(el); if (i === ROT && [2, 5, 8].includes(k)) padProps.push(el); });
       const tree = make('thing tree', Art.treeParts(b));
       put(tree, 200, top + 310, top + 290); parts.push(tree);
       const hit = make('treeHit', '', world, 'button');
@@ -160,7 +169,7 @@
       zones[i] = { parts, tree, from: dark ? top - SKY : top, to: dark ? top + Z + DEEP : top + Z };
       if (i && !dark) { els['gate' + i] = make('gate'); put(els['gate' + i], 0, top + Z - 17, top + Z + 300); parts.push(els['gate' + i]); }
     });
-    buildLab();
+    buildLab(); buildFarm();
     const plaza = els.plaza = make('plaza', '<button data-go="fish"></button>');
     put(plaza, 0, GROUND, 1);
     world.append(Stage.canvas);
@@ -194,6 +203,98 @@
       flag(el, 'open', ok); tally.hidden = !ok; labels['cage' + i] = ok ? '⚔️ 보스전' : '🔒 ' + b.name;
       tally.innerHTML = `잡은 횟수 ${s.boss[b.id] || 0}<small>${b.vial} ${s.vials[b.id] || 0}개</small>`;
     });
+  }
+  /* ---------- 비밀 농장 ---------- */
+  const plots = []; // 밭마다 { el, soil, plant, tag, look }
+  function buildFarm() {
+    const pad = els.farm = make('thing pad', Art.pad('농장'), world, 'button'); pad.dataset.go = 'farm'; pad.setAttribute('aria-label', '비밀 농장으로'); pad.hidden = true;
+    put(pad, spots.farm.at[0], zoneTop(ROT) + spots.farm.at[1]);
+    const room = make('zone farm', Art.farmland()), parts = [room], thing = (cls, html, x, y, z = y) => { const el = make('thing ' + cls, html); put(el, x, FARM_TOP + y, FARM_TOP + z); parts.push(el); return el; };
+    put(room, 0, FARM_TOP - SKY, 0); room.style.height = SKY + Z + FARM_DEEP + 'px';
+    thing('blades', Art.blades(), 201, 10); thing('scare', Art.scarecrow(), 334, 646);
+    for (const [x, y, k, t] of [[70, 200, '#ff7fae', 0], [330, 420, '#ffd84a', -5], [120, 600, '#7fc8ff', -9]]) { const el = thing('fly', Art.butterfly(k), x, y, 700); el.style.animationDelay = t + 's'; }
+    for (const name of ['seeds', 'gear', 'home']) {
+      const el = make('thing ' + (name === 'home' ? 'pad' : 'store'), name === 'home' ? Art.pad('나가기') : Art.store(name === 'gear'), world, 'button');
+      el.dataset.go = name; el.setAttribute('aria-label', name === 'home' ? '썩은 지형으로 돌아가기' : name === 'gear' ? '장비 상점' : '씨앗 상점');
+      put(el, spots[name].at[0], FARM_TOP + spots[name].at[1], FARM_TOP + spots[name].at[1] - (name === 'home' ? 40 : 0)); parts.push(el);
+    }
+    els.rain = [139, 261].map((x) => thing('rain', '', x, 374));
+    for (let i = 0; i < D.farm.plots; i++) {
+      const el = make('thing plot', '<span class="soil"></span><span class="plant"></span><b></b>', world, 'button'), [soil, plant, tag] = el.children, [x, y] = spots['plot' + i].at;
+      el.dataset.go = 'plot' + i; put(el, x, FARM_TOP + y, FARM_TOP + y - 56); // 밭 위에 서도 농부가 앞에 보인다
+      parts.push(el); plots.push({ el, soil, plant, tag });
+    }
+    zones.push({ parts, from: FARM_TOP - SKY, to: FARM_TOP + Z + FARM_DEEP });
+    renderFarm();
+  }
+  const canFarm = () => Cloud.isTester() && !raid && s.biome === ROT && !inFarm && !isLocked(ROT);
+  const mmss = (ms) => { const t = Math.ceil(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+  function renderFarm() {
+    plots.forEach((p, i) => {
+      const crop = s.farm.plots[i], g = L.growth(s, i), stage = !g ? -1 : g.ready ? 4 : Math.min(3, Math.floor(g.k * 4)), name = crop && D.farm.seeds.find((k) => k.id === crop.seed).name;
+      fill(p.soil, Art.bed(!!crop?.wet)); fill(p.plant, g ? Art.plantArt(crop.seed, stage) : '');
+      if (p.look !== stage) { if (stage > 0 && p.look >= 0 && stage > p.look && inFarm) { p.plant.classList.remove('grow'); void p.plant.offsetWidth; p.plant.classList.add('grow'); if (stage === 4) beep(660, 880, 1100); } p.look = stage; }
+      flag(p.el, 'ready', stage === 4); flag(p.el, 'bare', !g); p.el.style.setProperty('--c', crop ? D.farm.seeds.find((k) => k.id === crop.seed).color : '#fff');
+      fill(p.tag, !g ? '+' : g.ready ? '다 자람!' : mmss(g.left)); p.el.style.setProperty('--k', g ? g.k : 0);
+      labels['plot' + i] = !g ? '🌱 심기' : g.ready ? '✨ 거두기' : s.farm.can && !crop.wet ? '💧 물 주기' : '⏳ ' + mmss(g.left);
+      p.el.setAttribute('aria-label', g ? `${name} ${g.ready ? '다 자람' : '자라는 중'}` : '빈 밭');
+    });
+    els.rain.forEach((el) => { show(el, !!s.farm.rain && !!zones[zones.length - 1]?.show); fill(el, s.farm.rain ? Art.sprinkler(s.farm.rain) : ''); });
+  }
+  let farmT = 0, dropT = 0, stockSlot = 0;
+  function tickFarm(dt) {
+    const tester = Cloud.isTester();
+    show(els.farm, tester && !!zones[ROT].show); padProps.forEach((el) => flag(el, 'away', tester));
+    if (!inFarm) return;
+    if ((farmT -= dt) <= 0) {
+      farmT = .25; renderFarm();
+      const wait = L.stockWait(), now = Math.ceil((Date.now() + wait) / 1000);
+      if ($('restock')) $('restock').textContent = mmss(wait);
+      if (now !== stockSlot) { if (stockSlot && panel === 'seeds') { refresh(); beep(660, 880); } stockSlot = now; }
+    }
+    if (s.farm.rain && !lite && !calm.matches && (dropT -= dt) <= 0) { // 스프링클러에서 튀는 물방울
+      dropT = .05;
+      for (const x of [139, 261]) { const a = Math.random() * 6.28, far = 20 + Math.random() * 62; drip(x, FARM_TOP + 343, Math.cos(a) * far, Math.sin(a) * far * .6 + 26, .55); }
+    }
+  }
+  function drip(x, y, dx, dy, life, color = '#9fe4ff') {
+    Stage.add({ x, y, z: 9998, life, draw(g, t) { const k = t / life; g.globalAlpha = 1 - k * k; g.fillStyle = color; g.beginPath(); g.ellipse(dx * k, dy * k - 34 * 4 * k * (1 - k) * .7, 1.9, 2.9, 0, 0, 7); g.fill(); } });
+  }
+  function puff(x, y, colors, n = 22, far = 80) { // 사방으로 터지는 조각
+    if (lite) n = Math.ceil(n / 2);
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 6.28 + Math.random() * .4, r = far * (.45 + Math.random() * .6), color = colors[i % colors.length], size = 2.5 + Math.random() * 3.5, life = .55 + Math.random() * .35;
+      Stage.add({ x, y, z: 9998, life, draw(g, t) { const k = t / life, e = 1 - (1 - k) ** 2; g.globalAlpha = 1 - k; g.translate(Math.cos(a) * r * e, Math.sin(a) * r * e + 50 * k * k); g.rotate(a + 6 * k); g.fillStyle = color; g.fillRect(-size / 2, -size / 2, size, size); } });
+    }
+  }
+  let sowAt = 0;
+  function useFarm(goal) {
+    if (goal === 'home') { ride('home'); return; }
+    if (goal === 'seeds' || goal === 'gear') { open(goal); return; }
+    const i = +goal.slice(4), g = L.growth(s, i), [x, y] = spots[goal].at, at = { x, y: FARM_TOP + y - 40 };
+    if (!g) {
+      if (!Object.keys(s.farm.seeds).length) { toast('씨앗이 없어요. 씨앗 상점에서 사 오세요'); beep(180); return; }
+      sowAt = i; open('sow'); return;
+    }
+    if (g.ready) { reap(i, at); return; }
+    if (!s.farm.can) { toast(`${mmss(g.left)} 뒤에 다 자라요. 물뿌리개가 있으면 빨라져요`); beep(180); return; }
+    if (!L.water(s, i)) { toast(`물은 이미 줬어요. ${mmss(g.left)} 남았어요`); beep(180); return; }
+    const can = make('thing pour', Art.can(s.farm.can)); put(can, x + 42, at.y - 20, 9999); setTimeout(() => can.remove(), 1300);
+    for (let k = 0; k < 26; k++) setTimeout(() => drip(x + 8 + Math.random() * 12, at.y - 42, -14 + Math.random() * 28, 62 + Math.random() * 14, .42), 300 + k * 28);
+    setTimeout(() => { renderFarm(); if (inFarm) pop(`-${mmss(g.left - L.growth(s, i).left)}`, x, at.y - 40, '#8fe0ff'); }, 700);
+    beep(520, 480, 560, 500); Cloud.soon(); refresh();
+  }
+  function reap(i, at) {
+    const r = L.harvest(s, i), seed = D.farm.seeds.find((k) => k.id === r.seed), { gift } = r;
+    puff(at.x, at.y - 46, [seed.color, '#fff', '#ffe14a'], 26); renderFarm(); Cloud.soon(); beep(440, 660, 880, 1320);
+    if (r.char && D.chars[r.char.id].rarity >= 2) reveal([r.char], seed.name + '에서 나왔어요!');
+    else if (r.char) pop(`<span class="pic">${Art.char(r.char.id)}</span>${D.chars[r.char.id].name}`, at.x, at.y - 30, rar(r.char.id).color);
+    else if (r.skin) gemShow([{ skin: r.skin, coins: 0 }], seed.name + '에서 나왔어요!');
+    else if (r.had) gemShow([{ skin: r.had, coins: r.coins }], seed.name + '에서 나왔어요!');
+    else if (r.axe) { renderFarmer(); prize({ color: D.axes[r.axe].color, tag: '도끼', art: Art.axe(r.axe), name: D.axes[r.axe].name, note: seed.name + '에서 나왔어요!' }); }
+    else if (r.coins) { pop(`<span class="pic">${Art.wingCoin()}</span>+${r.coins}`, at.x, at.y - 30, '#ffd84a'); bump('.pill.coin'); }
+    else { pop(`+${fmt(r.money)}원`, at.x, at.y - 30, '#ffd84a'); bump('.pill.cash'); if (r.back) toast(`${D.axes[r.back].name}가 나왔지만 이미 있어서 돈으로 받았어요`); if (gift.p < 40) puff(at.x, at.y - 46, ['#ffd84a', '#fff3a8'], 20, 110); }
+    refresh();
   }
   function resize() {
     u = $('view').clientWidth / 400;
@@ -286,7 +387,7 @@
     }
   }
   // 초록 지형에서는 퓨즈 머신 자리를, 포탈이 있으면 포탈 자리도 피한다
-  const dropX = (a, b) => { const from = s.biome === DARK ? 130 : s.biome ? a : 128, to = s.biome === DARK || (!s.biome && portalOpen()) ? Math.min(b, 285) : b; return from + Math.random() * (to - from); };
+  const dropX = (a, b) => { const from = s.biome === DARK ? 130 : s.biome ? a : 128, to = s.biome === DARK || (!s.biome && portalOpen()) || (s.biome === ROT && Cloud.isTester()) ? Math.min(b, 285) : b; return from + Math.random() * (to - from); };
   const dropSpot = () => {
     let x, y;
     do { x = dropX(60, 340); y = 332 + Math.random() * 56; } while (Math.hypot(x - 200, y - 300) < 50); // 농부 발밑은 피한다
@@ -312,7 +413,7 @@
   function renderAir() {
     const [mode, color, n] = { green: ['fall', '#c8f08a', 7], fire: ['rise', '#ffb03a', 20], rot: ['rise', '#b9c46a', 12], bolt: ['twinkle', '#fff27a', 16],
       ice: ['fall', '#ffffff', 26], toxic: ['rise', '#d8ff5a', 18], sea: ['rise', '#c9fbff', 18], space: ['twinkle', '#ffffff', 30], dark: ['rise', '#d987ff', 24] }[D.lands[s.biome].id];
-    Stage.air(mode, color, lite || calm.matches ? 0 : n);
+    Stage.air(inFarm ? 'fall' : mode, inFarm ? '#ffc4dd' : color, lite || calm.matches ? 0 : inFarm ? 10 : n);
   }
   let pressing = false; // 창 안을 누르고 있는 동안 다시 그리면 클릭이 사라진다
   function refresh() {
@@ -329,11 +430,46 @@
     stopMoving();
     if ($('reveal').hidden) nextReveal();
   }
+  // 캐릭터가 아닌 선물(도끼)
+  function prize(p) { reveals.push({ prize: p }); stopMoving(); if ($('reveal').hidden) nextReveal(); }
+  // 크리스탈 럭키블럭. list: [{ skin, coins: 이미 있어서 대신 받은 코인 }], from: 크리스탈이 아닌 데서 나왔을 때의 설명
+  function gemShow(list, from = '') { reveals.push({ gems: list, from }); Cloud.soon(); stopMoving(); if ($('reveal').hidden) nextReveal(); }
+  let gem = null; // 아직 안 깨진 크리스탈
+  const gemOdds = (id) => D.crystal.odds.find((o) => o[0] === id)?.[1] ?? 100, skinOf = (id) => D.skins.find((k) => k.id === id);
+  function crackGem(r) {
+    gem = r; $('reveal').className = 'gem'; $('reveal').style.setProperty('--c', '#7fe9ff');
+    let n = 0;
+    const step = () => {
+      if (n > 3) { openGem(); return; }
+      $('reveal').innerHTML = `<div class="crystal k${n}">${Art.crystal(n)}</div><small class="tip">눌러서 바로 열기</small>`;
+      beep(...[[330, 440], [520, 260], [620, 240], [760, 200, 760]][n]); n++; revealT = setTimeout(step, n === 1 ? 650 : 480);
+    };
+    step();
+  }
+  function openGem() {
+    const { gems, from } = gem, best = gems.reduce((a, b) => (gemOdds(b.skin) < gemOdds(a.skin) ? b : a)), skin = skinOf(best.skin), coins = gems.reduce((n, g) => n + g.coins, 0), fresh = gems.filter((g) => !g.coins).length;
+    const flip = (g, i = 0) => (g.coins ? `<span class="turned" style="animation-delay:${.9 + i * .07}s">${Art.wingCoin()}<b>+${g.coins}</b></span>` : '');
+    clearTimeout(revealT); gem = null;
+    $('reveal').className = 'gem open'; $('reveal').style.setProperty('--c', skin.color || '#ffd84a');
+    const bits = Array.from({ length: lite ? 12 : 26 }, (_, i) => `<i class="shard" style="--a:${i * 360 / (lite ? 12 : 26) + Math.random() * 12}deg;--d:${170 + Math.random() * 190}px;--s:${.6 + Math.random() * 1.1};background:${['#dffaff', '#9feaff', '#8f9dff', skin.color || '#fff'][i % 4]}"></i>`).join('');
+    $('reveal').innerHTML = (from ? '' : `<span class="burst">${bits}</span><span class="white"></span>`) + (gems.length === 1
+      ? `<b>${gemOdds(best.skin) < 100 ? gemOdds(best.skin) + '%' : '스킨'}</b><div class="hero gemhero ${best.coins ? 'dup' : ''}"><span class="body">${Art.farmer(best.skin)}</span>${flip(best)}</div><h2>${skin.name}</h2><span>${best.coins ? `이미 있는 스킨! 코인 ${best.coins}개로 바뀌었어요` : from || '새 스킨! 인벤토리에서 입어 보세요'}</span>`
+      : `<h2>크리스탈 ${gems.length}개!</h2><div class="grid">${gems.map((g, i) => `<div class="card gemcard ${g.coins ? 'dup' : 'fresh'}" style="--c:${skinOf(g.skin).color};animation-delay:${i * .07}s"><span class="pic"><span class="body" style="animation-delay:${.9 + i * .07}s">${Art.farmer(g.skin)}</span>${flip(g, i)}</span>${skinOf(g.skin).name}<small>${g.coins ? '코인으로!' : 'NEW!'}</small></div>`).join('')}</div><span>${fresh ? `새 스킨 ${fresh}개` : ''}${fresh && coins ? ' · ' : ''}${coins ? `코인 +${fmt(coins)}` : ''}</span>`) + '<small class="tip">눌러서 닫기</small>';
+    beep(...(fresh ? [523, 659, 784, 1047, 1319, 1568] : [784, 988, 1319])); if (coins) bump('.pill.coin');
+    revealT = setTimeout(nextReveal, gems.length > 1 ? 9000 : 5000);
+  }
+  function tapReveal() { if (gem) openGem(); else nextReveal(); }
   function nextReveal() {
-    clearTimeout(revealT);
+    clearTimeout(revealT); gem = null; $('reveal').className = '';
     const r = reveals.shift();
     $('reveal').hidden = !r;
     if (!r) return;
+    if (r.gems) { if (r.from) { gem = r; openGem(); } else crackGem(r); return; }
+    if (r.prize) {
+      const p = r.prize; $('reveal').style.setProperty('--c', p.color);
+      $('reveal').innerHTML = `<b>${p.tag}</b><div class="hero">${p.art}</div><h2>${p.name}</h2><span>${p.note}</span><small class="tip">눌러서 닫기</small>`;
+      beep(...NOTES[4]); revealT = setTimeout(nextReveal, 3200); return;
+    }
     const best = r.list.reduce((a, b) => (D.chars[b.id].rarity > D.chars[a.id].rarity ? b : a));
     $('reveal').style.setProperty('--c', rar(best.id).color);
     $('reveal').innerHTML = r.list.length === 1
@@ -424,7 +560,8 @@
     if (goal === 'machine') open('fuse');
     if (goal === 'board') open('rank');
     if (goal === 'fish') openFishing();
-    if (goal === 'hole' || goal === 'ladder') ride(goal);
+    if (goal === 'hole' || goal === 'ladder' || goal === 'farm') ride(goal);
+    if (spots[goal].farm) useFarm(goal);
     if (goal.startsWith('cage')) { const b = BEASTS[goal[4]]; if (L.canFight(s, b)) startFight(b.id); else { toast(`${b.name} 케이지는 아직 잠겨 있어요`); beep(180); } }
     if (goal === 'portal') { if (raid) toast('미니게임 중에는 포탈을 못 타요'); else ride(); }
   }
@@ -444,6 +581,7 @@
   }
   function minY() {
     if (inLab) return LAB_TOP + 318; // 케이지 앞까지
+    if (inFarm) return FARM_TOP + 176; // 상점 앞까지
     if (s.biome === DARK) return DARK_TOP + 300; // 나무까지만
     const i = raid ? Math.max(D.raid.prize[0], L.maxZone(s)) : L.maxZone(s); // 끝나는 순간에는 endRaid가 옮겨 준다
     return i === N - 1 ? 330 : zoneTop(i) + 92; // 마지막 지형은 나무까지만, 잠긴 문은 못 지나간다
@@ -458,11 +596,11 @@
       setShaking(false);
       const len = Math.max(1, Math.hypot(dx, dy)); dx *= step / len; dy *= step / len; // 조이스틱을 살짝 밀면 천천히 간다
     }
-    const top = inLab ? minY() : Math.min(minY(), abs('tree').y);
+    const top = inLab || inFarm ? minY() : Math.min(minY(), abs('tree').y);
     const wanted = me.y + dy;
     me.x = Math.min(385, Math.max(15, me.x + dx));
-    me.y = Math.min(inLab ? LAB_TOP + Z - 22 : s.biome === DARK ? DARK_TOP + Z - 24 : GROUND - 6, Math.max(top, wanted));
-    if (wanted < top - .5 && s.biome !== DARK) {
+    me.y = Math.min(inLab ? LAB_TOP + Z - 22 : inFarm ? FARM_TOP + 668 : s.biome === DARK ? DARK_TOP + Z - 24 : GROUND - 6, Math.max(top, wanted));
+    if (wanted < top - .5 && s.biome !== DARK && !inFarm) {
       const next = D.biomes.find((b) => b.level > s.level);
       if (raid && !blocked) toast('여기까지만 갈 수 있어요');
       else if (next && !blocked) toast(`${next.name} 지형은 레벨 ${next.level}에 열려요`);
@@ -690,14 +828,14 @@
   let snap = null; // { on, t, from: 처음 화면 위치, y: 대장장이, stage }
   const canSnap = () => !raid && !live.includes('raid') && (!cutting || asking) && !welcome && !Cloud.busy() && $('kicked').hidden;
   function clampCam(y) {
-    if (s.biome !== DARK) return Math.max(0, Math.min(WORLD - viewH, y));
-    const o = inLab ? LAB_TOP : DARK_TOP, a = o - SKY, b = o + Z + DEEP - viewH;
+    if (s.biome !== DARK && !inFarm) return Math.max(0, Math.min(WORLD - viewH, y));
+    const o = inFarm ? FARM_TOP : inLab ? LAB_TOP : DARK_TOP, a = o - SKY, b = o + Z + (inFarm ? FARM_DEEP : DEEP) - viewH;
     return b < a ? (a + b) / 2 : Math.max(a, Math.min(b, y));
   }
   const smooth = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
   function startSnap(on) {
     endFight(); endSnap(); closeFishing(); if (panel) close(); endFusing?.(); reveals = []; nextReveal();
-    setShaking(false); stopMoving(); endRide(); if (s.biome === DARK) toGreen(); // 대장장이는 초록 지형으로 온다
+    setShaking(false); stopMoving(); endRide(); if (s.biome === DARK || inFarm) toGreen(); // 대장장이는 초록 지형으로 온다
     snap = { on, t: 0, from: cam, y: zoneTop(1) + 335, stage: 0, step: 0, el: make('thing smith walk', Art.smith()) };
     move(snap.el, 200, snap.y, snap.y + 330); banner('대장장이가 온다!'); beep(110, 90, 70);
   }
@@ -736,15 +874,16 @@
     if (f.stage === 3 && f.t >= HIT + D.snap.show + 1.1) endSnap();
   }
   const LAB_SPOTS = ['ladder', ...BEASTS.map((b, i) => 'cage' + i)];
+  const FARM_SPOTS = Object.keys(spots).filter((k) => spots[k].farm);
   function updateAction() {
     let best = null, dist = REACH;
-    for (const name of inLab ? LAB_SPOTS : ['tree', 'machine', 'sign', 'board', 'fish', 'portal', 'hole']) {
-      if (s.biome && ['board', 'machine', 'fish'].includes(name) || name === 'fish' && !live.includes('fish') || name === 'portal' && !canRide() || name === 'hole' && !canFall()) continue;
+    for (const name of inFarm ? FARM_SPOTS : inLab ? LAB_SPOTS : ['tree', 'machine', 'sign', 'board', 'fish', 'portal', 'hole', 'farm']) {
+      if (s.biome && ['board', 'machine', 'fish'].includes(name) || name === 'fish' && !live.includes('fish') || name === 'portal' && !canRide() || name === 'hole' && !canFall() || name === 'farm' && !canFarm()) continue;
       const d = reach(name);
       if (d < dist) { dist = d; best = name; }
     }
     near = best;
-    const text = isLocked(here) ? '🔒 잠긴 지형' : labels[best || (inLab ? 'cage0' : 'tree')];
+    const text = isLocked(here) ? '🔒 잠긴 지형' : labels[best || (inFarm ? 'seeds' : inLab ? 'cage0' : 'tree')];
     $('action').classList.toggle('far', !best || isLocked(here));
     if ($('action').lastElementChild.textContent !== text) $('action').lastElementChild.textContent = text;
   }
@@ -957,7 +1096,7 @@
   }
   function land(i, x, y) { // 지형 i의 (x, y)로 바로 옮긴다
     if (s.biome !== i) L.travel(s, i);
-    here = i; inLab = false; setShaking(false); syncGuests();
+    here = i; inLab = inFarm = false; setShaking(false); syncGuests();
     me.x = x; me.y = zoneTop(i) + y; pet.x = me.x - 34; pet.y = me.y; cam = clampCam(me.y - viewH * .5);
     renderAir();
   }
@@ -965,18 +1104,23 @@
     land(DARK, 200, 400); inLab = true;
     me.y = LAB_TOP + 430; pet.y = me.y; cam = clampCam(me.y - viewH * .5); renderLab();
   }
-  // way: 포탈, 연구소로 떨어지는 구멍(hole), 올라가는 사다리(ladder)
+  function enterFarm() {
+    land(ROT, 200, 400); inFarm = true; stockSlot = 0;
+    me.y = FARM_TOP + 660; pet.y = me.y; cam = clampCam(me.y - viewH * .5); renderAir(); renderFarm();
+  }
+  // way: 포탈, 연구소로 떨어지는 구멍(hole), 올라가는 사다리(ladder), 농장 텔레포트(farm), 농장에서 나오기(home)
   function ride(way = 'portal') {
-    if (rideT || snap || fishing || brawl || log?.race || !canSnap() || !(way === 'ladder' ? inLab : way === 'hole' ? canFall() : canRide())) return;
-    const box = $('rift'), home = s.biome === DARK, fall = way === 'hole';
+    if (rideT || snap || fishing || brawl || log?.race || !canSnap() || !(way === 'ladder' ? inLab : way === 'hole' ? canFall() : way === 'farm' ? canFarm() : way === 'home' ? inFarm : canRide())) return;
+    const box = $('rift'), home = s.biome === DARK, fall = way === 'hole', beam = way === 'farm' || way === 'home';
     if (panel) close(); setShaking(false); stopMoving();
-    box.innerHTML = way === 'portal' ? Art.swirl() : fall ? `<i></i><div class="drop">${els.me.innerHTML}</div>` : ''; box.className = way === 'portal' ? 'in' : way === 'hole' ? 'fall' : 'climb'; box.hidden = false; beep(...(way === 'ladder' ? [300, 400, 500, 600] : fall ? [880, 760, 640, 520, 420, 330, 250, 180] : [660, 520, 400, 300, 200]));
+    box.innerHTML = way === 'portal' ? Art.swirl() : beam ? `<i></i><div class="lift">${els.me.innerHTML}</div>` : fall ? `<i></i><div class="drop">${els.me.innerHTML}</div>` : ''; box.className = way === 'portal' ? 'in' : beam ? 'beam' : way === 'hole' ? 'fall' : 'climb'; box.hidden = false; beep(...(way === 'ladder' ? [300, 400, 500, 600] : fall ? [880, 760, 640, 520, 420, 330, 250, 180] : [660, 520, 400, 300, 200]));
     rideT = setTimeout(() => {
       if (!canSnap() || snap || fishing || log?.race) { endRide(); return; } // 그사이 미니게임이나 컷신이 시작됐다
-      if (fall) enterLab(); else if (way === 'ladder') land(DARK, 150, 470); else if (home) land(0, 282, 436); else land(DARK, 200, 340);
-      banner(inLab ? '미친 박사의 연구소' : landName(s.biome)); beep(...(fall ? [90, 60] : [200, 300, 400, 520])); refresh(); save();
+      if (way === 'farm' ? !Cloud.isTester() || s.biome !== ROT : way === 'home' && !inFarm) { endRide(); return; }
+      if (way === 'farm') enterFarm(); else if (way === 'home') land(ROT, 300, 470); else if (fall) enterLab(); else if (way === 'ladder') land(DARK, 150, 470); else if (home) land(0, 282, 436); else land(DARK, 200, 340);
+      banner(inFarm ? '비밀 농장' : inLab ? '미친 박사의 연구소' : landName(s.biome)); beep(...(fall ? [90, 60] : [200, 300, 400, 520])); refresh(); save();
       box.className += ' out'; if (fall) { quake(12); box.innerHTML = ''; } rideT = setTimeout(endRide, 550);
-    }, fall ? 1300 : 500);
+    }, fall ? 1300 : beam ? 950 : 500);
   }
   function endRide() { clearTimeout(rideT); rideT = 0; $('rift').hidden = true; }
 
@@ -1106,7 +1250,7 @@
     watchSpeed(gap);
     if (log) tickLog();
     if (fishing) tickFish(dt);
-    movePlayer(dt); movePet(dt); moveGuests(dt); tickShake(dt); tickCoins(dt); tickGround(now); tickEvents(dt); if (snap) tickSnap(dt); tickPortal(); if (canEscape()) escape(); updateAction(); tickGuide(); tickCount();
+    movePlayer(dt); movePet(dt); moveGuests(dt); tickShake(dt); tickCoins(dt); tickGround(now); tickEvents(dt); if (snap) tickSnap(dt); tickPortal(); tickFarm(dt); if (canEscape()) escape(); updateAction(); tickGuide(); tickCount();
     shownMoney += (s.money - shownMoney) * Math.min(1, dt * 9);
     if (Math.abs(s.money - shownMoney) < 1) shownMoney = s.money;
     const text = fmt(shownMoney);
@@ -1435,13 +1579,33 @@
     if ($('crowd')) $('crowd').textContent = crowd;
     setTimeout(drift, 1500 + Math.random() * 2500);
   })();
+  const seasonShop = () => `<p class="center">바닥에 떨어진 인피니티 코인으로 사요</p><div class="grid two odds">${D.skins.filter((k) => k.price && !k.gem).map((k) => {
+    const own = s.skins.includes(k.id);
+    return skinCard(k, btn(own ? '보유 중' : coinPrice(k.price), 'skin:' + k.id, !own && s.coins >= k.price));
+  }).join('')}</div>`;
+  // 씨앗에서 나오는 것: [그림, 이름]
+  const topZone = () => D.biomes.filter((b) => b.level <= s.level).pop().id;
+  const giftView = (g) => (g.money ? [Art.cash(), `${g.name}<br>${fmt(L.farmPrice(s, g.money))}원`] : g.coins ? [Art.wingCoin(), `코인 ${g.coins}개`] : g.rarity ? [Art.char(topZone() + g.rarity), `${D.rarities[g.rarity].name}<br>캐릭터`] : g.axe ? [Art.axe(g.axe), D.axes[g.axe].name] : [Art.farmer(g.skin), `${skinOf(g.skin).name}<br>스킨`]);
+  const minutes = (sec) => (sec < 60 ? `${sec}초` : sec % 60 ? `${Math.floor(sec / 60)}분 ${sec % 60}초` : `${sec / 60}분`);
+  const GEAR_TEXT = { can: ['자라는 식물에 한 번씩 물을 줘요', '남은 시간'], rain: ['밭에서 저절로 돌아가요. 새로 심는 식물이 빨리 자라요', '자라는 시간'] };
   const panels = {
+    seeds: ['씨앗 상점', () => `<div class="restock"><span>🌱 재고는 5분마다 새로 들어와요</span><b>다음 재고 <i id="restock">${mmss(L.stockWait())}</i></b></div>` + D.farm.seeds.map((k) => {
+      const left = L.seedLeft(s, k.id), price = L.farmPrice(s, k.price), time = Math.round(k.time * (1 - (s.farm.rain ? D.farm.gear.rain.cut[s.farm.rain - 1] : 0)));
+      return `<div class="row seedrow ${left ? '' : 'sold'}" style="--c:${k.color}"><div class="top"><span class="bagpic">${Art.seedBag(k.id)}</span><div><h3>${k.name}</h3><p>⏱ ${minutes(time)}</p><b class="stock">${left ? `재고 ${left}개` : '품절'}</b>${s.farm.seeds[k.id] ? `<small class="mine">가진 것 ${s.farm.seeds[k.id]}개</small>` : ''}</div>${btn(left ? fmt(price) + '원' : '품절', 'seed:' + k.id, left > 0 && s.money >= price)}</div>
+        <div class="gifts">${k.gifts.map((g) => { const [art, name] = giftView(g); return `<div class="${g.p <= 5 ? 'rare' : ''}"><span class="pic">${art}</span><b>${g.p}%</b><small>${name}</small></div>`; }).join('')}</div></div>`;
+    }).join('')],
+    gear: ['장비 상점', () => Object.entries(D.farm.gear).map(([id, g]) => {
+      const lv = s.farm[id], top = lv >= g.price.length, price = top ? 0 : L.farmPrice(s, g.price[lv]), pc = (n) => (n ? `-${Math.round(g.cut[n - 1] * 100)}%` : '0%');
+      return `<div class="row gearrow"><div class="top"><span class="gearpic">${id === 'can' ? Art.can(Math.min(3, lv + 1)) : Art.sprinkler(Math.min(3, lv + 1))}</span><div><h3>${g.name}</h3><p>${GEAR_TEXT[id][0]}</p><span class="pips">${g.price.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span></div></div>
+        <div class="up"><span>${GEAR_TEXT[id][1]} <b>${pc(lv)}${top ? '' : ` → <em>${pc(lv + 1)}</em>`}</b></span>${btn(top ? '최고 단계 ✓' : `${lv ? '강화' : '사기'} ${fmt(price)}원`, 'gear:' + id, !top && s.money >= price)}</div></div>`;
+    }).join('') + '<p class="center">한 번 사면 계속 내 것이에요</p>'],
+    sow: ['무엇을 심을까요?', () => D.farm.seeds.filter((k) => s.farm.seeds[k.id]).map((k) => `<div class="row seedrow" style="--c:${k.color}"><div class="top"><span class="bagpic">${Art.seedBag(k.id)}</span><div><h3>${k.name}</h3><p>⏱ ${minutes(Math.round(k.time * (1 - (s.farm.rain ? D.farm.gear.rain.cut[s.farm.rain - 1] : 0))))}</p><b class="stock">${s.farm.seeds[k.id]}개 있음</b></div>${btn('심기', 'sow:' + k.id)}</div></div>`).join('')],
     bag: ['인벤토리', () => {
       if (tab === 'axes') return `<div class="grid two">${s.axes.map((i) => [D.axes[i], i]).map(([a, i]) =>
         `<div class="card ${s.axe === i ? 'on' : ''}"><span class="pic">${Art.axe(i)}</span>${a.name} (${a.time}초)${btn(s.axe === i ? '사용 중' : '들기', 'equip:' + i, s.axe !== i)}</div>`).join('')}</div>`;
       if (tab === 'skins') return `<div class="grid two">${D.skins.filter((k) => s.skins.includes(k.id)).map((k) =>
         skinCard(k, btn(s.skin === k.id ? '입는 중' : '입기', 'skin:' + k.id, s.skin !== k.id))).join('')}</div>
-        ${s.skins.length < D.skins.length ? `<button class="btn alt wide" data-open="shop:season">상점에서 ${D.season} 스킨 보기</button>` : ''}`;
+        ${D.skins.some((k) => !k.gem && !s.skins.includes(k.id)) ? `<button class="btn alt wide" data-open="shop:season">상점에서 ${D.season} 스킨 보기</button>` : ''}`;
       if (tab === 'book') return `<p>${Object.keys(s.seen).length}/${Object.keys(D.chars).length} 발견 · 비밀 보너스 돈 +${Math.round((L.moneyBonus(s) - 1) * 100)}%</p>`
         + D.lands.map((b) => `<h3 class="section">${b.name}</h3><div class="grid">${D.rarities.map((r, i) => (s.seen[b.id + i] ? card(b.id + i)
           : `<div class="card dark" style="--c:${r.color}"><span class="pic">${i === 5 ? '' : Art.char(b.id + i)}</span>???<small>${r.name}</small></div>`)).join('')}</div>`).join('');
@@ -1450,24 +1614,18 @@
         : '<p class="center">아직 캐릭터가 없어요. 나무를 흔들어 보세요!</p>');
     }, [['chars', '캐릭터'], ['axes', '도끼'], ['skins', '스킨'], ['book', '도감']]],
     shop: ['상점', () => {
-      if (tab === 'season') return `<p class="center">바닥에 떨어진 인피니티 코인으로 사요</p><div class="grid two odds">${D.skins.filter((k) => k.price).map((k) => {
-        const own = s.skins.includes(k.id);
-        return skinCard(k, btn(own ? '보유 중' : coinPrice(k.price), 'skin:' + k.id, !own && s.coins >= k.price));
-      }).join('')}</div>`;
-      const best = L.bestAxe(s), axes = L.axeShop(s), b = D.lands[s.biome];
-      return `<div class="row" style="display:block"><div style="display:flex;gap:12px;align-items:center"><span style="width:74px;height:70px">${Art.lucky()}</span><div><h3>해적 럭키블럭</h3><p>${landName(s.biome)} 캐릭터가 나와요</p></div></div>
-        <div class="grid odds">${D.lucky.odds.map(([r, p]) => `<div class="card ${s.seen[b.id + r] ? '' : 'dark'}" style="--c:${D.rarities[r].color}"><span class="pic">${Art.char(b.id + r)}</span>${p}%<small>${D.rarities[r].name}</small></div>`).join('')}</div>
-        <div class="btns">${D.lucky.packs.map((p) => btn(`${p.n}개${p.off ? ` (-${p.off * 100}%)` : ''}<br>${fmt(L.luckyPrice(s, p.n))}원`, 'lucky:' + p.n, s.money >= L.luckyPrice(s, p.n))).join('')}</div></div>
+      if (tab === 'season') return seasonShop();
+      const best = L.bestAxe(s), axes = L.axeShop(s);
+      return `<div class="row gembox"><div class="top"><span class="gempic">${Art.crystal()}</span><div><h3>크리스탈 럭키블럭</h3><p>보석 전사 스킨이 나와요!</p><p class="dup">이미 있으면 ${Art.wingCoin()} 코인으로 바꿔 줘요</p></div></div>
+        <div class="grid odds">${D.crystal.odds.map(([id, p]) => `<div class="card ${s.skins.includes(id) ? 'have' : ''}" style="--c:${skinOf(id).color}"><span class="pic">${Art.farmer(id)}</span>${skinOf(id).name}<b class="rate">${p}%</b><small>${s.skins.includes(id) ? `중복 +${skinOf(id).price}` : 'NEW'}</small></div>`).join('')}</div>
+        <div class="btns">${D.crystal.packs.map((p) => btn(`${p.n}개${p.off ? ` (-${p.off * 100}%)` : ''}<br>${fmt(L.crystalPrice(s, p.n))}원`, 'crystal:' + p.n, s.money >= L.crystalPrice(s, p.n), 'ice')).join('')}</div></div>
       ${axes.length ? axes.map((i) => `<div class="row"><span class="pic">${Art.axe(i)}</span><div><h3>${D.axes[i].name}</h3>
         <p>흔드는 시간 ${i > best ? `${D.axes[best].time}초 → ` : ''}${D.axes[i].time}초</p></div>${btn(fmt(D.axes[i].price) + '원', 'axe:' + i, s.money >= D.axes[i].price)}</div>`).join('')
     : `<div class="row"><span class="pic">${Art.axe(best)}</span><div><h3>도끼 완성!</h3><p>모든 도끼를 가지고 있어요</p></div></div>`}
       <div class="row"><span class="pic">${Art.milk()}</span><div><h3>해적 우유</h3><p>농부를 따라다녀요. 계정당 1번만!</p></div>${btn(s.boxSpawned ? '스폰 완료' : '스폰', 'box', !s.boxSpawned)}</div>`;
     }, [['normal', '일반'], ['season', D.season]]],
     coin: ['인피니티 코인', () => `<div class="center"><div class="big">${Art.wingCoin()}</div>
-      <b class="count">${fmt(s.coins)}/${D.spawnPrice}</b>
-      <div class="gauge">${Art.wingCoin()}<div class="meter"><i style="width:${Math.min(100, s.coins / D.spawnPrice * 100)}%"></i></div></div>
-      <p>${s.coins >= D.spawnPrice ? '해적 럭키블럭을 스폰할 수 있어요!' : '바닥에 떨어진 코인을 모으세요'}</p>
-      ${btn('SPAWN!', 'spawn', s.coins >= D.spawnPrice, 'wide spawn')}</div>`],
+      <b class="count">${fmt(s.coins)}</b></div>${seasonShop()}`],
     quest: ['퀘스트', () => `<p class="center" style="margin-bottom:8px">${L.questsOver(s) ? '🎉 다 깼어요! 새 퀘스트까지 <b id="refill"></b>' : '다 깨면 다음 날 새 퀘스트가 채워져요'}</p>` + D.quests.map(({ id }) => {
       const q = L.quest(s, id);
       return `<div class="row"><div><h3>${q.name}</h3><div class="meter"><i style="width:${Math.min(100, q.now / q.need * 100)}%"></i></div>
@@ -1487,7 +1645,7 @@
       if (i === DARK && !portalOpen()) return '';
       const ok = s.level >= b.level;
       return `<div class="row ${ok ? '' : 'locked'}"><span class="dot" style="background:${b.ground}">${Art.tree(b)}</span>
-        <div><h3>${i === DARK ? landName(i) : b.name}</h3><p>${ok ? `버는 돈 x${fmt(L.worth(s, i).money)}` : `레벨 ${b.level}에 열려요`}</p></div>${btn(i === s.biome && !inLab ? '여기' : ok ? '이동' : '잠김', 'travel:' + i, ok && (inLab || i !== s.biome))}</div>`;
+        <div><h3>${i === DARK ? landName(i) : b.name}</h3><p>${ok ? `버는 돈 x${fmt(L.worth(s, i).money)}` : `레벨 ${b.level}에 열려요`}</p></div>${btn(i === s.biome && !inLab && !inFarm ? '여기' : ok ? '이동' : '잠김', 'travel:' + i, ok && (inLab || inFarm || i !== s.biome))}</div>`;
     }).join('')],
     admin: ['관리자', () => (tab === 'codes' ? codesPanel() : `<h3 class="crowd">서버 전체 메세지<span>현재 참여중 <b id="crowd">${crowd}</b>명</span></h3><div class="send"><input id="messageInput" maxlength="${D.messageMax}" autocomplete="off" aria-label="서버 전체 메세지" placeholder="메세지 입력">${btn('전송', 'send')}</div>
       <h3>미니게임 전체 활성화</h3>${eventIds.filter((id) => D.events[id].mini).map(eventRow).join('')}
@@ -1542,10 +1700,13 @@
 
   const actions = {
     skip() { if (guestReady()) { L.newOrder(s); beep(300); } },
-    lucky(n) { const list = L.buyLucky(s, +n); if (list) reveal(list, '해적 럭키블럭!'); },
-    spawn() {
-      if (!L.spawnBlock(s, dropSpot())) return;
-      close(); toast('해적 럭키블럭이 나타났어요! 가서 여세요'); beep(330, 440, 660, 880);
+    crystal(n) { const list = L.buyCrystal(s, +n); if (list) gemShow(list); },
+    seed(id) { if (L.buySeed(s, id)) { toast(`${D.farm.seeds.find((k) => k.id === id).name}을 샀어요! 빈 밭에 심으세요`); beep(520, 780); } },
+    gear(id) { if (L.buyGear(s, id)) { renderFarm(); toast(`${D.farm.gear[id].name} ${s.farm[id]}단계!`); beep(520, 660, 780, 1040); } },
+    sow(id) {
+      if (!inFarm || !L.plant(s, sowAt, id)) return;
+      const [x, y] = spots['plot' + sowAt].at; close(); renderFarm(); puff(x, FARM_TOP + y - 30, ['#8a5230', '#c98a4e', '#6fd04f'], 14, 42); beep(260, 330, 440);
+      const p = plots[sowAt].plant; p.classList.remove('grow'); void p.offsetWidth; p.classList.add('grow');
     },
     axe(i) { if (L.buyAxe(s, +i)) { renderFarmer(); toast(`${D.axes[i].name} 구매!`); beep(520, 780); } },
     equip(i) { if (L.equipAxe(s, +i)) renderFarmer(); },
@@ -1610,7 +1771,7 @@
       const r = L.useCode(s, codeText);
       if (!r) { redeem(); return; }
       if (r === 'used') { toast('이미 쓴 코드예요'); beep(180); return; }
-      if (r.list.length) reveal(r.list, '선물 도착!');
+      if (r.skins.length) gemShow(r.skins);
       else toast(`${r.money ? fmt(r.money) + '원' : `코인 ${r.coins}개`} 받았어요!`);
       codeText = ''; $('codeInput').value = ''; beep(660, 880, 1100);
     },
@@ -1706,7 +1867,7 @@
   /* ---------- 계정과 서버 ---------- */
   // 다른 기록으로 바꾼다: 로그인, 로그아웃, 초기화
   function swapState(raw) {
-    dropDeal(); got = null; endFight(); inLab = false;
+    dropDeal(); got = null; endFight(); inLab = inFarm = false;
     setShaking(false); endRide(); endSnap(); closeFishing(); endRaid(); close();
     endFusing?.(); reveals = []; nextReveal();
     s = crown(L.restore(raw)); L.fillLine(s);
@@ -1759,7 +1920,7 @@
     refresh();
   }
   // 이걸 누른 뒤에는 30초를 기다리지 않고 바로 계정에 저장한다
-  const IMPORTANT = ['lucky', 'spawn', 'axe', 'box', 'skin', 'claim', 'fuse', 'code', 'reset'];
+  const IMPORTANT = ['crystal', 'seed', 'gear', 'sow', 'axe', 'box', 'skin', 'claim', 'fuse', 'code', 'reset'];
 
   /* ---------- 입력 ---------- */
   $('game').addEventListener('input', (ev) => { if (ev.target.id === 'codeInput') { codeText = ev.target.value; soldOut = false; document.querySelector('.soldout')?.remove(); } if (ev.target.id === 'giftInput') gift.code = ev.target.value; if (ev.target.id === 'tradeInput') tradeName = ev.target.value; if (ev.target.id === 'giftChar') { gift.char = ev.target.value; ev.target.blur(); renderPanel(); } if (ev.target.id === 'messageInput') messageText = ev.target.value; if (ev.target.id === 'nameInput') sign.name = ev.target.value; if (ev.target.id === 'pwInput') sign.pw = ev.target.value; });
@@ -1780,7 +1941,7 @@
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { if (pressing) setTimeout(() => { pressing = false; refresh(); }, 60); });
   $('action').addEventListener('click', () => goTo(near));
   $('action').addEventListener('pointerdown', () => { if (stick.on) goTo(near); }); // 두 번째 손가락은 click이 안 생긴다
-  $('reveal').addEventListener('click', nextReveal);
+  $('reveal').addEventListener('click', tapReveal);
   // 조이스틱: 누른 곳에서 10px 넘게 끌면 나타난다. 그보다 짧으면 그냥 누르기
   $('view').addEventListener('pointerdown', (ev) => {
     if (stick.id !== null || ev.button || snap) return;
@@ -1806,7 +1967,7 @@
   addEventListener('keydown', (ev) => {
     if (!$('kicked').hidden || brawl) return; // 보스전의 키는 boss.js가 받는다
     if (cutting) { if (ev.code === 'Escape') $('cut').querySelector('.skip, .ask button')?.click(); if (ev.code === 'Space' && asking && !ev.repeat) { ev.preventDefault(); $('cut').querySelector('.ask').click(); } return; }
-    if (ev.code === 'Escape') { if (endFusing) endFusing(); else if (!$('reveal').hidden) nextReveal(); else if (panel) close(); else closeFishing(); return; }
+    if (ev.code === 'Escape') { if (endFusing) endFusing(); else if (!$('reveal').hidden) tapReveal(); else if (panel) close(); else closeFishing(); return; }
     if (ev.code === 'Enter' && ev.target.id === 'messageInput' && !ev.isComposing) { actions.send(); return; }
     if (ev.code === 'Enter' && ev.target.id === 'tradeInput' && !ev.isComposing) { askTrade(); return; }
     if (ev.code === 'Enter' && ev.target.id === 'nameInput' && !ev.isComposing) { $('pwInput').focus(); return; }

@@ -101,6 +101,11 @@ globalThis.Art = (() => {
   const lucky = () => wrap('-16 -20 132 120', p('M20 46Q-4 14-14 26q0 10 6 13-4 8 6 11 2 10 22 8zM80 46q24-32 34-20 0 10-6 13 4 8-6 11-2 10-22 8z', '#fff')
     + `<g filter="url(#vol)">${r(17, 22, 66, 66, 11, '#ffc52e')}</g>` + `<text x="69" y="83" text-anchor="middle" font-size="19" font-weight="900" fill="#fff" stroke-width="3" paint-order="stroke">?</text>`
     + face(48, 54, 1.15, 0) + p('M32 62q18 9 34-4-1 19-16 19-14 0-18-15z', '#8c2433') + p('M37 64q12 4 24-3v4q-12 6-23 3z', '#fff', NS) + patch(48, 54, 1.15) + pirateHat(50, 24, .95), '해적 럭키블럭');
+  // 크리스탈 럭키블럭. cracks: 0~3 금이 간 정도
+  const crystal = (cracks = 0) => wrap('-20 -26 140 136', p('M50-14L93 14 99 64 50 100 1 64 7 14z', '#8fe6ff') + `<g stroke="none">${p('M50-14L7 14 30 26 50 8z', '#dffaff')}${p('M50-14L93 14 70 26 50 8z', '#a9c8ff')}${p('M7 14L1 64 24 62 30 26z', '#b6f3ff')}${p('M93 14l6 50-23-2-6-36z', '#8f9dff')}${p('M1 64l49 36V80L24 62z', '#5fbcf5')}${p('M99 64L50 100V80l26-18z', '#7a72ec')}${p('M30 26L50 8l20 18 6 36-26 18-26-18z', '#9feaff')}${p('M30 26L50 8l4 26-28 24z', '#fff', 'opacity=".5"')}</g>`
+    + p('M50-14L93 14 99 64 50 100 1 64 7 14z') + p('M13 19l-4 30M18 14l10-6', 'none', 'stroke="#fff" stroke-width="5"') + face(50, 47, 1.1, 2)
+    + (cracks ? `<g stroke="#fff" stroke-width="6">${p(['M70 26l8 12-9 8', 'M70 26l8 12-9 8 12 14M30 26l-9 14 10 8', 'M70 26l8 12-9 8 12 14-11 24M30 26l-9 14 10 8-12 18 18 20M50 8l-6-10'][cracks - 1])}</g><g stroke="#2b3f8f" stroke-width="2.5">${p(['M70 26l8 12-9 8', 'M70 26l8 12-9 8 12 14M30 26l-9 14 10 8', 'M70 26l8 12-9 8 12 14-11 24M30 26l-9 14 10 8-12 18 18 20M50 8l-6-10'][cracks - 1])}</g>` : '')
+    + [[108, 4, 9], [-8, 30, 7], [102, 88, 6]].map(([x, y, k]) => p(`M${x} ${y - k}Q${x} ${y} ${x + k} ${y} ${x} ${y} ${x} ${y + k} ${x} ${y} ${x - k} ${y} ${x} ${y} ${x} ${y - k}z`, '#fff', 'stroke-width="2"')).join(''), '크리스탈 럭키블럭');
   const axe = (i) => wrap('0 0 60 60', p('M16 54L40 10', 'none', 'stroke-width="9"') + p('M16 54L40 10', 'none', 'stroke="#b57a45" stroke-width="4"') + p('M32 8q-16-2-22 14 12 0 16 8l14-24z', D.axes[i].color));
 
   /* ---------- 맵 그림: 외곽선 없이 부드러운 명암 ---------- */
@@ -144,8 +149,41 @@ globalThis.Art = (() => {
     + `<g class="leg a">${r(29, 80, 9, 20, 3, '#2a3348')}</g><g class="leg b">${r(42, 80, 9, 20, 3, '#2a3348')}</g>`
     + r(14, 56, 9, 23, 4, arm) + `<g class="arm">${r(57, 56, 9, 23, 4, arm)}<g class="held" transform="translate(50 40) scale(.62)"></g></g>`
     + r(24, 52, 32, 34, 7, fill) + head;
+  // 보석 조각. a: 밝은 색, b: 어두운 색
+  const jewel = (x, y, k, a, b) => `<g transform="translate(${x} ${y}) scale(${k})">${p('M-10-5L-5-12H5L10-5 0 11z', a, `stroke="${mix(b, '#0a1030', .5)}" stroke-width="2" stroke-linejoin="round"`)}${p('M-10-5H10L0 11z', b, 'opacity=".55"')}${p('M-4-5H4L0 11z', '#fff', 'opacity=".35"')}${p('M-9-6L-4.5-11.500H0L-4-5.500z', '#fff', 'opacity=".85"')}</g>`;
+  const shine = (x, y, k) => p(`M${x} ${y - k}Q${x} ${y} ${x + k} ${y} ${x} ${y} ${x} ${y + k} ${x} ${y} ${x - k} ${y} ${x} ${y} ${x} ${y - k}z`, '#fff');
+  const spike = (x, y, w, h, a, b) => p(`M${x - w} ${y}L${x - w * .7} ${y - h * .7} ${x} ${y - h} ${x + w * .7} ${y - h * .7} ${x + w} ${y}z`, a, `stroke="${b}" stroke-width="1.5" stroke-linejoin="round"`) + p(`M${x} ${y - h}L${x + w * .7} ${y - h * .7} ${x + w} ${y}H${x + w * .2}z`, b, 'opacity=".5"');
+  // 크리스탈 럭키블럭의 스킨 네 벌. behind: 뒷모습(낚시터)
+  const GEMS = {
+    crystal: (behind) => ({
+      back: '',
+      body: p('M23 53q17 7 34 0l-2 21q-15 15-30 0z', '#e4f9ff', 'stroke="#5fa8cf" stroke-width="2"') + line('M40 57v24', '#9fd8ee', 2) + (behind ? '' : jewel(40, 66, .62, '#9ff4ff', '#2f9fe0'))
+        + [[19, 1], [61, -1]].map(([x, k]) => e(x, 57, 9.5, 7.500, '#cdeffb', 'stroke="#5fa8cf" stroke-width="2"') + spike(x - k * 3, 53, 4, 13, '#bff8ff', '#4fb8ea')).join('') + r(24, 79, 32, 6, 2, '#3f8fd0') + r(36, 78, 8, 8, 2, '#ffd84a'),
+      head: spike(31, 14, 5, 19, '#a6f2ff', '#3fa5e0') + spike(49, 14, 5, 19, '#a6f2ff', '#3fa5e0') + spike(40, 14, 6.5, 29, '#dcfbff', '#56bdf0') + (behind ? c(40, 34, 21, '#c4e6f4', 'stroke="#5fa8cf" stroke-width="2"') + line('M40 15v36', '#8fc8e2', 2.500)
+        : c(40, 34, 18, 'url(#skin)') + eyes + p('M18 39Q15 12 40 12t22 27l-7 15-7-6V29q-8-4-16 0v19l-7 6z', '#d5f1fb', 'stroke="#5fa8cf" stroke-width="2" stroke-linejoin="round"') + line('M23 30q2-11 11-13', '#fff', 3) + line('M31 27q9-5 18 0', '#ffd84a', 3.500) + jewel(40, 20, .42, '#9ff4ff', '#2f9fe0')) + shine(66, 2, 7) + shine(13, 20, 5),
+    }),
+    sapphire: (behind) => ({
+      back: line('M14 72L68 8', '#2a2f4a', 7) + line('M58 20L68 8', '#4f7dff', 4.500) + line('M53 15l12 10', '#ffd84a', 4) + p('M57 21q15-5 22 5-9-1-12 3 7 4 7 12-8-8-18-10z', '#4f7dff', 'stroke="#16246b" stroke-width="1.800" stroke-linejoin="round"'),
+      body: p('M24 54l32 24v8H46L24 66z', '#1b2f8f', 'opacity=".85"') + line('M25 53l30 22M55 53L37 67', '#6f9bff', 2.500) + r(24, 76, 32, 7, 1, '#16246b') + (behind ? '' : jewel(40, 79, .46, '#8fb4ff', '#1f4be0')) + [18.5, 61.5].map((x) => r(x - 5.500, 68, 11, 11, 3, '#16246b') + line(`M${x - 5} 72h10`, '#6f9bff', 1.800)).join(''),
+      head: c(40, 33, 21, '#2343b8') + p('M40 12a21 21 0 0 1 0 42q12-20 0-42z', '#16246b', 'opacity=".55"') + line('M25 22q5-7 13-7', '#6f9bff', 2.500) + (behind ? p('M19 24q21 7 42 0v8q-21 7-42 0z', '#4f7dff') : p('M22 31q18-9 36 0v6q-18 9-36 0z', 'url(#skin)', 'stroke="#101a52" stroke-width="2"') + p('M30 31l8 3q-1 4-5 3.500-3-1-3-6.500zM50 31l-8 3q1 4 5 3.500 3-1 3-6.500z', '#1f4be0') + c(35, 34.500, 1.2, '#fff') + c(45, 34.500, 1.2, '#fff')
+        + p('M19 21q21-7 42 0v8q-21-7-42 0z', '#4f7dff', 'stroke="#16246b" stroke-width="1.800" stroke-linejoin="round"') + jewel(40, 21, .5, '#bcd2ff', '#1f4be0')) + shine(64, 44, 5),
+    }),
+    ruby: (behind) => ({
+      back: p('M24 52Q2 84 8 104q8-6 14 0 9-6 18 0 9-6 18 0 6-6 14 0 6-20-16-52z', '#8c1236', 'stroke="#4a0a24" stroke-width="2" stroke-linejoin="round"') + line('M17 92q0-16 8-30M63 92q0-16-8-30', '#c42a55', 2.500),
+      body: (behind ? p('M24 52Q10 80 14 100q8-6 13 0 7-5 13 0 6-5 13 0 5-6 13 0 4-20-10-48z', '#a8163f', 'stroke="#4a0a24" stroke-width="2"') : p('M26 54h28l-6 12h-16z', '#4a0a24') + jewel(40, 63, .66, '#ff8fab', '#d3103f') + line('M30 80h20', '#ffc62e', 3.500)) + p('M19 60L10 38q12 6 17 13h26q5-7 17-13l-9 22q-21-8-42 0z', '#5c0d2c', 'stroke="#ffc62e" stroke-width="1.800" stroke-linejoin="round"'),
+      head: [1, -1].map((k) => `<g transform="translate(${k < 0 ? 80 : 0} 0) scale(${k} 1)">${p('M28 21Q4 17 7-10q9 16 27 20z', '#3a0a1e', 'stroke="#ff6f92" stroke-width="1.800" stroke-linejoin="round"')}${line('M12 6q5 7 12 9', '#ff6f92', 1.800)}</g>`).join('') + c(40, 34, 18, behind ? '#3a0a1e' : 'url(#skin)') + (behind ? '' : p('M28 27l11 5-3 5q-7 0-8-10zM52 27l-11 5 3 5q7 0 8-10z', '#ff1f4b', 'stroke="#4a0a24" stroke-width="1.500" stroke-linejoin="round"') + c(35, 33, 1.3, '#fff') + c(45, 33, 1.3, '#fff') + p('M31 43q9 5 18 0-2 8-9 8t-9-8z', '#4a0a24') + p('M33.500 44l2 4 2-3.200zM46.500 44l-2 4-2-3.200z', '#fff'))
+        + p('M22 24L19 4l10 8L40-4l11 16 10-8-3 20q-18 6-36 0z', '#ffc62e', 'stroke="#8a4a06" stroke-width="2" stroke-linejoin="round"') + jewel(40, 15, .52, '#ff9db6', '#d3103f') + jewel(28.500, 19, .3, '#ff9db6', '#d3103f') + jewel(51.500, 19, .3, '#ff9db6', '#d3103f'),
+    }),
+    diamond: (behind) => ({
+      back: p('M23 52Q0 86 5 105q9-7 17 0 9-6 18 0 9-6 18 0 8-7 17 0 5-19-18-53z', '#7fa8ff', 'stroke="#5a7fd6" stroke-width="2" stroke-linejoin="round"') + p('M5 105q9-7 17 0 9-6 18 0 9-6 18 0 8-7 17 0l-2-8q-8-5-15 0-9-5-18 0-9-5-18 0-7-5-15 0z', '#fff'),
+      body: (behind ? p('M23 52Q9 80 12 102q7-6 14 0 7-5 14 0 7-5 14 0 7-6 14 0 3-22-11-50z', '#8fb4ff', 'stroke="#5a7fd6" stroke-width="2"') : line('M40 60v25', '#bcd6ff', 2) + r(24, 77, 32, 6, 1, '#ffd84a') + jewel(40, 80, .44, '#fff', '#7fdcff') + jewel(40, 66, .78, '#ffffff', '#6fd4ff')) + e(40, 55, 24, 7, '#fff', 'stroke="#c4d8f0" stroke-width="1.800"') + [22, 31, 49, 58].map((x) => e(x, 55, 1.400, 2.400, '#3a4a6a')).join(''),
+      head: c(40, 34, 18, 'url(#skin)') + (behind ? c(40, 34, 18, '#e8c98a') : eyes + p('M28 42q6-5 12-1 6-4 12 1-5 6-12 2-7 4-12-2z', '#fff', 'stroke="#c4d8f0" stroke-width="1.500"'))
+        + p('M20 22L14-6l14 11L40-14 52 5 66-6l-6 28q-20 7-40 0z', 'url(#gold)', 'stroke="#8a4a06" stroke-width="2" stroke-linejoin="round"') + p('M20 17q20 7 40 0v6q-20 7-40 0z', '#fff3c0') + jewel(40, 7, .72, '#ffffff', '#6fd4ff') + jewel(26, 13, .36, '#ffffff', '#6fd4ff') + jewel(54, 13, .36, '#ffffff', '#6fd4ff') + c(14, -7, 3, '#fff') + c(40, -14, 3.500, '#fff') + c(66, -7, 3, '#fff') + shine(70, 24, 7) + shine(9, 18, 5) + shine(72, 62, 5),
+    }),
+  };
   function farmer(skinId, behind = false) {
     const s = D.skins.find((k) => k.id === skinId);
+    if (GEMS[s.id]) { const g = GEMS[s.id](behind); return soft('0 -19 80 131', g.back + bodyArt(`url(#body-${s.id})`, g.body + g.head, s.arm), s.name); }
     const extra = s.id === 'astro' ? c(40, 33, 25, '#bfeaff', 'opacity=".4"') + line('M25 24q4-8 12-10', '#fff', 4) : s.id === 'wizard' ? p('M29 40q11 6 22 0-1 18-11 21-10-3-11-21z', '#f4f4f4') : '';
     return soft('0 -14 80 126', bodyArt(`url(#body-${s.id})`, c(40, 34, 18, 'url(#skin)') + (behind ? '' : eyes + extra) + hats[s.id]), s.name);
   }
@@ -373,16 +411,16 @@ globalThis.Art = (() => {
   };
 
   const icons = {
-    bag: r(5, 14, 30, 20, 3, '#8a5a34') + p('M5 17q0-11 9-11h12q9 0 9 11z', '#a8713f') + r(5, 16, 30, 4, 0, '#5d3a1f') + r(16, 14, 8, 9, 2, '#ffd23b'),
-    shop: r(7, 17, 26, 18, 2, '#e9edf5') + r(11, 22, 8, 13, 1, '#5a6b8c') + r(22, 22, 8, 7, 1, '#6fd0ff') + p('M4 17L9 6h22l5 11q-4 5-8 0-4 5-8 0-4 5-8 0-4 5-8 0z', '#cdd6e6') + p('M12 17l3-11h5v11q-4 5-8 0zM28 17L25 6h6l5 11q-4 5-8 0z', '#8493b0'),
-    quest: r(7, 5, 23, 31, 3, '#eef2f8') + line('M12 13h13M12 20h13M12 27h8', '#8a98b3', 2.6) + p('M33 14l4 4-14 14-6 2 2-6z', '#ffb03a'),
-    trade: line('M13 33V8M6 15l7-7 7 7M27 7v25M20 25l7 7 7-7', '#38b6ff', 3.6),
-    guild: line('M4 34v-3q0-8 11-8t11 8v3M29 23q8 1 8 8v3', '#2fd66b', 3.4) + c(15, 12, 6.5, 'none', 'stroke="#2fd66b" stroke-width="3.4"') + line('M26 6q6 1 6 6.5T26 19', '#2fd66b', 3.4),
-    code: p('M4 11h32v6q-4 3 0 6v6H4v-6q4-3 0-6z', 'none', 'stroke="#ffab1a" stroke-width="3.2" stroke-linejoin="round"') + line('M14 17h12v6H14z', '#ffab1a', 2.6),
-    warp: line('M20 20q6-8 10 0 0 10-12 9Q6 26 8 14 14 2 26 6', '#38b6ff', 4.5) + line('M20 20q-6 8-10 0', '#9fe0ff', 4) + c(20, 20, 3.5, '#fff'),
+    bag: p('M13 10q0-7 7-7t7 7', 'none', 'stroke-width="3"') + p('M6 16Q7 9 14 9h12q7 0 8 7l2 17q0 4-4 4H8q-4 0-4-4z', '#c9813f') + p('M6 16Q7 9 14 9h12q7 0 8 7 0 7-14 7T6 16z', '#eaa65a') + p('M10 14q2-3 6-3', 'none', 'stroke="#ffe0b0" stroke-width="2.200"') + r(11, 27, 18, 7, 2.500, '#9a5a28') + r(16.500, 19, 7, 8, 2, '#ffd84a') + c(20, 22.500, 1.100, '#7a4a08'),
+    shop: r(6, 17, 28, 19, 2.500, '#fff1d6') + r(10, 23, 8.500, 13, 1.500, '#a8602e') + r(22, 23, 9, 7.500, 1.500, '#7fe0ff') + p('M5 17L8.500 5h23L35 17q0 4-3.750 4t-3.750-4q0 4-3.750 4T20 17q0 4-3.750 4t-3.750-4q0 4-3.750 4T5 17z', '#fff') + p('M5 17L8.500 5h5.800l-1.800 12q0 4-3.750 4T5 17zM20 17V5h5.800l1.700 12q0 4-3.750 4T20 17z', '#ff4d5e') + c(16.300, 30, .9, '#ffd84a'),
+    quest: p('M9 5h19q3 0 3 3v25q0 4-4 4H12q-4 0-4-4V6z', '#fff3d2') + p('M8 31h17v2q0 4 3 4H12q-4 0-4-4z', '#e3c48a') + p('M13 13l2.200 2.200L19 11M13 21.500l2.200 2.200L19 19.500', 'none', 'stroke="#22b356" stroke-width="2.800"') + p('M22 14h5M22 22h5', 'none', 'stroke="#a88a58" stroke-width="2.400"') + c(30, 8, 6, '#ff4d5e') + p('M30 4.800v3.600M30 11v.1', 'none', 'stroke="#fff" stroke-width="2.200"'),
+    trade: p('M5 15L15 4v6h17q3 0 3 3v2q0 3-3 3H15v6z', '#3fd0ff') + p('M35 27L25 16v6H8q-3 0-3 3v2q0 3 3 3h17v7z', '#ffb52e') + p('M9 14l4-4.500M17 13h13', 'none', 'stroke="#d5f6ff" stroke-width="2"') + p('M10 25h14', 'none', 'stroke="#fff0c0" stroke-width="2"'),
+    guild: p('M20 3l14 4.500v11Q34 31 20 37.500 6 31 6 18.500v-11z', '#2fc46a') + p('M20 3l14 4.500v11Q34 31 20 37.500z', '#158a48', 'stroke="none"') + p('M20 3l14 4.500v11Q34 31 20 37.500 6 31 6 18.500v-11z') + p('M20 10l2.900 6 6.600.8-4.900 4.500 1.300 6.500L20 24.600l-5.900 3.200 1.300-6.500-4.900-4.500 6.600-.8z', '#ffe14a', 'stroke-width="1.800"') + p('M10 10.500l4-1.300', 'none', 'stroke="#b6ffd2" stroke-width="2.200"'),
+    code: p('M4 15h32v6q-4 0-4 3.500t4 3.500v6H4v-6q4 0 4-3.500T4 21z', '#ff8a2e', 'transform="rotate(-14 20 24)"') + p('M11 19h18v11H11z', '#ffd84a', 'transform="rotate(-14 20 24)" stroke-width="1.600"') + p('M17 24.500h6M20 21.500v6', 'none', 'transform="rotate(-14 20 24)" stroke="#c4560a" stroke-width="2.600"') + p('M30 2.500l1.500 4 4 1.500-4 1.500-1.500 4-1.500-4-4-1.500 4-1.500z', '#fff', 'stroke-width="1.400"'),
+    warp: c(20, 20, 16.500, '#4a2fd0') + c(20, 20, 12, '#6f5cff', 'stroke="none"') + p('M20 20q6-7 9.500 0 0 9-11.500 8Q7.500 25 9.500 14.500 15 5.500 26 9', 'none', 'stroke="#7fe6ff" stroke-width="4"') + p('M20 20q-5.500 6.500-8.500 0', 'none', 'stroke="#d8c8ff" stroke-width="3.400"') + c(20, 20, 3.200, '#fff', 'stroke="none"') + c(31, 31, 1.500, '#fff', 'stroke="none"') + c(8.500, 29.500, 1.200, '#fff', 'stroke="none"'),
     user: c(20, 13, 8, '#aab4c8') + p('M5 36q0-14 15-14t15 14z', '#aab4c8'),
   };
-  const icon = (n) => soft('0 0 40 40', icons[n]);
+  const icon = (n) => soft('0 0 40 40', n === 'user' ? icons[n] : `<g stroke="#1c1230" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${icons[n]}</g>`);
 
   // 로그인 창의 나무
   const logo = () => soft('0 0 100 110', p('M42 104q6-16 3-34h10q-3 18 3 34z', '#8a4a22') + [[28, 48, 20], [72, 48, 20], [50, 30, 24], [36, 32, 17], [65, 32, 17], [50, 54, 24]].map(([x, y, q]) => c(x, y, q, '#23b36b')).join('') + [[42, 24, 13], [58, 40, 12], [32, 44, 9]].map(([x, y, q]) => c(x, y, q, '#46d98c')).join('') + [[32, 52, '#ff5a5f'], [66, 50, '#ffc53d'], [50, 38, '#ff8a3d'], [54, 62, '#ff5a5f'], [40, 20, '#fff6'], [62, 24, '#fff6']].map(([x, y, q]) => c(x, y, 4, q)).join(''));
@@ -417,5 +455,74 @@ globalThis.Art = (() => {
   const posed = (svg, k) => svg.replace(/class="leg a"/g, `transform="translate(0 ${-3 + 4 * k})"`).replace(/class="leg b"/g, `transform="translate(0 ${-3 - 4 * k})"`)
     .replace('class="limb l"', `transform="rotate(${16 * k} 36 66)"`).replace('class="limb r"', `transform="rotate(${-16 * k} 64 66)"`);
 
-  return { treeParts, posed, logo, char, milk, event, hammer, pond, swirl, portal, grave, drift, cosmos, vial, hole, ladder, lab, labTable, angry, lucky, sign, house, smith, axe, wingCoin, cash, farmer, guest, tree, board, machine, prop, pattern, icon, defs };
+  /* ---------- 비밀 농장 ---------- */
+  const many = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
+  // 농장 방. 위 300은 하늘과 언덕, 가운데 660이 걸어 다니는 곳, 아래 110은 풀밭. 풍차 날개는 따로 돈다
+  const farmland = () => {
+    const bush = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">${e(0, 6, 34, 7, '#1f5a24', 'opacity=".35"')}${c(-17, -8, 15, '#2f9a45')}${c(16, -8, 16, '#2a8c3f')}${c(0, -17, 19, '#3fb556')}${c(-7, -23, 7, '#6fd67a', 'opacity=".7"')}</g>`;
+    const pine = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">${r(-4, -12, 8, 14, 2, '#7a4a2c')}${p('M0-74l20 30H11l15 24H-26l15-24h-9z', '#2f9a52')}${p('M0-74l20 30H11l15 24H0z', '#1f7a40', 'opacity=".6"')}</g>`;
+    const fence = (x0, x1, y) => many(Math.round((x1 - x0) / 22) + 1, (i) => p(`M${x0 + i * 22 - 4} ${y + 20}v-25l4-5 4 5v25z`, '#fff6e2', 'stroke="#c9a77a" stroke-width="1.5"')) + r(x0 - 4, y, x1 - x0 + 8, 5, 2, '#fff6e2', 'stroke="#c9a77a" stroke-width="1.5"') + r(x0 - 4, y + 10, x1 - x0 + 8, 5, 2, '#fff6e2', 'stroke="#c9a77a" stroke-width="1.5"');
+    const flower = (x, y, k) => line(`M${x} ${y}v7`, '#2f8a35', 2) + many(5, (i) => c(x + Math.cos(i * 1.257) * 3.6, y + Math.sin(i * 1.257) * 3.6, 2.6, k)) + c(x, y, 2.2, '#ffe14a');
+    const tuft = (x, y) => line(`M${x - 5} ${y - 7}q3 2 4 7M${x} ${y - 10}v10M${x + 5} ${y - 7}q-3 2-4 7`, '#4f9a35', 2.4);
+    return soft('0 0 400 1070', `<defs><linearGradient id="fs" x2="0" y2="1"><stop stop-color="#4fb4f5"/><stop offset="1" stop-color="#ffe9b8"/></linearGradient><linearGradient id="fg" x2="0" y2="1"><stop stop-color="#8fd65a"/><stop offset="1" stop-color="#5fae3c"/></linearGradient><linearGradient id="fp" x2="0" y2="1"><stop stop-color="#f0cf94"/><stop offset="1" stop-color="#d9ab68"/></linearGradient><radialGradient id="fu"><stop stop-color="#fffbe0"/><stop offset=".3" stop-color="#ffe98a"/><stop offset="1" stop-color="#ffe98a" stop-opacity="0"/></radialGradient></defs>`
+      + r(0, 0, 400, 420, 0, 'url(#fs)') + c(70, 190, 92, 'url(#fu)') + c(70, 190, 27, '#fff3a8')
+      + [[290, 90, 1], [130, 60, .7], [340, 190, .6]].map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})" fill="#fff" opacity=".95">${e(0, 0, 46, 15, '#fff')}${c(-16, -10, 17, '#fff')}${c(11, -15, 21, '#fff')}${e(0, 7, 42, 8, '#dcefff')}</g>`).join('')
+      + p('M0 300Q80 238 170 288T400 250V420H0z', '#a8dc8a') + p('M0 330Q110 276 220 322T400 300V430H0z', '#84c968')
+      + many(7, (i) => line(`M${20 + i * 22} 322q10 14 6 40`, '#6fb552', 3, 'opacity=".6"')) + pine(28, 330, .62) + pine(62, 326, .5) + pine(372, 312, .66) + pine(340, 316, .48)
+      + p('M181 352L190 246h22l9 106z', '#fff3dc', 'stroke="#b98a5a" stroke-width="2.5" stroke-linejoin="round"') + p('M201 246h11l9 106h-20z', '#e3c9a0', 'opacity=".7"') + p('M184 248q17-32 34 0z', '#d84a3a', 'stroke="#8a2a20" stroke-width="2.5" stroke-linejoin="round"') + r(195, 322, 13, 30, 6, '#8a5a34') + r(196, 276, 10, 12, 5, '#6fc8f0', 'stroke="#b98a5a" stroke-width="2"')
+      + p('M0 372Q200 350 400 372V1070H0z', 'url(#fg)') + many(9, (i) => p(`M0 ${410 + i * 76}H400v38H0z`, '#fff', 'opacity=".055"'))
+      + p('M176 470Q182 430 110 452H92v24h40q40 0 44 32zM224 470q-6-40 66-18h18v24h-40q-40 0-44 32z', 'url(#fp)') + p('M34 524h332q10 0 10 10v292q0 10-10 10H230v34q0 40-30 40t-30-40v-34H34q-10 0-10-10V534q0-10 10-10z', 'url(#fp)', 'stroke="#c4935a" stroke-width="2.5"') + p('M176 462q24-14 48 0v68h-48z', '#eecb90')
+      + many(26, (i) => e(46 + (i * 97) % 312, 540 + (i * 53) % 284, 4 + i % 4, 2.4, i % 2 ? '#c4935a' : '#fbe3b4', 'opacity=".7"'))
+      + bush(22, 462, .9) + bush(382, 462, .85) + bush(14, 900, 1) + bush(386, 916, 1.1) + fence(30, 140, 868) + fence(260, 370, 868)
+      + [[150, 408, '#ff7fae'], [254, 410, '#fff'], [16, 506, '#ff9d4a'], [388, 520, '#ff7fae'], [12, 690, '#fff'], [391, 720, '#ffd0ea'], [62, 918, '#ff7fae'], [120, 940, '#fff'], [300, 932, '#ff9d4a'], [342, 952, '#fff'], [90, 980, '#c9a0ff'], [250, 980, '#ff7fae']].map((a) => flower(...a)).join('')
+      + [[200, 412], [12, 600], [390, 620], [150, 930], [225, 960], [20, 960], [380, 985], [180, 1010], [60, 1020], [320, 1020]].map((a) => tuft(...a)).join(''));
+  };
+  const blades = () => soft('-60 -60 120 120', many(4, (i) => `<g transform="rotate(${i * 90 + 20})">${line('M0 0V-54', '#8a5a34', 3.5)}${p('M2-14H17V-54H2z', '#fff', 'stroke="#b98a5a" stroke-width="2"')}${line('M2-27H17M2-40H17', '#d9b98a', 1.5)}</g>`) + c(0, 0, 5, '#d84a3a', 'stroke="#8a2a20" stroke-width="2"'));
+  // 씨앗 상점과 장비 상점
+  const store = (gear) => {
+    const [a, b, wall, roof] = gear ? ['#3f8fe8', '#fff', '#cfe0f0', '#2f5fa8'] : ['#4fbf5a', '#fff', '#ffe9c4', '#b5502f'];
+    return soft('0 -12 170 184', shadow(85, 163, 78, 9) + `<g ${OUT} stroke-width="3.5">${p('M16 60L30 20H140l14 40z', roof)}${many(5, (i) => line(`M${36 + i * 24} 22l${-6 + i * 3} 36`, '#00000030', 2.5))}${r(22, 58, 126, 102, 4, wall)}`
+      + `${r(34, 92, 62, 44, 4, '#5a3320')}${r(104, 90, 34, 70, 5, '#8a5230')}${c(131, 128, 2.6, '#ffd84a')}${r(110, 98, 22, 20, 3, '#9fe4ff')}`
+      + (gear ? line('M44 130V104M44 104h-5v8h10v-8z', '#c9854a', 4) + `<g transform="translate(58 102) scale(.3)">${canArt('#4fc4ff', '#2379c4')}</g>` : [[46, '#6fd04f'], [65, '#ffc62e'], [84, '#c04bff']].map(([x, k]) => p(`M${x - 8} 132l2-22h12l2 22z`, k, 'stroke-width="2.2"') + c(x, 121, 3.4, '#fff', NS)).join(''))
+      + `${r(28, 134, 74, 11, 3, '#c98a4e')}${p(`M14 60H156l6 24q-6 12-14.5 0-7 12-14.500 0-7 12-14.500 0-7 12-14.500 0-7 12-14.500 0-7 12-14.500 0-7 12-14.500 0-7 12-14.500 0-7 12-14.500 0-7 12-17 0z`, a)}</g>`
+      + many(5, (i) => p(`M${31 + i * 27} 62h12l${i < 2 ? -1 : 2} 22q-6 9-13 1z`, b, 'opacity=".9"'))
+      + `<g ${OUT} stroke-width="3">${r(25, 16, 120, 32, 9, gear ? '#1c3f78' : '#1f6a35')}</g>` + r(30, 20, 110, 11, 5, '#fff', 'opacity=".16"') + text(85, 39, gear ? '장비 상점' : '씨앗 상점', 21, '#fff6d0')
+      + (gear ? `<g transform="translate(85 6)"><g ${OUT} style="stroke-width:2">${star(0, 2, 8, 13, 9, '#eef4fb')}${c(0, 2, 4, '#5d6880')}</g></g>` : `<g ${OUT} stroke-width="2.5">${p('M85 17V4', 'none')}${p('M85 7Q70 8 68-6 84-8 85 7zM85 5Q100 4 102-9 86-10 85 5z', '#6fe07a')}</g>`), gear ? '장비 상점' : '씨앗 상점');
+  };
+  const canArt = (a, b) => `<g ${OUT}>${p('M70 46q26-10 20 16-4 14-22 14', 'none', 'stroke-width="11"')}${p('M70 46q26-10 20 16-4 14-22 14', 'none', `stroke="${b}" stroke-width="5"`)}${p('M28 62L4 34l7-6 24 22z', a)}${p('M-6 36L12 18l6 7L0 43z', b)}${p('M28 42h44l5 44q-27 9-54 0z', a)}${p('M58 42h14l5 44q-9 4-20 4z', b, NS)}${e(50, 42, 22, 6.5, b)}${p('M34 54l-1 22', 'none', 'stroke="#fff" stroke-width="5" opacity=".75"')}</g>`;
+  const GEAR = [['#b8c4d6', '#7f8ea8'], ['#4fc4ff', '#2379c4'], ['#ffd84a', '#e0901a'], ['#d8a8ff', '#8f4be0']]; // 0은 아직 없을 때
+  const can = (lv = 1) => soft('-12 8 116 90', canArt(...GEAR[lv]) + (lv === 3 ? `<g ${OUT} stroke-width="2">${sparkle(20, 90, 8)}${sparkle(84, 26, 8)}</g>` : ''), '물뿌리개');
+  const sprinkler = (lv = 1) => soft('0 0 80 96', shadow(40, 88, 24, 6) + `<g ${OUT} stroke-width="3.5">${p('M24 88l6-10h20l6 10z', '#5d6880')}${r(35, 40, 10, 40, 3, '#aab8cc')}${r(38, 42, 3, 34, 1, '#fff', NS)}<g class="rotor">${r(8, 28, 64, 10, 5, GEAR[lv][0])}${c(10, 33, 6, GEAR[lv][1])}${c(70, 33, 6, GEAR[lv][1])}</g>${c(40, 32, 11, GEAR[lv][0])}${c(40, 32, 4.5, GEAR[lv][1])}</g>`, '스프링클러');
+  const scarecrow = () => soft('0 0 90 130', shadow(45, 124, 20, 5) + `<g ${OUT} stroke-width="3.5">${line('M45 124V60M10 66H80', '#8a5a34', 7)}${p('M24 56h42l6 12-10 4v28H28V72l-10-4z', '#d9503f')}${p('M36 56v44M54 56v44M28 78h34', 'none', 'stroke="#ffd0a0" stroke-width="2.5"')}${p('M6 62l10 2-3 10M84 62l-10 2 3 10M28 100l4 9 5-7 6 9 6-9 5 8 6-10z', '#ffd84a', 'stroke-width="2.5"')}${c(45, 38, 17, '#f5dca0')}${p('M37 34l5 5M42 34l-5 5M49 34l5 5M54 34l-5 5M38 46q7 5 14 0', 'none', 'stroke-width="2.800"')}${p('M20 27h50q-4-5-11-6L51 2q-7-4-13 0l-7 19q-7 1-11 6z', '#a8713f')}${p('M32 19q13 5 27 0', 'none', 'stroke="#d84a3a" stroke-width="4"')}</g>`);
+  const butterfly = (k) => soft('0 0 40 30', `<g class="flap">${p('M20 15Q6-4 2 8q0 9 18 9zM20 16Q6 20 8 27q8 3 12-11z', k)}${p('M20 15Q34-4 38 8q0 9-18 9zM20 16q14 4 12 11-8 3-12-11z', k)}${c(9, 9, 2.5, '#fff')}${c(31, 9, 2.5, '#fff')}</g>` + line('M20 8v15M20 8l-4-5M20 8l4-5', '#3a2a40', 2));
+  // 밭 한 칸. 나무 테두리 안의 고랑
+  const bed = (wet) => { const [a, b, d] = wet ? ['#5a3320', '#3f2214', '#744731'] : ['#9a5f38', '#7a4526', '#bd7f50'];
+    return soft('0 0 110 74', e(55, 68, 54, 6, '#000', 'opacity=".22"') + `<g ${OUT} stroke-width="3">${r(3, 6, 104, 62, 9, '#c98a4e')}</g>` + line('M8 11H102', '#eec088', 3) + r(9, 13, 92, 48, 6, b) + many(4, (i) => p(`M13 ${18 + i * 11}h84q4 4 0 8H13q-4-4 0-8z`, a) + line(`M17 ${20 + i * 11}h76`, d, 2, 'opacity=".8"')) + [[7, 10], [103, 10], [7, 64], [103, 64]].map(([x, y]) => c(x, y, 2, '#7a4a24')).join('')
+      + (wet ? [[30, 30], [72, 42], [50, 52], [84, 24]].map(([x, y]) => e(x, y, 7, 2, '#a8dcff', 'opacity=".55"')).join('') : '')); };
+  // 자라는 모습. stage 0~3, 4는 다 자란 것. 밑동은 (50, 112)
+  const PLANT = { basic: ['#56c44a', '#2f8a35'], year: ['#a6cf3a', '#6b8f1c'], admin: ['#8f5cf0', '#4f2aa8'] };
+  const fruit = {
+    basic: (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><g ${OUT} stroke-width="3.5">${p('M0-20C-26-30-30 2-20 16q20 14 40 0C30 2 26-30 0-20z', '#ff5a4a')}${p('M0-20q-2-9 4-14', 'none')}${p('M2-22Q12-34 22-26 14-14 2-22z', '#7be06a')}</g>${e(-11, -5, 4, 8, '#fff', 'opacity=".65" transform="rotate(20 -11 -5)"')}${text(2, 10, '?', 22, '#fff6d0')}</g>`,
+    year: (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><g ${OUT} stroke-width="3.5">${star(0, 0, 10, 31, 23, '#ffc62e')}${c(0, 0, 18, '#ff4d4d')}</g>${text(0, 7, '27', 20, '#fff')}${e(-8, -11, 6, 2.5, '#fff', 'opacity=".7" transform="rotate(-30 -8 -11)"')}</g>`,
+    admin: (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">${c(0, 0, 38, '#d98aff', 'opacity=".3"')}<g ${OUT} stroke-width="3.5">${p('M0-28L24-10 17 20 0 30-17 20-24-10z', '#a84bff')}${p('M0-28L24-10 17 20 0 30V0z', '#6f2ad0', 'stroke="none"')}${p('M0-28L10-8 0 2-10-8z', '#f0c8ff', 'stroke="none"')}${p('M0-28L24-10 17 20 0 30-17 20-24-10z')}${p('M-14-24l-3-16 9 7 8-12 8 12 9-7-3 16q-14 5-28 0z', '#ffd84a')}</g>${c(0, -32, 2.5, '#ff4d6a')}</g>`,
+  };
+  const plantArt = (id, stage) => {
+    const [a, b] = PLANT[id], lf = (x, y, k, rot) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})">${p('M0 0Q14-16 32-6 18 8 0 0z', a, 'stroke="#21182b" stroke-width="2.800" stroke-linejoin="round"')}${line('M4-1q12-5 22-4', b, 2)}</g>`;
+    const stem = (h) => line(`M50 112Q${46} ${112 - h / 2} 50 ${112 - h}`, '#21182b', 9) + line(`M50 112Q${46} ${112 - h / 2} 50 ${112 - h}`, b, 4.5), dirt = e(50, 112, 17, 5, '#6b3c20') + e(50, 110, 12, 3.500, '#a8683e');
+    const L = [stem(14) + lf(50, 98, .55, -10) + `<g transform="matrix(-1 0 0 1 100 0)">${lf(50, 98, .55, -10)}</g>`,
+      stem(38) + lf(48, 90, .85, 0) + `<g transform="matrix(-1 0 0 1 100 0)">${lf(50, 84, .85, -8)}</g>` + lf(50, 75, .6, -50),
+      stem(60) + lf(48, 94, 1.05, 6) + `<g transform="matrix(-1 0 0 1 100 0)">${lf(50, 84, 1.05, 0)}${lf(50, 62, .8, -25)}</g>` + lf(50, 70, .9, -14) + lf(50, 54, .6, -62)];
+    const full = stem(64) + lf(48, 96, 1.15, 8) + `<g transform="matrix(-1 0 0 1 100 0)">${lf(50, 88, 1.15, 2)}${lf(50, 68, .95, -18)}</g>` + lf(50, 74, 1, -8);
+    const bud = `<g ${OUT} stroke-width="3">${p('M50 54q-17-8-13-25 7 1 13-10 6 11 13 10 4 17-13 25z', { basic: '#ff9a8a', year: '#ffe07a', admin: '#d9a0ff' }[id])}${p('M37 42q13 16 26 0 1 12-13 14-14-2-13-14z', a)}</g>`;
+    return soft('0 -14 100 134', dirt + (stage < 3 ? L[stage] : stage === 3 ? full + bud : full + fruit[id](50, id === 'admin' ? 34 : 32, id === 'year' ? .95 : 1.05)));
+  };
+  // 씨앗 봉지
+  const seedBag = (id) => { const [a, b, t] = { basic: ['#7bdc5a', '#3d9a3a', '#fff'], year: ['#ffd84a', '#e08a1a', '#c4231f'], admin: ['#b25cff', '#5a1fb0', '#ffe14a'] }[id];
+    return soft('0 0 100 110', e(50, 103, 32, 5, '#000', 'opacity=".28"') + `<g ${OUT}>${p('M18 22q32-8 64 0l6 74q-38 9-76 0z', a)}${p('M62 19l20 3 6 74q-13 3-26 4z', b, 'stroke="none" opacity=".6"')}${p('M18 22q32-8 64 0l6 74q-38 9-76 0z')}${p('M16 12l6 4 6-5 7 5 7-5 8 5 8-5 7 5 7-5 6 5 6-4v14q-34-8-68 0z', b)}${e(50, 62, 27, 25, '#fff6dc')}</g>`
+      + fruit[id](50, id === 'admin' ? 65 : 63, id === 'year' ? .66 : .6) + p('M25 34l-3 40', 'none', `stroke="${t}" stroke-width="5" stroke-linecap="round" opacity=".55"`) + (id === 'admin' ? `<g ${OUT} stroke-width="2">${sparkle(84, 20, 9)}${sparkle(13, 88, 8)}</g>` : ''), '씨앗'); };
+  // 농장으로 가는 텔레포트
+  const pad = (label) => soft('0 0 130 140', e(65, 122, 60, 14, '#000', 'opacity=".28"') + `<g ${OUT} stroke-width="3.5">${e(65, 116, 56, 17, '#3b4a63')}${e(65, 110, 56, 17, '#7f93b4')}${e(65, 109, 43, 12, '#0f2b22')}</g><g class="beam">${p('M24 108L32 30H98l8 78q-41 16-82 0z', '#7dffa0', 'opacity=".28"')}${p('M42 112L46 36H84l4 76q-23 7-46 0z', '#d4ffd8', 'opacity=".32"')}</g>${e(65, 109, 34, 9, '#7dffa0')}${e(65, 109, 20, 5, '#eafff0')}`
+    + `<g ${OUT} stroke-width="3">${r(11, 76, 9, 36, 3, '#a8b8d0')}${r(110, 76, 9, 36, 3, '#a8b8d0')}${c(15.5, 74, 7, '#7dffa0')}${c(114.5, 74, 7, '#7dffa0')}${r(20, 4, 90, 30, 9, '#1f6a35')}</g>${r(25, 8, 80, 9, 4.5, '#fff', 'opacity=".18"')}${text(65, 26, label, 19, '#fff6d0')}`, label);
+
+  return { crystal, farmland, blades, store, can, sprinkler, scarecrow, butterfly, bed, plantArt, seedBag, pad, treeParts, posed, logo, char, milk, event, hammer, pond, swirl, portal, grave, drift, cosmos, vial, hole, ladder, lab, labTable, angry, lucky, sign, house, smith, axe, wingCoin, cash, farmer, guest, tree, board, machine, prop, pattern, icon, defs };
 })();
