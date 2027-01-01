@@ -108,24 +108,33 @@ globalThis.DATA = (() => {
     dark: { name: '암흑 나무 컷신', text: '검사 컷신 3탄이 모두에게 나오고, 끝나면 암흑 포탈이 열려요', wait: 41, gives: [] },
     // 처음 틀면 컷신이 끝날 때부터 모두에게 암흑 세계 바닥의 구멍(연구소)이 계속 열려 있다
     lab: { name: '연구소 컷신', text: '4탄이 모두에게 나오고, 끝나면 암흑 세계에 연구소로 가는 구멍이 열려요', wait: 47, gives: [] },
-    // 연구소의 케이지 다섯 개(왼쪽부터). open인 것만 싸울 수 있다. color: 마신 색소의 색, need: 용액 1개를 받으려면 잡아야 하는 횟수
+    // 연구소의 케이지 다섯 개(왼쪽부터). open인 것만 처음부터 싸울 수 있다. 고릴라는 노란 용액을 처음 얻으면 케이지를 부수고 나온다. color, vial: 마신 색소의 색과 잡으면 얻는 용액의 이름
     boss: {
       beasts: [
-        { id: 'monkey', name: '원숭이', color: '#ffd62e', open: true },
+        { id: 'monkey', name: '원숭이', color: '#ffd62e', vial: '노란 용액', open: true },
         { id: 'kraken', name: '크라켄', color: '#2ec8ff' },
         { id: 'dragon', name: '드래곤', color: '#ff4a3a' },
         { id: 'spider', name: '거미', color: '#c04bff' },
-        { id: 'gorilla', name: '고릴라', color: '#5dff5a' },
+        { id: 'gorilla', name: '고릴라', color: '#5dff5a', vial: '초록 용액' },
       ],
       // 나: 체력, 걷는 속도, 기본 공격력, 도끼 한 단계마다 더 세지는 비율, 치명타 확률, 맞은 뒤 무적(초), 한 번 때릴 때 차는 게이지, 섬력일섬의 세기
       hp: 100, speed: 5.8, power: 20, axe: 0.07, crit: 0.15, safe: 1.1, charge: 5, ult: 11, intro: 1.6,
-      // 원숭이. wind: 빨간 표시가 나온 뒤 때릴 때까지(초), rest: 때린 뒤 쉬는 시간. 체력이 절반이면 모든 시간이 rage배로 짧아진다
+      // body: 몸의 반지름, tall: 원숭이와 견준 키. wind: 빨간 표시가 나온 뒤 때릴 때까지(초), rest: 때린 뒤 쉬는 시간. 체력이 절반이면 모든 시간이 rage배로 짧아진다
       monkey: {
-        hp: 2000, rage: 0.88, walk: 2.2, gap: [1, 1.6], dizzy: 2.2,
+        body: 1.2, tall: 1, hp: 2000, rage: 0.88, walk: 2.2, gap: [1, 1.6], dizzy: 2.2,
         slam: { wind: 1.2, rest: 0.7, r: 1.7, dmg: 15 },
-        throw: { wind: 1, rest: 0.6, n: 5, gap: 0.4, speed: 9, dmg: 10 },
+        throw: { wind: 1, rest: 0.6, n: 5, gap: 0.4, speed: 9, size: 0.52, w: 0.8, dmg: 10 },
         leap: { wind: 0.6, air: 0.75, late: 0.5, rest: 0.9, r: 1.6, wave: 3.1, dmg: 20, waveDmg: 11 },
         roll: { wind: 1, w: 1.8, len: 10, speed: 12, dmg: 16 },
+      },
+      // 고릴라: 바위를 던지고, 어깨로 들이받고, 가슴을 친 뒤 쿵 쿵 쿵 내려쳐서 고리를 퍼뜨린다(quake)
+      gorilla: {
+        body: 1.45, tall: 1.25, hp: 2400, rage: 0.86, walk: 1.9, gap: [1, 1.5], dizzy: 2.2,
+        slam: { wind: 1.2, rest: 0.7, r: 2, dmg: 17 },
+        throw: { wind: 1.25, rest: 0.6, n: 3, gap: 0.5, speed: 9, size: 0.72, w: 1.3, dmg: 15 },
+        leap: { wind: 0.7, air: 0.8, late: 0.5, rest: 0.9, r: 1.9, wave: 3.6, dmg: 21, waveDmg: 12 },
+        roll: { wind: 1, w: 2.3, len: 11, speed: 10.5, dmg: 18 },
+        quake: { wind: 1.35, late: 0.55, rest: 0.8, r: [1.9, 3.5, 5.2], dmg: 14 },
       },
     },
     // odds: [등급, 확률%]. 지형은 열린 지형 중 랜덤. bite: 찌가 움직일 때까지(초), 세게 던질수록 짧다. hook: 당길 수 있는 시간(초)

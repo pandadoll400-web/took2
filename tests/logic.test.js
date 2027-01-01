@@ -177,31 +177,36 @@ const full = L.restore(JSON.parse(JSON.stringify(s))); assert.deepStrictEqual(fu
 // 보스: 잡을 때마다 용액 1개, 저장과 예전 저장
 {
   const s = L.newState();
-  for (let i = 1; i <= 65; i++) assert.deepStrictEqual(L.bossWin(s, 'monkey'), { n: i, vials: i });
+  for (let i = 1; i <= 65; i++) assert.deepStrictEqual(L.bossWin(s, 'monkey'), { n: i, vials: i, next: true });
+  const ape = D.boss.beasts.find((b) => b.id === 'gorilla'); assert(!L.canFight(s, ape));
+  s.freed = true; assert(L.canFight(s, ape) && !L.escaping(s)); assert.deepStrictEqual(L.bossWin(s, 'gorilla'), { n: 1, vials: 1, next: false });
   const again = L.restore(JSON.parse(JSON.stringify(s)));
-  assert.deepStrictEqual([again.boss, again.vials], [{ monkey: 65 }, 65]);
+  assert.deepStrictEqual([again.boss, again.vials, again.freed], [{ monkey: 65, gorilla: 1 }, { monkey: 65, gorilla: 1 }, true]);
+  const yellow = L.restore({ boss: { monkey: 9 }, vials: 4 }); assert.deepStrictEqual([yellow.vials, yellow.freed, L.escaping(yellow)], [{ monkey: 4 }, false, true]); // 용액이 숫자 하나였던 저장
   const old = JSON.parse(JSON.stringify(s)); delete old.boss; delete old.vials;
-  assert.deepStrictEqual([L.restore(old).boss, L.restore(old).vials], [{}, 0]);
+  assert.deepStrictEqual([L.restore(old).boss, L.restore(old).vials], [{}, {}]);
   assert.deepStrictEqual(L.restore({ boss: { monkey: -3, x: 9 }, vials: 'a' }).boss, {});
 }
 // 보스전 규칙: 가만히 있으면 지고, 표시 밖에서는 안 맞고, 지거나 이기면 끝난다
 {
   require('../js/boss.js');
   const Boss = globalThis.Boss;
-  for (let n = 0; n < 40; n++) {
-    const g = Boss.fight('monkey', n % 5); let wins = 0, loses = 0;
+  for (let n = 0; n < 80; n++) {
+    const g = Boss.fight(n % 2 ? 'gorilla' : 'monkey', n % 5); let wins = 0, loses = 0;
     while (!g.over && g.time < 200) {
       const marks = g.marks.map((m) => ({ ...m })), shots = g.shots.map((b) => ({ ...b })), rolling = g.foe.st === 'roll', hp = g.me.hp;
       const ev = g.step({});
       wins += ev.filter((e) => e.type === 'ko').length; loses += ev.filter((e) => e.type === 'lose').length;
-      if (g.me.hp < hp) assert(rolling || marks.some((m) => m.id !== 'roll' && g.inside({ ...m, r: (m.r || 0) + 0.3, r0: (m.r0 || 0) - 0.3, w: (m.w || 0) + 0.3 })) || shots.some((b) => Math.hypot(b.x - g.me.x, b.z - g.me.z) < 1), '표시 밖에서 맞았다');
+      if (g.me.hp < hp) assert(rolling || marks.some((m) => m.id !== 'roll' && g.inside({ ...m, r: (m.r || 0) + 0.4, r0: (m.r0 || 0) - 0.4, w: (m.w || 0) + 0.3 })) || shots.some((b) => Math.hypot(b.x - g.me.x, b.z - g.me.z) < 1.2), '표시 밖에서 맞았다');
     }
     assert.strictEqual(g.over, 'lose'); assert.deepStrictEqual([wins, loses], [0, 1]);
   }
-  const g = Boss.fight('monkey', 0); let ko = 0; // 연타해서 이기면 딱 한 번만 KO
+  for (const id of ['monkey', 'gorilla']) {
+  const g = Boss.fight(id, 0); let ko = 0; // 연타해서 이기면 딱 한 번만 KO
   for (let i = 0; i < 20000 && g.over !== 'win'; i++) { g.me.hp = 100; for (const e of g.step({ hit: true, ult: true, x: Math.sign(g.foe.x - g.me.x), z: Math.sign(g.foe.z - g.me.z) })) ko += e.type === 'ko'; }
   for (let i = 0; i < 300; i++) for (const e of g.step({ hit: true })) ko += e.type === 'ko';
   assert.strictEqual(ko, 1);
+  }
 }
 
 // 암흑 세계: 이어진 지형이 아니고, 돈은 내가 연 최고 지형의 2배

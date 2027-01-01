@@ -96,7 +96,13 @@ globalThis.Lab = (() => {
   function ape(K, color) {
     const g = gorilla(K, 0), glow = aura(K, g.root, color, 1, 3.8), hot = glowEyes(K, g.head, [[-0.15, 0.1, 0.38], [0.15, 0.1, 0.38]], 0.08, color);
     const patch = K.group(g.head, -0.16, 0.38, 0.27); for (const q of [-1, 1]) { const m = K.add(patch, K.box(0.07, 0.24, 0.03), '#ffe3c0', 0, 0, 0, 0.008); m.rotation.set(-0.5, 0, q * 0.785); } // 섬력일섬에 맞은 자리의 반창고
-    return { root: g.root, head: g.head, glow, eyes: [], mouth: K.group(g.jaw, 0, -0.05, 0.3), mutate(k) { hot(k > 0.05); },
+    return { root: g.root, body: g.body, head: g.head, maw: g.maw, arms: g.arms, legs: g.legs, glow, eyes: [],
+      shut(on) { g.eyes.forEach((e) => { e.scale.y = on ? 0.15 : 1; }); },
+      // 네 발로 버티고 선 자세. 여기서부터 움직임을 더한다
+      rest() { g.root.rotation.set(0, 0, 0); g.body.position.y = 0.95; g.body.rotation.set(0.22, 0, 0); g.body.scale.setScalar(1); g.head.rotation.set(-0.15, 0, 0); g.maw.scale.set(1, 0.25, 0.8); g.arms.forEach((a, i) => { a.rotation.set(-0.45, 0, (i ? 1 : -1) * 0.14); a.scale.setScalar(1); }); g.legs.forEach((l) => l.rotation.set(0, 0, 0)); },
+      // 가슴 치기. beat: -1~1로 두 주먹이 번갈아, k: 자세로 들어간 정도
+      pound(beat, k) { g.body.position.y += Math.abs(beat) * 0.05 * k; g.body.rotation.x = K.lerp(g.body.rotation.x, -0.2, k); g.head.rotation.x = K.lerp(g.head.rotation.x, -0.35, k); g.arms.forEach((a, i) => { const q = i ? -1 : 1; a.rotation.set(K.lerp(a.rotation.x, -1.5 + 0.35 * (i ? beat : -beat), k), 0, K.lerp(a.rotation.z, q * 1.1, k)); a.scale.y = K.lerp(a.scale.y, 0.78, k); }); },
+      mouth: K.group(g.jaw, 0, -0.05, 0.3), mutate(k) { hot(k > 0.05); },
       idle(t, wild) { const beat = Math.sin(t * 19); g.body.position.y = 0.95 + Math.sin(t * 2) * 0.015 + Math.abs(Math.sin(t * 9.5)) * 0.07 * wild; g.body.rotation.set(0.1 - 0.2 * wild, 0, beat * 0.04 * wild); g.head.rotation.set(0.12 - 0.35 * wild, 0, Math.sin(t * 5) * 0.06 * wild); g.maw.scale.set(1, 0.25 + 1.1 * wild, 0.8); g.arms.forEach((a, i) => { const q = i ? -1 : 1; a.rotation.set(K.lerp(-0.25, -1.5 + 0.3 * (i ? beat : -beat), wild), 0, q * K.lerp(-0.2, 1.15, wild)); a.scale.set(1, K.lerp(1, 0.78, wild), 1); }); } };
   }
   const MAKE = { monkey, kraken, dragon, spider, gorilla: ape };
@@ -137,7 +143,8 @@ globalThis.Lab = (() => {
     const door = group(g, -w / 2 + 0.34, 0.16, d / 2), dw = w - 0.68; bars(K, door, [1, 2, 3, 4, 5].map((j) => [j * dw / 6, 0]), h - 0.26, steel); for (const y of [0.05, h / 2 - 0.1, h - 0.36]) add(door, box(dw, 0.1, 0.1), frame, dw / 2, y, 0, 0.014); for (const x of [0, dw]) add(door, box(0.1, h - 0.3, 0.1), frame, x, h / 2 - 0.16, 0, 0.014);
     const lock = group(door, dw - 0.02, h / 2 - 0.1, 0.13), bow = group(lock, 0, 0.13, 0); add(lock, box(0.3, 0.27, 0.12), '#ffc62e', 0, 0, 0, 0.014); add(lock, K.ball(0.035, 10), '#3a2a10', 0, 0.02, 0.06); add(lock, box(0.025, 0.08, 0.02), '#3a2a10', 0, -0.04, 0.062); add(bow, new T.TorusGeometry(0.09, 0.026, 8, 18, Math.PI), '#cfd9e0', 0, 0.02, 0, 0.01);
     const lamp = K.still(add(g, K.ball(0.09, 14), bright('#ff3a3a'), w / 2 - 0.2, h + 0.2, d / 2)), name = K.label(g, K.paint(320, 96, (c) => { c.fillStyle = '#1b2036'; c.fillRect(0, 0, 320, 96); c.strokeStyle = beast.color; c.lineWidth = 10; c.strokeRect(5, 5, 310, 86); K.words(c, beast.name, 160, 50, 54, beast.color); }), 1.3, 0.39, 0, h + 0.38, d / 2 + 0.02); name.rotation.y = 0;
-    return { g, door, lock, bow, lamp, x: cageX(i), set(open, locked) { door.rotation.y = -open * 1.75; bow.rotation.z = locked ? 0 : 0.75; bow.position.set(locked ? 0 : 0.02, locked ? 0.13 : 0.2, 0); lamp.material.color.set(locked ? '#ff3a3a' : '#5dff7a'); } };
+    const stubs = group(g, -w / 2 + 0.34, 0.16, d / 2); stubs.visible = false; for (let j = 1; j < 6; j++) for (const up of [0, 1]) { const q = 0.22 + ((j * 7 + up * 5) % 4) * 0.13, s = group(stubs, j * dw / 6, up ? h - 0.28 : 0, 0); s.rotation.set((up ? -1 : 1) * (0.35 + (j % 3) * 0.22), 0, (j - 3) * 0.13 * (up ? 1 : -1)); add(s, K.tube(0.045, 0.045, q, 8), '#8d98b8', 0, (up ? -1 : 1) * q / 2, 0, 0.008); }
+    return { g, door, lock, bow, lamp, x: cageX(i), smash(on) { door.visible = !on; stubs.visible = on; if (on) lamp.material.color.set('#5dff7a'); }, set(open, locked) { door.rotation.y = -open * 1.75; bow.rotation.z = locked ? 0 : 0.75; bow.position.set(locked ? 0 : 0.02, locked ? 0.13 : 0.2, 0); lamp.material.color.set(locked ? '#ff3a3a' : '#5dff7a'); } };
   }
   function room(K, x0, { arena = false } = {}) {
     const { scene, group, add, box, tube, ball, spin, T, bright, still, paint, label, words, matte } = K, g = group(scene, x0, 0, 0), W = 9.4, BACK = -6.2, FRONT = arena ? 9 : 8, H = 5.6, deep = FRONT - BACK, mid = (FRONT + BACK) / 2;
@@ -159,13 +166,13 @@ globalThis.Lab = (() => {
     const { scene, group, round, add, ball, still, bright, pill, T } = K;
     const root = group(scene), body = group(root, 0, 0.95, 0), fur = round(['#3a3644', '#433a3a', '#2f3542'][i % 3], '#15121c'), furS = ['#3a3644', '#433a3a', '#2f3542'][i % 3], hide2 = round('#857c8c', '#514a5c');
     add(body, ball(0.62, 28), fur, 0, 0.1, 0, 0.03).scale.set(1.18, 1.08, 0.88); add(body, ball(0.5, 24), fur, 0, -0.36, -0.02, 0.026).scale.set(1.05, 0.8, 0.9); for (const k of [-1, 1]) add(body, ball(0.27, 20), hide2, k * 0.23, 0.2, 0.4).scale.set(1, 0.85, 0.55); add(body, ball(0.3, 18), hide2, 0, -0.2, 0.34).scale.set(1, 0.9, 0.5);
-    const head = group(body, 0, 0.72, 0.26); add(head, ball(0.38, 26), fur, 0, 0.05, 0, 0.026); add(head, ball(0.24, 20), fur, 0, 0.35, -0.08, 0.022).scale.set(0.9, 1, 1.1); const jaw = group(head, 0, -0.1, 0.2); add(jaw, ball(0.27, 22), hide2, 0, 0, 0, 0.02).scale.set(1.1, 0.78, 0.85);
+    const eyes = [], head = group(body, 0, 0.72, 0.26); add(head, ball(0.38, 26), fur, 0, 0.05, 0, 0.026); add(head, ball(0.24, 20), fur, 0, 0.35, -0.08, 0.022).scale.set(0.9, 1, 1.1); const jaw = group(head, 0, -0.1, 0.2); add(jaw, ball(0.27, 22), hide2, 0, 0, 0, 0.02).scale.set(1.1, 0.78, 0.85);
     const maw = add(jaw, ball(0.17, 18), '#3a0d16', 0, -0.05, 0.17); maw.castShadow = false; for (const k of [-1, 1]) { add(jaw, ball(0.03, 8), '#17121f', k * 0.07, 0.11, 0.2); add(jaw, new T.ConeGeometry(0.035, 0.13, 10), '#fff6df', k * 0.09, -0.02, 0.3, 0.008).rotation.x = Math.PI; add(jaw, new T.ConeGeometry(0.03, 0.1, 10), '#fff6df', k * 0.06, -0.13, 0.29, 0.008); }
-    for (const k of [-1, 1]) { const e = still(add(head, ball(0.07, 14), bright('#ff2f1c'), k * 0.15, 0.1, 0.33)); e.scale.z = 0.5; still(add(head, ball(0.026, 8), bright('#fff3a0'), k * 0.15, 0.1, 0.37)); const b = add(head, pill(0.055, 0.2), furS, k * 0.15, 0.2, 0.33, 0.014); b.rotation.z = Math.PI / 2 + k * 0.45; add(head, ball(0.1, 14), hide2, k * 0.38, 0.06, 0, 0.014).scale.x = 0.5; }
+    for (const k of [-1, 1]) { const e = still(add(head, ball(0.07, 14), bright('#ff2f1c'), k * 0.15, 0.1, 0.33)); e.scale.z = 0.5; eyes.push(e, still(add(head, ball(0.026, 8), bright('#fff3a0'), k * 0.15, 0.1, 0.37))); const b = add(head, pill(0.055, 0.2), furS, k * 0.15, 0.2, 0.33, 0.014); b.rotation.z = Math.PI / 2 + k * 0.45; add(head, ball(0.1, 14), hide2, k * 0.38, 0.06, 0, 0.014).scale.x = 0.5; }
     if (i % 2 === 0) { const scar = add(head, pill(0.014, 0.26), '#e0596a', 0.17, 0.12, 0.385); scar.rotation.z = 0.35; }
     const arms = [-1, 1].map((k) => { const a = group(body, k * 0.7, 0.38, 0.05); add(a, ball(0.27, 18), fur, 0, 0, 0, 0.024); add(a, pill(0.19, 0.62), fur, 0, -0.42, 0, 0.024); a.fist = add(a, ball(0.25, 18), hide2, 0, -0.92, 0.03, 0.02); return a; });
     const legs = [-1, 1].map((k) => { const l = group(body, k * 0.3, -0.5, 0); add(l, pill(0.19, 0.18), fur, 0, -0.14, 0, 0.022); add(l, ball(0.2, 16), hide2, 0, -0.34, 0.1, 0.018).scale.set(1, 0.55, 1.4); return l; });
-    root.scale.setScalar(1.12); return { root, body, head, jaw, maw, arms, legs };
+    root.scale.setScalar(1.12); return { root, body, head, jaw, maw, arms, legs, eyes };
   }
 
   /* ---------- 컷신 4탄: 무덤의 손 → 외계인 → 구멍 → 연구소 → 색소 다섯 병 → 케이지 → 안 잠긴 자물쇠 ----------
@@ -288,5 +295,68 @@ globalThis.Lab = (() => {
   }
 
 
-  return { v, gorilla, doctor, monkey, alien, ufo, vial, room, cageX, CAGE, chain, MAKE, film };
+  /* ---------- 미니 컷신: 고릴라 탈출 ----------
+     노란 용액 → "나도 나가고 싶다!!" → 철창을 잡고 휜다 → 문을 부순다 → 포효. HOLD부터는 누를 때까지 포효가 이어진다.
+     모든 것이 t로만 정해져서 어느 순간이든 바로 그릴 수 있다 */
+  function escape(K, me) {
+    const { T, scene, camera, group, add, ball, box, tube, bright, matte, still, round, seg, ease, lerp, hemi, sun } = K, hash = (n) => { const q = Math.sin(n * 91.7) * 43758.5; return q - Math.floor(q); };
+    K.royal.value = 1; K.clouds.visible = K.sky.visible = false; scene.fog.color.set('#122a33'); scene.background = scene.fog.color; scene.fog.near = 20; scene.fog.far = 50;
+    hemi.groundColor.set('#5a7f92'); sun.color.set('#fff6e0'); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 });
+    const lab = room(K, 0), G = 4, GX = cageX(G), cell = lab.cages[G], ape4 = MAKE.gorilla(K, DATA.boss.beasts[G].color), others = [1, 2, 3].map((i) => { const b = DATA.boss.beasts[i], m = MAKE[b.id](K, b.color); m.mutate(1); m.glow.material.opacity = 0.15; m.root.position.set(cageX(i), 0.16, CAGE.z - 0.1); return m; });
+    lab.cages.forEach((c, i) => c.set(i ? 0 : 1, i > 0)); ape4.root.rotation.order = 'YXZ'; me.root.rotation.order = 'YXZ';
+    const flask = vial(K, DATA.boss.beasts[0].color); flask.fill(1); const halo = (c, size) => { const m = new T.Sprite(new T.SpriteMaterial({ map: K.haloTex, color: c, blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); m.scale.setScalar(size); scene.add(m); return m; }, gold = halo('#ffd62e', 2), blast = halo('#ffffff', 1);
+    // 손으로 휘는 철창: 문의 다섯 창살을 휘어지는 것으로 바꾼다
+    const dw = CAGE.w - 0.68, len = CAGE.h - 0.26; cell.door.children.forEach((m) => { if (m.isInstancedMesh) m.visible = false; });
+    const rods = [1, 2, 3, 4, 5].map((j) => { const m = add(cell.door, new T.CylinderGeometry(0.045, 0.045, len, 8, 16), '#8d98b8', j * dw / 6, len / 2, 0), p = m.geometry.attributes.position; m.base = p.array.slice(); m.push = [-0.05, -0.2, 0, 0.2, 0.05][j - 1]; return m; });
+    const bend = (k) => rods.forEach((m) => { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const q = Math.sin((m.base[i * 3 + 1] / len + 0.5) * Math.PI) ** 2 * k; p.setXYZ(i, m.base[i * 3] + m.push * q, m.base[i * 3 + 1], m.base[i * 3 + 2] + 0.16 * q); } p.needsUpdate = true; m.geometry.computeVertexNormals(); });
+    const scraps = Array.from({ length: 30 }, (_, i) => add(scene, i % 3 ? new T.DodecahedronGeometry(0.06 + hash(i) * 0.1, 0) : tube(0.04, 0.04, 0.3 + hash(i) * 0.5, 8), i % 3 ? '#5a6488' : '#8d98b8', 0, 0, 0, 0.01)), smokes = Array.from({ length: 30 }, () => { const m = new T.Mesh(ball(1, 12), bright('#cfe6ea', { transparent: true, opacity: 0.5, depthWrite: false })); scene.add(m); return m; }), hoops = Array.from({ length: 4 }, () => { const m = new T.Mesh(new T.RingGeometry(0.86, 1, 56), bright('#ffffff', { transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false })); m.rotation.x = -Math.PI / 2; scene.add(m); return m; });
+
+    const LOOK = 2.9, GRAB = 5.7, HIT1 = 8.25, HIT2 = 9.2, OUT = 9.95, LAND = 11.1, WALK = [10.05, 11.05], FX = 3.9;
+    const SHOTS = [
+      [LOOK, (k) => [[lerp(3.1, 3.3, k), 1.45, lerp(4.2, 3.7, k)], [lerp(4.2, 4.4, k), 1.3, -0.5]]],
+      [GRAB, (k) => [[GX - 0.25, 1.95, lerp(0.5, -0.7, ease(k))], [GX, lerp(1.75, 1.95, k), CAGE.z]]],
+      [7.75, (k) => [[lerp(GX - 2.1, GX - 1.8, k), 1.9, lerp(0.1, -0.35, k)], [GX, 1.5, -3.6]]],
+      [OUT, (k) => [[lerp(GX - 0.9, GX - 1.1, k), 1.15, lerp(1.2, 1.7, k)], [GX - 0.1, 1.5, -3.6]]],
+      [1e9, (k, t) => { const q = ease(seg(t, OUT, 12.4)); return [[lerp(3.1, 3.5, q), lerp(1.5, 1, q), lerp(4.4, 3.1, q)], [lerp(5.2, 5.5, q), lerp(1.35, 1.75, q), -1.5]]; }],
+    ];
+    const puff = (i, x, y, z, age, life, size) => { const m = smokes[i]; if (age < 0 || age > life) return; m.visible = true; const a = i * 2.4, q = age / life, far = (0.5 + hash(i) * 1.6) * (1 - (1 - q) ** 2); m.position.set(x + Math.cos(a) * far, y + 0.2 + hash(i + 3) * 0.9 * q + (i % 3) * 0.3, z + Math.sin(a) * far); m.scale.setScalar(size * (0.6 + hash(i + 7) * 0.7) * Math.sin(Math.PI * Math.min(1, 0.25 + q * 0.75)) + 0.001); };
+    const ring = (i, x, z, age, size, c) => { const m = hoops[i]; if (age < 0 || age > 0.6) return; m.visible = true; m.position.set(x, 0.07, z); m.scale.setScalar(size * (1 - (1 - age / 0.6) ** 3) + 0.01); m.material.color.set(c); m.material.opacity = (1 - age / 0.6) * 0.9; };
+    const grab = (arm, target) => { // 어깨에서 target까지 팔을 뻗는다
+      arm.parent.updateWorldMatrix(true, false); const d = arm.parent.worldToLocal(target.clone()).sub(arm.position), n = d.length(); arm.quaternion.setFromUnitVectors(v(0, -1, 0), d.normalize()); arm.scale.set(1, n / 0.95, 1); };
+
+    function pose(t) {
+      const si = SHOTS.findIndex((s) => t < s[0]), from = si ? SHOTS[si - 1][0] : 0, [eye, look] = SHOTS[si][1](Math.min(1, seg(t, from, SHOTS[si][0])), t), flat = Math.floor(t * 24);
+      K.time.value = t; lab.tick(t); others.forEach((m, i) => m.idle(t + i * 1.7, t > HIT2 ? 0.5 : 0.05)); for (const m of [...smokes, ...hoops, ...scraps]) m.visible = false; blast.visible = false;
+      // 나: 용액을 들고 좋아하다가, 부서지는 소리에 놀라 뒷걸음질친다
+      const scare = ease(seg(t, HIT2, HIT2 + 0.3)), turn = ease(seg(t, GRAB, GRAB + 0.3)), back = ease(seg(t, WALK[0], LAND)), happy = 1 - turn; me.root.position.set(lerp(FX, FX - 1.2, back), Math.sin(seg(t, HIT2, HIT2 + 0.4) * Math.PI) * 0.4, lerp(0.9, 1.5, back)); me.root.rotation.set(0, lerp(-0.15, 2.5, turn), 0); me.root.visible = t < LOOK || t > 7.75;
+      me.hip.position.y = 0.42 + Math.abs(Math.sin(t * 8)) * 0.07 * happy; me.hip.rotation.set(-0.15 * scare, 0, 0); me.chest.rotation.set(0, 0, 0); me.head.rotation.set(-0.15 * happy, 0, Math.sin(t * 4) * 0.08 * happy); me.legs.forEach((l, i) => l.rotation.set(back > 0 && back < 1 ? Math.sin(t * 20 + i * Math.PI) * 0.7 : 0, 0, 0));
+      me.arms[0].rotation.set(lerp(-0.4, -2.4 + Math.sin(t * 25) * 0.15, scare), 0, -0.4); me.arms[1].rotation.set(lerp(-2.75, -1.2, turn) - 1.2 * scare, 0, lerp(0.75, 0.3, turn)); if (me.mouth?.scale) me.mouth.scale.set(1, 0.5 + scare * 1.4 + happy * 0.5, 0.4);
+      me.root.updateMatrixWorld(true); const hand = me.arms[1].tip.getWorldPosition(v(0, 0, 0)); flask.root.visible = gold.visible = me.root.visible; flask.root.position.copy(hand).add(v(0.03, 0.02, 0.1)); flask.root.scale.setScalar(lerp(1.35, 0.9, turn)); flask.root.rotation.set(0, t, 0.1); gold.position.copy(hand).add(v(0, 0.3, 0)); gold.material.opacity = 0.55 * (1 - turn) + 0.15; gold.scale.setScalar(1.5 + Math.sin(t * 6) * 0.15);
+
+      // 고릴라
+      const wake = t > LOOK + 0.35, A = ape4, hold = t > GRAB && t < 7.75, freed = t >= HIT2, walk = seg(t, ...WALK), shake = hold ? Math.sin(t * 42) * 0.035 * seg(t, GRAB + 0.3, GRAB + 0.9) : 0; A.rest(); A.mutate(wake ? 1 : 0); A.glow.material.opacity = wake ? 0.18 : 0;
+      A.root.position.set(GX + shake - 0.7 * ease(walk), 0.16 * (1 - seg(t, WALK[0] + 0.2, WALK[0] + 0.5)), lerp(CAGE.z - 0.05, -1.3, walk)); A.root.rotation.y = -0.35 * ease(walk); A.body.position.y += Math.sin(t * 2.5) * 0.015; A.maw.scale.y = 0.25;
+      if (t < GRAB) { A.head.rotation.set(-0.15 * seg(t, LOOK, LOOK + 0.5) + 0.1, t < LOOK ? -0.35 : Math.sin(t * 1.5) * 0.1, 0); const say = t > 3.6 && t < 5.3; if (say) { A.maw.scale.y = 0.5 + 0.7 * Math.abs(Math.sin(t * 13)); A.body.rotation.x = 0.12; A.head.rotation.z = Math.sin(t * 9) * 0.05; } }
+      const bendK = ease(seg(t, GRAB + 0.5, 7.5)) * (1 + 0.06 * Math.sin(t * 30) * (hold ? 1 : 0)); bend(bendK * 1.1);
+      const fling = seg(t, HIT2, HIT2 + 0.75), dent = t >= HIT1 ? 0.14 + 0.1 * Math.exp(-(t - HIT1) * 9) * Math.sin((t - HIT1) * 60) : 0; cell.smash(freed); cell.door.visible = true; cell.door.rotation.set(0, 0, 0); cell.door.position.set(-CAGE.w / 2 + 0.34 + shake, 0.16, CAGE.d / 2 + (freed ? 0 : dent)); cell.door.rotation.y = -dent * 0.35; cell.lock.visible = t < HIT1 + 0.02; if (!freed) cell.lamp.material.color.set(t > GRAB && flat % 2 ? '#5a0d0d' : '#ff3a3a');
+      if (freed) { cell.door.position.set(lerp(-0.9, -2.9, fling), lerp(0.16, 0.14, fling) + Math.sin(fling * Math.PI) * 1.7 + Math.abs(Math.sin(seg(t, HIT2 + 0.75, HIT2 + 1.05) * Math.PI)) * 0.18, lerp(CAGE.d / 2, 6.2, fling)); cell.door.rotation.set(fling * Math.PI * 2.5, -0.5 * fling, 0); }
+      if (hold) { A.body.rotation.x = 0.12; A.head.rotation.set(-0.1, 0, Math.sin(t * 20) * 0.05); A.maw.scale.y = 0.6 + 0.3 * Math.sin(t * 24); cell.door.updateWorldMatrix(true, false); A.arms.forEach((a, i) => grab(a, cell.door.localToWorld(v((i ? 4 : 2) * dw / 6 + (i ? 0.2 : -0.2) * bendK, 1.3, 0.06 + 0.16 * bendK)))); }
+      if (t >= 7.75 && t < WALK[0]) for (const [i, at] of [[0, HIT1], [1, HIT2]]) { const wind = ease(seg(t, at - 0.42, at - 0.1)) * (1 - seg(t, at - 0.1, at)), jab = ease(seg(t, at - 0.1, at)) * (1 - ease(seg(t, at + 0.15, at + 0.45))); A.arms[i].rotation.x += 0.9 * wind - 1.35 * jab; A.arms[i].scale.y += 0.25 * jab; A.body.rotation.y += (i ? 1 : -1) * (0.5 * wind - 0.45 * jab); A.body.rotation.x += 0.12 * jab; A.maw.scale.y = Math.max(A.maw.scale.y, 0.25 + jab); }
+      if (walk > 0 && walk < 1) { A.arms.forEach((a, i) => { a.rotation.x += Math.sin(t * 13 + i * Math.PI) * 0.55; }); A.legs.forEach((l, i) => l.rotation.set(Math.sin(t * 13 + i * Math.PI + Math.PI) * 0.6, 0, 0)); A.body.position.y += Math.abs(Math.sin(t * 13)) * 0.06; }
+      const roar = seg(t, LAND, LAND + 0.25); if (roar) { const beat = Math.sin(t * 21); A.pound(beat, ease(roar)); A.maw.scale.y = 0.4 + 0.95 * roar + 0.1 * Math.sin(t * 40); A.glow.material.opacity = 0.35; }
+
+      // 부서지는 순간
+      const burst = (at, size) => { const a = t - at; if (a < 0 || a > 0.35) return; blast.visible = true; blast.position.set(GX, 1.4, CAGE.z + CAGE.d / 2 + 0.5); blast.scale.setScalar(size * (0.5 + a * 2)); blast.material.opacity = 1 - a / 0.35; }; burst(HIT1, 2.6); burst(HIT2, 7);
+      const age = t - HIT2; if (age > 0) { scraps.forEach((m, i) => { const a = (hash(i) - 0.5) * 2.6, sp = 2.5 + hash(i + 9) * 5, x = GX + Math.sin(a) * sp * Math.min(age, 0.9), z = CAGE.z + 1.2 + Math.cos(a) * sp * Math.min(age, 0.9), h = 1.2 + hash(i + 5) * 1.3 + (2 + hash(i + 2) * 2.5) * age - 8 * age * age; m.visible = true; m.position.set(Math.min(9, x), Math.max(0.07, h), z); const s = Math.min(age, 0.9); m.rotation.set(s * 9 + i, s * 6, i); }); for (let i = 0; i < 18; i++) puff(i, GX, 0.2, CAGE.z + 1.4, age, 1.3 + hash(i) * 0.5, 0.6); }
+      if (t < HIT2) for (let i = 0; i < 8; i++) puff(i, GX, 1, CAGE.z + 1.2, t - HIT1, 0.5, 0.22);
+      for (let i = 18; i < 30; i++) puff(i, GX - 0.7, 0, -1.3, t - LAND, 0.7, 0.35); if (t > LAND) for (let i = 0; i < 3; i++) ring(i, GX - 0.7, -1.3, (t - LAND - i * 0.2) % 1.5, 5, i % 2 ? '#ffffff' : DATA.boss.beasts[G].color); ring(3, GX, CAGE.z + 2, t - HIT2, 6, '#ffffff');
+
+      const jolt = (hold ? 0.012 : 0) + Math.max(0, 1 - Math.abs(t - HIT1 - 0.05) * 4) * 0.05 + (age > 0 ? Math.exp(-age * 4) * 0.14 : 0) + (t > LAND ? 0.018 : 0); camera.position.set(eye[0] + Math.sin(t * 71) * jolt, eye[1] + Math.cos(t * 83) * jolt, eye[2]); camera.lookAt(look[0], look[1], look[2]); camera.rotateZ(Math.sin(t * 53) * jolt * 0.25);
+      hemi.color.set('#dffff6'); hemi.intensity = t > LOOK && t < 7.75 ? 0.62 : 0.84; sun.intensity = t > LOOK && t < 7.75 ? 0.42 : 0.6; sun.target.position.set(look[0], 0, -2); sun.position.set(look[0] - 4, 12, 5);
+    }
+    const heads = { me: [me.head, 1.05], gorilla: [ape4.head, 0.75] };
+    return { pose, draw: () => K.gl.render(scene, camera), ratio: (r) => K.gl.setPixelRatio(r), size: K.size, free: K.free, where(who) { const [o, y] = heads[who], p = o.localToWorld(v(0, y, 0)).project(camera); return [(p.x + 1) / 2, (1 - p.y) / 2]; } };
+  }
+
+  return { v, escape, gorilla, doctor, monkey, alien, ufo, vial, room, cageX, CAGE, chain, MAKE, film };
 })();

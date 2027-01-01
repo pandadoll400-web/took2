@@ -30,7 +30,7 @@
     ...Object.fromEntries(BEASTS.map((b, i) => ['cage' + i, { at: [42 + i * 79, 300], stand: [42 + i * 79, 322], lab: true }])),
   };
   const labels = { tree: '👆 클릭!', machine: '⚗️ 퓨즈', sign: '🪙 코인 샵', board: '🏆 순위', fish: '🎣 낚시터', portal: '🌀 포탈', hole: '🕳️ 구멍', ladder: '🪜 올라가기' };
-  BEASTS.forEach((b, i) => { labels['cage' + i] = b.open ? '⚔️ 보스전' : '🔒 ' + b.name; });
+  BEASTS.forEach((b, i) => { labels['cage' + i] = '🔒 ' + b.name; });
 
   const world = $('world'), els = {}, zones = [];
   let u = 1, viewH = 800, cam = 0;
@@ -177,17 +177,23 @@
     const room = make('zone lab', Art.lab()), parts = [room];
     put(room, 0, LAB_TOP - SKY, 0); room.style.height = SKY + Z + DEEP + 'px';
     BEASTS.forEach((b, i) => {
-      const el = make('thing cage', `<img src="img/cage-${b.id}${b.open ? '-open' : ''}.webp" alt="" draggable="false">${b.open ? '<div class="tally"></div>' : ''}`, world, 'button');
-      el.dataset.go = 'cage' + i; el.style.setProperty('--c', b.color); el.setAttribute('aria-label', b.name + ' 케이지'); flag(el, 'open', !!b.open);
-      put(el, spots['cage' + i].at[0], LAB_TOP + spots['cage' + i].at[1]); parts.push(el); if (b.open) els['tally' + i] = el.lastElementChild;
+      const el = make('thing cage', '<img alt="" draggable="false"><div class="tally"></div>', world, 'button');
+      el.dataset.go = 'cage' + i; el.style.setProperty('--c', b.color); el.setAttribute('aria-label', b.name + ' 케이지');
+      put(el, spots['cage' + i].at[0], LAB_TOP + spots['cage' + i].at[1]); parts.push(el); els['cage' + i] = el;
     });
     const ladder = make('thing ladder', Art.ladder(), world, 'button'); ladder.dataset.go = 'ladder'; ladder.setAttribute('aria-label', '암흑 세계로 올라가기'); put(ladder, spots.ladder.at[0], LAB_TOP + spots.ladder.at[1]); parts.push(ladder);
     const table = make('thing table', Art.labTable()); put(table, 196, LAB_TOP + 560); parts.push(table);
+    renderLab();
     zones.push({ parts, from: LAB_TOP - SKY, to: LAB_TOP + Z + DEEP });
   }
-  // 케이지 앞의 글: 잡은 횟수와 가진 용액
+  // 케이지: 열렸는지, 그 앞의 글: 잡은 횟수와 가진 용액
   function renderLab() {
-    BEASTS.forEach((b, i) => { if (b.open) els['tally' + i].innerHTML = `잡은 횟수 ${s.boss[b.id] || 0}<small>용액 ${s.vials}개</small>`; });
+    BEASTS.forEach((b, i) => {
+      const el = els['cage' + i], ok = L.canFight(s, b), src = `img/cage-${b.id}${ok ? '-open' : ''}.webp`, [img, tally] = el.children;
+      if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+      flag(el, 'open', ok); tally.hidden = !ok; labels['cage' + i] = ok ? '⚔️ 보스전' : '🔒 ' + b.name;
+      tally.innerHTML = `잡은 횟수 ${s.boss[b.id] || 0}<small>${b.vial} ${s.vials[b.id] || 0}개</small>`;
+    });
   }
   function resize() {
     u = $('view').clientWidth / 400;
@@ -419,7 +425,7 @@
     if (goal === 'board') open('rank');
     if (goal === 'fish') openFishing();
     if (goal === 'hole' || goal === 'ladder') ride(goal);
-    if (goal.startsWith('cage')) { const b = BEASTS[goal[4]]; if (b.open) startFight(b.id); else { toast(`${b.name} 케이지는 아직 잠겨 있어요`); beep(180); } }
+    if (goal.startsWith('cage')) { const b = BEASTS[goal[4]]; if (L.canFight(s, b)) startFight(b.id); else { toast(`${b.name} 케이지는 아직 잠겨 있어요`); beep(180); } }
     if (goal === 'portal') { if (raid) toast('미니게임 중에는 포탈을 못 타요'); else ride(); }
   }
   // 농부와의 거리. 큰 나무와 옆으로 긴 손님 줄, 레드카펫은 넉넉하게 잰다
@@ -682,7 +688,7 @@
   /* 타이탄 포지 스냅: 화면이 대장장이를 따라 내려오고, 내려치면 해골이 뜨면서 특성이 켜진다. 끝나면 농부에게 돌아온다 */
   const PAN = 1.4, HIT = PAN + D.snap.walk + .7, STEP = .6;
   let snap = null; // { on, t, from: 처음 화면 위치, y: 대장장이, stage }
-  const canSnap = () => !raid && !live.includes('raid') && !cutting && !welcome && !Cloud.busy() && $('kicked').hidden;
+  const canSnap = () => !raid && !live.includes('raid') && (!cutting || asking) && !welcome && !Cloud.busy() && $('kicked').hidden;
   function clampCam(y) {
     if (s.biome !== DARK) return Math.max(0, Math.min(WORLD - viewH, y));
     const o = inLab ? LAB_TOP : DARK_TOP, a = o - SKY, b = o + Z + DEEP - viewH;
@@ -945,18 +951,33 @@
   /* ---------- 보스전 ---------- */
   let brawl = null; // 지금 하는 보스전
   async function startFight(id) {
-    if (brawl || rideT || snap || fishing) return;
+    if (brawl || cutting || rideT || snap || fishing) return;
     if (!canSnap()) { toast('지금은 보스전을 할 수 없어요'); beep(180); return; }
     if (deal || s.trade) { toast('거래가 끝난 뒤에 할 수 있어요'); beep(180); return; }
     if (panel) close(); setShaking(false); stopMoving(); $('guide').hidden = true;
     const mine = s;
     try {
-      brawl = await Boss.start($('boss'), { id, axe: s.axe, skin: s.skin, lite, beep, end() { brawl = null; renderLab(); refresh(); },
+      brawl = await Boss.start($('boss'), { id, axe: s.axe, skin: s.skin, lite, freed: s.freed, beep, end() { brawl = null; renderLab(); refresh(); },
         win() { const r = L.bossWin(mine, id); save(); Cloud.soon(); return r; } });
       await brawl.ready;
     } catch (err) { console.warn('보스전을 못 열었어요:', err.message); toast('이 기기에서는 3D 보스전을 열 수 없어요'); }
   }
-  function endFight() { brawl?.stop(); }
+  function endFight() { brawl?.stop(); asking?.(false); }
+  // 노란 용액을 처음 얻으면 고릴라가 탈출한다. 연구소에서 한가할 때 한 번만 나온다
+  let asking = null; // 컷신이 끝나고 '클릭해서 싸우기'를 기다리는 중이면 그만두는 함수
+  const canEscape = () => inLab && !brawl && !panel && !deal && !s.trade && calmNow() && L.escaping(s);
+  async function escape() {
+    const mine = s; let go = false, busy = true; // busy: cutting을 아직 내가 잡고 있다
+    setShaking(false); stopMoving(); $('guide').hidden = true; cutting = true;
+    const freed = () => { mine.freed = true; if (s === mine) { renderLab(); save(); Cloud.soon(); } };
+    try {
+      go = await Cutscene.play('escape', $('cut'), beep, { me: (kit) => Boss.hero(kit, mine.skin), ask(stop) { freed(); if (live.includes('raid') || !$('kicked').hidden) { stop(false); return; } asking = (yes) => { asking = null; busy = cutting = false; stop(yes); }; } });
+    } catch (err) { console.warn('3D 컷신을 건너뜀:', err.message); }
+    if (busy) { asking = null; cutting = false; }
+    if (!mine.freed) freed();
+    if (go && s === mine && inLab) startFight('gorilla'); else if (s === mine && inLab) banner('고릴라가 탈출했다!');
+    refresh();
+  }
 
   /* ---------- 성난 농부 미니게임: 얼음에서 신화 캐릭터를 들고 일반 지형으로 ---------- */
   const LANE = 400 / D.raid.lanes, laneX = (i) => LANE * (i + .5), PRIZE = L.charId(...D.raid.prize);
@@ -1036,7 +1057,7 @@
     if (cutting || brawl || !$('kicked').hidden) { requestAnimationFrame(frame); return; }
     watchSpeed(gap);
     if (fishing) tickFish(dt);
-    movePlayer(dt); movePet(dt); moveGuests(dt); tickShake(dt); tickCoins(dt); tickGround(now); tickEvents(dt); if (snap) tickSnap(dt); tickPortal(); updateAction(); tickGuide(); tickCount();
+    movePlayer(dt); movePet(dt); moveGuests(dt); tickShake(dt); tickCoins(dt); tickGround(now); tickEvents(dt); if (snap) tickSnap(dt); tickPortal(); if (canEscape()) escape(); updateAction(); tickGuide(); tickCount();
     shownMoney += (s.money - shownMoney) * Math.min(1, dt * 9);
     if (Math.abs(s.money - shownMoney) < 1) shownMoney = s.money;
     const text = fmt(shownMoney);
@@ -1168,7 +1189,7 @@
   let tradeName = '', dealTab = 'char', got = null, settling = false, settleAt = 0, lastCall = '';
   const theirs = () => 'give' + (1 - deal.me), myOk = () => !!deal?.trade?.['ok' + deal.me];
   const readOffer = (text) => { try { return L.checkOffer(JSON.parse(text)); } catch { return null; } };
-  const calmNow = () => canSnap() && !snap && !fishing && !rideT && !brawl; // 거래할 수 있는 때
+  const calmNow = () => canSnap() && !snap && !fishing && !rideT && !brawl && !asking; // 거래할 수 있는 때
   function freeDeal() { const d = deal; deal = null; clearTimeout(d?.sendT); d?.stop?.(); $('ring').hidden = true; return d; }
   // 거래를 그만둔다. 맡긴 물건이 있으면 settle이 서버를 확인하고 돌려준다
   function dropDeal(text) {
@@ -1361,7 +1382,7 @@
   // 관리자 창에만 보이는 장식용 숫자. 진짜 접속자 수가 아니다
   let crowd = 34 + Math.floor(Math.random() * 17);
   (function drift() {
-    crowd = Math.min(50, Math.max(34, crowd + (Math.random() < .5 ? -1 : 1) * (1 + Math.floor(Math.random() * 3))));
+    const step = (Math.random() < .5 ? -1 : 1) * (1 + Math.floor(Math.random() * 3)); crowd += crowd + step < 34 || crowd + step > 50 ? -step : step; // 끝에 닿으면 되돌아온다
     if ($('crowd')) $('crowd').textContent = crowd;
     setTimeout(drift, 1500 + Math.random() * 2500);
   })();
@@ -1375,7 +1396,7 @@
       if (tab === 'book') return `<p>${Object.keys(s.seen).length}/${Object.keys(D.chars).length} 발견 · 비밀 보너스 돈 +${Math.round((L.moneyBonus(s) - 1) * 100)}%</p>`
         + D.lands.map((b) => `<h3 class="section">${b.name}</h3><div class="grid">${D.rarities.map((r, i) => (s.seen[b.id + i] ? card(b.id + i)
           : `<div class="card dark" style="--c:${r.color}"><span class="pic">${i === 5 ? '' : Art.char(b.id + i)}</span>???<small>${r.name}</small></div>`)).join('')}</div>`).join('');
-      const ids = bagIds(), vials = s.vials ? `<div class="row"><span class="pic">${Art.vial(BEASTS[0].color)}</span><div><h3>용액 ${s.vials}개</h3><p>보스를 잡을 때마다 1개씩 모여요</p></div></div>` : '';
+      const ids = bagIds(), vials = BEASTS.filter((b) => s.vials[b.id]).map((b) => `<div class="row"><span class="pic">${Art.vial(b.color)}</span><div><h3>${b.vial} ${s.vials[b.id]}개</h3><p>${b.name}를 잡을 때마다 1개씩 모여요</p></div></div>`).join('');
       return vials + (ids.length ? `<div class="grid">${ids.map((id) => card(id, `${traitTag(id)}<b class="n">x${s.bag[id]}</b>`)).join('')}</div>`
         : '<p class="center">아직 캐릭터가 없어요. 나무를 흔들어 보세요!</p>');
     }, [['chars', '캐릭터'], ['axes', '도끼'], ['skins', '스킨'], ['book', '도감']]],
@@ -1729,7 +1750,7 @@
   $('view').addEventListener('click', (ev) => { if (stick.dragged && ev.detail) { stick.dragged = false; ev.stopPropagation(); } }, true); // 끌고 난 뒤의 클릭은 무시
   addEventListener('keydown', (ev) => {
     if (!$('kicked').hidden || brawl) return; // 보스전의 키는 boss.js가 받는다
-    if (cutting) { if (ev.code === 'Escape') $('cut').querySelector('.skip')?.click(); return; }
+    if (cutting) { if (ev.code === 'Escape') $('cut').querySelector('.skip, .ask button')?.click(); if (ev.code === 'Space' && asking && !ev.repeat) { ev.preventDefault(); $('cut').querySelector('.ask').click(); } return; }
     if (ev.code === 'Escape') { if (endFusing) endFusing(); else if (!$('reveal').hidden) nextReveal(); else if (panel) close(); else closeFishing(); return; }
     if (ev.code === 'Enter' && ev.target.id === 'messageInput' && !ev.isComposing) { actions.send(); return; }
     if (ev.code === 'Enter' && ev.target.id === 'tradeInput' && !ev.isComposing) { askTrade(); return; }

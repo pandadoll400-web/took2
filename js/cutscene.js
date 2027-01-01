@@ -61,6 +61,12 @@ globalThis.Cutscene = (() => {
       lines: [[0.4, 1.9, 'honey', '크하하하!'], [2.3, 3.8, 'farmer', '거기 서!!'], [4.5, 5.5, 'farmer', '잡았다!'], [6.5, 7.4, 'farmer', '등에 이건 뭐야?'], [7.7, 9.25, 'honey', '안 돼! 그건 안 돼!!'], [10.9, 12.3, 'farmer', '꿀단지야...'], [13.1, 14.2, 'farmer', '아무도 없는 데에 버리자'], [18.7, 19.4, 'farmer', '어...?'], [20, 21.2, 'farmer', '으아아!'], [25.5, 26.8, 'boss', '꿀단지야, 미안해'], [29.75, 30.45, 'farmer', '잘 가, 꿀단지야']],
       sound: [[0.3, 330, 311, 294, 277, 330, 311, 294, 277], [1.8, 330, 392, 330, 392, 330, 392], [3.9, 400, 900], [4.45, 120, 70], [5.35, 90, 60], [6.5, 220, 208, 196], ...[7.5, 7.9, 8.3, 8.6, 8.9, 9.15].map((a, i) => [a, 1400 + i * 250, 900 + i * 200]), [9.35, 2600, 1400, 90, 60], [10.6, 392, 349, 330, 294], [12, 262, 247, 220], ...Array.from({ length: 8 }, (_, i) => [13.75 + i * 0.31, 392 + i * 60, 523 + i * 70]), [16.3, 659, 622, 587], [17.75, 110, 60], [18.1, 160, 140, 160, 140], [18.45, 60, 50], [18.85, 60, 50], [19.2, 65, 50], [19.5, 90, 130, 180, 240, 310, 400, 520, 660, 830], [21.5, 70, 55, 1200, 900], ...[23.05, 23.55, 24.05, 24.75].map((a) => [a, 330, 262]), [26.6, 294, 277, 262, 220], [28.35, 120, 90, 120, 90], [29.55, 80, 55], [30.5, 262, 220, 196], [32, 196, 185], [33, 70, 60], [33.36, 75, 60], [33.72, 80, 60], [34.1, 90, 1900, 2400, 70, 50], [34.6, 208, 196, 208, 196, 208], [35.5, 50, 45]].sort((a, b) => a[0] - b[0]),
     },
+    // 고릴라 탈출(혼자 보는 미니 컷신, lab.js의 escape). hold부터는 누를 때까지 기다린다
+    escape: {
+      end: Infinity, hold: 12.4, warm: [0.5, 3.5, 6.5, 8.3, 9.3, 9.7, 10.5, 11.6], flashes: [9.2], title: [[12.2, Infinity, '고릴라 탈출!', '']],
+      lines: [[0.5, 2.6, 'me', '노란 용액이다!'], [3.55, 5.45, 'gorilla', '나도 나가고 싶다!!'], [10.05, 10.95, 'me', '어어어?!'], [11.15, 12.15, 'gorilla', '우오오오오!!']],
+      sound: [[0.3, 784, 988, 1175, 1568], [2.95, 98, 92], [3.55, 120, 110, 130, 104, 120, 98], [5.75, 90, 70], ...[6.3, 6.7, 7.05, 7.35].map((a, i) => [a, 420 + i * 60, 380 + i * 60, 460 + i * 70]), [8.25, 1400, 90, 60], [8.85, 160, 220], [9.2, 2400, 120, 70, 45, 40], [9.95, 1300, 800, 500], [10.2, 70, 0, 62, 0, 70, 0, 62], [11.1, 90, 110, 82, 110, 78, 100, 74], [12.2, 330, 440, 554, 659]],
+    },
     // 연구소 편: 무덤의 손 → 외계인 → 바닥이 무너진다 → 미친 박사의 연구소 → 색소 다섯 병 → 케이지 → 안 잠긴 자물쇠
     lab: {
       end: 42.4, warm: [0.5, 3.4, 4.5, 6, 8, 9.6, 10.6, 11.5, 12.6, 13.2, 13.7, 16, 18.5, 20.5, 22.4, 23.3, 23.95, 25.45, 26.95, 28.45, 29.95, 31, 33, 35.5, 37.5, 39], flashes: [3.35, 13.55, 17.5], title: [[40.2, 99, '연구소 OPEN!', '암흑 세계 바닥의 구멍으로 내려가자']],
@@ -1481,34 +1487,47 @@ globalThis.Cutscene = (() => {
   }
 
   // box 안에서 컷신을 틀고, 끝나거나 스킵하면 끝난다. 3D가 안 되면 오류를 던진다.
-  async function play(kind, box, beep = () => {}) {
-    const { end: END, lines: LINES, sound: SOUND, flashes, title: banner, warm = [] } = SCRIPTS[kind];
+  // opts(고릴라 탈출에만): { me(kit): 나의 모습, ask(stop): hold가 됐을 때 불린다 }. 돌려주는 값: 누르고 들어가기로 했으면 true
+  async function play(kind, box, beep = () => {}, opts = {}) {
+    const { end: END, hold: HOLD = Infinity, lines: LINES, sound: SOUND, flashes, title: banner, warm = [] } = SCRIPTS[kind];
     const TITLES = Array.isArray(banner[0]) ? banner : [[banner[0], 99, ...banner.slice(1)]]; // [나오는 시각, 사라지는 시각, 큰 글자, 작은 글자]
     box.innerHTML = '<canvas></canvas><div class="bars"></div><p class="say" hidden></p><h2 hidden></h2><div class="flash"></div><div class="fade"></div><button class="skip">스킵 ⏭</button>';
     box.hidden = false;
     const canvas = box.firstElementChild, say = box.querySelector('.say'), title = box.querySelector('h2'), fade = box.querySelector('.fade'), flash = box.querySelector('.flash');
-    let show, raf, done = false;
-    const skipped = new Promise((ok) => { box.querySelector('.skip').onclick = ok; });
+    let show, raf, done = false, closed = false, picked = false, leap = false, choose;
+    const answer = new Promise((ok) => { choose = (yes) => { picked = yes; close(); ok(); }; });
+    const skipped = HOLD < Infinity ? answer : new Promise((ok) => { box.querySelector('.skip').onclick = ok; });
+    if (HOLD < Infinity) box.querySelector('.skip').onclick = () => { leap = true; };
+    const close = () => { if (closed) return; closed = true; cancelAnimationFrame(raf); show?.free(); box.hidden = true; box.innerHTML = ''; };
     try {
       await Promise.race([loadLib(), skipped.then(() => { done = true; })]);
       if (done) return;
-      show = build(canvas, kind);
+      show = kind === 'escape' ? ((kit) => Lab.escape(kit, opts.me(kit)))(makeKit(canvas)) : build(canvas, kind);
       let ratio = document.body.classList.contains('lite') ? .75 : Math.min(2, devicePixelRatio || 1);
-      const fit = () => { show.ratio(ratio); show.size(box.clientWidth, box.clientHeight); };
+      const fit = () => { if (closed) return; show.ratio(ratio); show.size(box.clientWidth, box.clientHeight); };
       fit(); addEventListener('resize', fit);
       fade.style.opacity = 1;
       for (const t of warm) { // 처음 나오는 것들을 까만 화면 뒤에서 미리 한 번씩 그려 두면 중간에 멈칫하지 않는다
         show.pose(t); show.draw();
         await Promise.race([skipped.then(() => { done = true; }), new Promise((ok) => { setTimeout(ok); })]);
-        if (done) return;
+        if (done) return picked;
+        if (leap) break;
       }
       show.pose(0); show.draw(); // 첫 화면을 준비한 뒤에 시계를 시작한다
       await Promise.race([skipped, new Promise((ok, no) => {
-        const start = performance.now(); let frames = 0, cue = 0;
+        let start = performance.now(), frames = 0, cue = 0, asked = false;
         const loop = () => { try { step(); } catch (err) { no(err); } };
         const step = () => {
+          if (closed) return;
+          if (leap) { leap = false; if (performance.now() - start < HOLD * 1000) { start = performance.now() - HOLD * 1000; cue = SOUND.length; } }
           const t = (performance.now() - start) / 1000;
           if (t >= END || !box.isConnected) return ok();
+          if (t >= HOLD && !asked) { // 누르면 들어간다. 연타로 건너뛰던 손이 바로 누르지 않게 잠깐 뒤부터 받는다
+            asked = true; box.querySelector('.skip').remove(); box.insertAdjacentHTML('beforeend', '<div class="ask"><b>👆 클릭해서 싸우기!</b><button class="btn alt">나중에</button></div>');
+            box.querySelector('.ask button').onclick = (ev) => { ev.stopPropagation(); choose(false); };
+            setTimeout(() => { if (!closed) box.querySelector('.ask').onclick = () => choose(true); }, 450); opts.ask?.(choose);
+            if (closed) return;
+          }
           if (++frames === 30 && t > 1.2 && ratio > 1) { ratio = 1; fit(); } // 느린 기기는 해상도를 낮춘다
           show.pose(t); show.draw();
           while (cue < SOUND.length && t >= SOUND[cue][0]) beep(...SOUND[cue++].slice(1));
@@ -1528,11 +1547,8 @@ globalThis.Cutscene = (() => {
         };
         loop();
       })]);
-      removeEventListener('resize', fit);
-    } finally {
-      cancelAnimationFrame(raf); show?.free();
-      box.hidden = true; box.innerHTML = '';
-    }
+      removeEventListener('resize', fit); return picked;
+    } finally { close(); }
   }
   // 보스전처럼 직접 그리는 쪽에서 쓴다
   const open = async (canvas) => { await loadLib(); return makeKit(canvas); };
