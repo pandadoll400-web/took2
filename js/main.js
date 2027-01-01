@@ -542,12 +542,12 @@
     const ended = live.filter((id) => !L.eventOn(s, id));
     if (ended.length) {
       live = live.filter((id) => !ended.includes(id));
-      ended.forEach((id) => toast(id === 'raid' ? '시간 끝! 신화 캐릭터를 못 데려왔어요' : `${D.events[id].name}${D.events[id].mini ? '가' : ' 특성이'} 끝났어요`));
+      ended.filter((id) => id !== 'log').forEach((id) => toast(id === 'raid' ? '시간 끝! 신화 캐릭터를 못 데려왔어요' : `${D.events[id].name}${D.events[id].mini ? '가' : ' 특성이'} 끝났어요`));
       if (ended.includes('raid')) endRaid();
       if (ended.includes('fish')) closeFishing();
       refresh();
     }
-    if (fishing) return;
+    if (fishing || log?.race) return;
     if (live.includes('raid')) { if (!raid) beginRaid(); tickRaid(dt); }
     for (const kind of TRAITS) if (D.events[kind].fall && live.includes(kind) && (fallT[kind] -= dt) <= 0) { fallT[kind] = D.events[kind].fall; dropMeteor(kind); }
     tickWalkers(dt);
@@ -873,17 +873,49 @@
   // 관리자가 미니게임을 켰을 때: 3D 컷신이 끝나면 바로 시작한다
   async function startMini(id) {
     const skipCut = welcome;
+    if (id === 'log') openLog(served.log.on, Date.now());
     endFight();
     if (snap) { if (snap.stage < 2) grantSnap(snap.on); endSnap(); }
     closeFishing(); endRaid(); if (!welcome) close(); setShaking(false); stopMoving();
     if (cutting || skipCut) return; // 첫 로그인 창을 보고 있었거나, 다른 컷신이 나오는 중이면 컷신 없이 참여한다
-    cutting = true;
+    cutting = true; if (id === 'log') log.film = true;
     try { await Cutscene.play(id, $('cut'), beep); } catch (err) { console.warn('3D 컷신을 건너뜀:', err.message); }
-    cutting = false;
-    if (!live.includes(id)) return;
+    cutting = false; if (log) log.film = false;
+    if (!live.includes(id) || id === 'log') return; // 통나무 대회는 켜진 시각에 맞춰 tickLog가 이어 간다
     L.setEvent(s, id, true); // 컷신 시간은 빼고 처음부터 센다
     if (id === 'fish') openFishing(); // 성난 농부는 tickEvents가 시작한다
     save();
+  }
+
+  /* ---------- 통나무 대회: 신청 → 숲에서 30초 → 결과 ---------- */
+  // on: 켜진 번호(사람 수와 기록이 여기서 정해진다), base: 이 기기에서 켜진 시각, cuts: 내가 벤 나무(대회를 끝까지 한 사람만)
+  let log = null;
+  function openLog(on, base) { closeLog(); log = { on, base, plan: L.logPlan(on), joined: false, cuts: null, film: false, race: null, show: null, text: '' }; }
+  function closeRace() { if (!log?.race) return; log.race = null; $('logs').hidden = true; $('logs').innerHTML = ''; }
+  function closeLog() {
+    if (!log) return;
+    const { film } = log; closeRace(); log = null; $('logs').hidden = $('signup').hidden = true; $('logs').innerHTML = '';
+    if (film) $('cut').querySelector('.skip')?.click();
+  }
+  function quitLog() { log.joined = false; closeRace(); refresh(); } // 그만두면 결과만 본다
+  function tickLog() {
+    const t = (Date.now() - log.base) / 1000, { plan } = log, before = t < plan.full;
+    if (t >= plan.end || t < -5) { closeLog(); L.setEvent(s, 'log', false); live = live.filter((id) => id !== 'log'); renderEvents(); return; }
+    const sign = t < plan.race && !snap;
+    if ($('signup').hidden === sign) $('signup').hidden = !sign;
+    if (sign) {
+      const text = `참가한 사람: ${L.logCount(plan, t, log.joined)}/${D.log.seats}`, b = $('signup').querySelector('button'), word = log.joined ? '신청 완료!' : before ? '신청!' : '마감!';
+      if (text !== log.text) { $('signup').firstElementChild.textContent = log.text = text; if (log.joined && t > D.log.film) beep(520); }
+      if (b.textContent !== word) { b.textContent = word; b.disabled = log.joined || !before; }
+    }
+    if (snap && log.joined) quitLog(); // 대장장이가 오면 그쪽이 먼저다
+    if (log.joined && !log.race && t >= plan.race && t < plan.done) {
+      endFight(); dropDeal('거래가 취소됐어요'); closeFishing(); if (panel) close(); setShaking(false); stopMoving();
+      log.race = Logs.race($('logs'), { skin: s.skin, plan, beep, leave: quitLog }); beep(520, 660, 780, 1040);
+    }
+    if (log.race) { log.race.tick(t); if (t >= plan.show) { log.cuts = log.race.score(); closeRace(); } }
+    if (t >= plan.show && !log.race && !snap) { log.show = log.show || Logs.show($('logs'), { plan, mine: log.cuts, beep }); $('logs').hidden = false; log.show.tick(t); }
+    else if (log.show) $('logs').hidden = true;
   }
 
   // 검사 컷신과 왕관 컷신(SHOWS): 끝나면(건너뛰어도) gives 특성이 같이 켜진다. 같이 켜지는 방식은 스냅과 같다
@@ -935,12 +967,12 @@
   }
   // way: 포탈, 연구소로 떨어지는 구멍(hole), 올라가는 사다리(ladder)
   function ride(way = 'portal') {
-    if (rideT || snap || fishing || brawl || !canSnap() || !(way === 'ladder' ? inLab : way === 'hole' ? canFall() : canRide())) return;
+    if (rideT || snap || fishing || brawl || log?.race || !canSnap() || !(way === 'ladder' ? inLab : way === 'hole' ? canFall() : canRide())) return;
     const box = $('rift'), home = s.biome === DARK, fall = way === 'hole';
     if (panel) close(); setShaking(false); stopMoving();
     box.innerHTML = way === 'portal' ? Art.swirl() : fall ? `<i></i><div class="drop">${els.me.innerHTML}</div>` : ''; box.className = way === 'portal' ? 'in' : way === 'hole' ? 'fall' : 'climb'; box.hidden = false; beep(...(way === 'ladder' ? [300, 400, 500, 600] : fall ? [880, 760, 640, 520, 420, 330, 250, 180] : [660, 520, 400, 300, 200]));
     rideT = setTimeout(() => {
-      if (!canSnap() || snap || fishing) { endRide(); return; } // 그사이 미니게임이나 컷신이 시작됐다
+      if (!canSnap() || snap || fishing || log?.race) { endRide(); return; } // 그사이 미니게임이나 컷신이 시작됐다
       if (fall) enterLab(); else if (way === 'ladder') land(DARK, 150, 470); else if (home) land(0, 282, 436); else land(DARK, 200, 340);
       banner(inLab ? '미친 박사의 연구소' : landName(s.biome)); beep(...(fall ? [90, 60] : [200, 300, 400, 520])); refresh(); save();
       box.className += ' out'; if (fall) { quake(12); box.innerHTML = ''; } rideT = setTimeout(endRide, 550);
@@ -953,6 +985,7 @@
   // test: 테스트 버튼으로 싸울 때. 기록과 용액이 바뀌지 않는다
   async function startFight(id, test = false) {
     if (brawl || cutting || rideT || snap || fishing) return;
+    if (log) { toast('통나무 대회가 끝난 뒤에 할 수 있어요'); beep(180); return; }
     if (!canSnap()) { toast('지금은 보스전을 할 수 없어요'); beep(180); return; }
     if (deal || s.trade) { toast('거래가 끝난 뒤에 할 수 있어요'); beep(180); return; }
     if (panel) close(); setShaking(false); stopMoving(); $('guide').hidden = true;
@@ -1068,9 +1101,10 @@
   function frame(now) {
     const gap = (now - last) / 1000, dt = Math.min(.1, Math.max(0, gap));
     last = now;
-    flag($('view'), 'covered', cutting || !!fishing || !!brawl); flag($('game'), 'resting', !!panel); // 가려진 맵은 그리지 않는다
+    flag($('view'), 'covered', cutting || !!fishing || !!brawl || !!log?.race); flag($('game'), 'resting', !!panel); // 가려진 맵은 그리지 않는다
     if (cutting || brawl || !$('kicked').hidden) { requestAnimationFrame(frame); return; }
     watchSpeed(gap);
+    if (log) tickLog();
     if (fishing) tickFish(dt);
     movePlayer(dt); movePet(dt); moveGuests(dt); tickShake(dt); tickCoins(dt); tickGround(now); tickEvents(dt); if (snap) tickSnap(dt); tickPortal(); if (canEscape()) escape(); updateAction(); tickGuide(); tickCount();
     shownMoney += (s.money - shownMoney) * Math.min(1, dt * 9);
@@ -1084,7 +1118,7 @@
     if (Math.abs(goal - cam) < .2) cam = goal;
     const at = `scale(${u}) translate(0, ${-cam}px)`;
     if (at !== lastView) { world.style.transform = lastView = at; }
-    if (!fishing && !(lite && (odd = !odd))) Stage.draw(now, cam); // 가벼운 모드에서는 두 번에 한 번만 그린다
+    if (!fishing && !log?.race && !(lite && (odd = !odd))) Stage.draw(now, cam); // 가벼운 모드에서는 두 번에 한 번만 그린다
     zones.forEach((z, i) => {
       const seen = z.from < cam + viewH + 40 && z.to > cam - 40;
       if (z.show !== seen) { z.show = seen; z.parts.forEach((el) => { el.hidden = !seen; }); }
@@ -1204,7 +1238,7 @@
   let tradeName = '', dealTab = 'char', got = null, settling = false, settleAt = 0, lastCall = '';
   const theirs = () => 'give' + (1 - deal.me), myOk = () => !!deal?.trade?.['ok' + deal.me];
   const readOffer = (text) => { try { return L.checkOffer(JSON.parse(text)); } catch { return null; } };
-  const calmNow = () => canSnap() && !snap && !fishing && !rideT && !brawl && !asking; // 거래할 수 있는 때
+  const calmNow = () => canSnap() && !snap && !fishing && !rideT && !brawl && !asking && !log; // 거래할 수 있는 때
   function freeDeal() { const d = deal; deal = null; clearTimeout(d?.sendT); d?.stop?.(); $('ring').hidden = true; return d; }
   // 거래를 그만둔다. 맡긴 물건이 있으면 settle이 서버를 확인하고 돌려준다
   function dropDeal(text) {
@@ -1536,6 +1570,10 @@
       tell(Cloud.sendEvent(id, served[id]?.end > Date.now() ? 0 : L.lasts(id)));
     },
     trial() { trial('kraken'); },
+    signup() {
+      if (!log || log.joined || (Date.now() - log.base) / 1000 >= log.plan.full) return;
+      log.joined = true; beep(660, 880, 1100); document.activeElement?.blur();
+    },
     snap() {
       document.activeElement?.blur();
       tell(snapOn() ? Cloud.endSnap(eventIds.filter((id) => served[id]?.on === served.snap.on)) : Cloud.sendSnap(['luck', ...L.snapPick()], HIT * 1000, L.lasts('luck')));
@@ -1600,7 +1638,7 @@
       messageText = ''; $('messageInput').value = ''; close(); tell(Cloud.sendMessage(text));
     },
     travel(i) {
-      if (raid) { toast('미니게임 중에는 워프할 수 없어요'); beep(180); return; }
+      if (raid || log) { toast('미니게임 중에는 워프할 수 없어요'); beep(180); return; }
       if (+i === DARK && !portalOpen() || (s.biome !== +i && !enterZone(+i))) return;
       land(+i, 200, 340);
       close(); beep(440, 550, 660);
@@ -1644,7 +1682,7 @@
   function endGuide() { guide = null; Save.see('guide'); $('guide').hidden = true; pointer?.remove(); pointer = null; }
   function tickGuide() {
     if (!guide || Cloud.busy()) return;
-    const away = !!snap || !!raid || !!fishing || !!panel;
+    const away = !!snap || !!raid || !!fishing || !!panel || !!log;
     if (!away && (guide.step < 0 || STEPS[guide.step][1](guide))) {
       if (guide.step === STEPS.length - 1) { endGuide(); return; }
       if (guide.step >= 0) beep(660, 880);
@@ -1685,6 +1723,7 @@
     live = eventIds.filter((id) => L.eventOn(s, id));
     if (!live.includes('raid')) endRaid();
     if (!live.includes('fish')) closeFishing();
+    if (!served.log?.end || served.log.end < Date.now()) closeLog(); else if (log?.on !== served.log.on) openLog(served.log.on, served.log.on);
   }
   function onLive(data, first) {
     const old = served, minis = [];
@@ -1700,7 +1739,7 @@
       const e = served[id];
       if (e?.on === old[id]?.on) continue;
       if ((group && e?.on === group) || (pair && e?.on === pair)) continue; // 스냅이나 검사 컷신이 켜 준다
-      if (!e?.end) { L.setEvent(s, id, false); if (id === 'fish') closeFishing(); if (id === 'raid') endRaid(); }
+      if (!e?.end) { L.setEvent(s, id, false); if (id === 'fish') closeFishing(); if (id === 'raid') endRaid(); if (id === 'log') closeLog(); }
       else if (Math.abs(Date.now() - e.on) > RECENT) L.joinEvent(s, id, e.end);
       else {
         L.setEvent(s, id, true);
@@ -1772,6 +1811,7 @@
     if (ev.code === 'Enter' && ev.target.id === 'tradeInput' && !ev.isComposing) { askTrade(); return; }
     if (ev.code === 'Enter' && ev.target.id === 'nameInput' && !ev.isComposing) { $('pwInput').focus(); return; }
     if (ev.code === 'Enter' && ev.target.id === 'pwInput') { enter(false); return; }
+    if (log?.race) { if (ev.code === 'Space') { ev.preventDefault(); if (!ev.repeat) log.race.press(); } return; }
     if (fishing) { if (ev.code === 'Space') { ev.preventDefault(); if (!ev.repeat) pressFish(); } return; }
     if (ev.code === 'Enter' && ev.target.id === 'giftInput' && !ev.isComposing) { actions.makeCode(); refresh(); return; }
     if (ev.code === 'Enter' && ev.target.id === 'codeInput') { actions.code(); refresh(); return; }

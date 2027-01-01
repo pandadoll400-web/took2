@@ -343,6 +343,30 @@ globalThis.Logic = (() => {
     return lanes;
   }
   // 신화 캐릭터를 데려왔다. 한 판에 한 번만 받는다.
+  /* ---------- 통나무 대회 ----------
+     모두 켜진 번호(on)에서 정해져서 누구의 화면에서나 똑같다. 시각은 켜진 뒤로 흐른 초 */
+  const logBar = (phase) => { const k = phase % 2; return k < 1 ? 2 * k - 1 : 3 - 2 * k; }; // 막대 위의 자리 -1~1. phase: 지나간 횟수
+  const logHit = (x) => (Math.abs(x) <= D.log.cut ? 'cut' : Math.abs(x) <= D.log.half ? 'half' : 'miss');
+  const logPass = (combo) => Math.max(D.log.pass[1], D.log.pass[0] - D.log.pass[2] * combo);
+  function logBest() { // 한 번도 안 빗나가고 가장 빨리 벴을 때의 기록
+    let t = 0, n = 0;
+    while ((t += logPass(n) * (1 - D.log.cut) / 2) < D.log.time) { n++; t += D.log.chop; }
+    return n;
+  }
+  function logPlan(on) {
+    let seed = on % 2147483647 || 1;
+    const rng = () => { seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    const { film, seats, count, time, tops } = D.log, adds = [...D.log.adds], up = (n) => 1 + Math.floor(rng() * n);
+    for (let i = adds.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [adds[i], adds[j]] = [adds[j], adds[i]]; }
+    const best = logBest(), third = best + up(2), second = third + up(2), first = second + up(3);
+    const rest = Array.from({ length: seats - tops.length }, () => 9 + Math.floor(rng() * (best - 13))).sort((a, b) => b - a);
+    const full = film + adds.length, race = full + 1.5, go = race + count, done = go + time, end = done + 1.5;
+    return { adds, full, race, go, done, show: end, reveal: [end + 6.5, end + 3, end + 1.3], end: end + 13, tops: tops.map((name, i) => ({ name, score: [first, second, third][i] })), rest };
+  }
+  // t초에 참가한 사람 수. 신청한 사람 화면에서는 자기가 바로 한 명으로 들어간다
+  const logCount = (plan, t, joined) => Math.min(D.log.seats, plan.adds.slice(0, Math.max(0, Math.floor(t - D.log.film + 1e-6))).reduce((a, b) => a + b, 0) + (joined ? 1 : 0));
+  // k: 대회가 얼마나 지났나(0~1). 그때까지 더 많이 벤 사람 수 + 1
+  const logRank = (plan, cuts, k = 1) => 1 + [...plan.tops.map((w) => w.score), ...plan.rest.slice(0, -1)].filter((n) => Math.floor(n * k) > cuts).length;
   function raidWin(s) {
     if (!eventOn(s, 'raid')) return null;
     setEvent(s, 'raid', false);
@@ -480,6 +504,6 @@ globalThis.Logic = (() => {
     return { n: s.boss[id], vials: s.vials[id], next: escaping(s) };
   }
 
-  return { bossWin, escaping, canFight, bestAxe, axeShop, ofKind, checkOffer, owns, hasOffer, cantReceive, lockTrade, endTrade, newState, restore, pick, charId, worth, count, traits, eventLeft, eventOn, setEvent, joinEvent, lasts, traitIds: TRAITS, aim, strike, snapPick, dropOdds, fish, maxZone, raidRow, raidWin, shake, collect, spawnBlock, newOrder, reward, fillLine, fillLines, deliver, addXp, buyAxe, equipAxe, useSkin,
+  return { logBar, logHit, logPass, logBest, logPlan, logCount, logRank, bossWin, escaping, canFight, bestAxe, axeShop, ofKind, checkOffer, owns, hasOffer, cantReceive, lockTrade, endTrade, newState, restore, pick, charId, worth, count, traits, eventLeft, eventOn, setEvent, joinEvent, lasts, traitIds: TRAITS, aim, strike, snapPick, dropOdds, fish, maxZone, raidRow, raidWin, shake, collect, spawnBlock, newOrder, reward, fillLine, fillLines, deliver, addXp, buyAxe, equipAxe, useSkin,
     luckyPrice, buyLucky, spawnBox, fusionOdds, canFuse, fuse, travel, pickCoin, quest, claimQuest, questsOver, refillLeft, refillQuests, useCode, useGift, countdown, moneyBonus, secrets };
 })();

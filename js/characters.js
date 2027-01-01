@@ -257,6 +257,7 @@ globalThis.Art = (() => {
       + `${clover(166, 122, 1.25)}<g ${OUT}>${sparkle(30, 40, 10)}${sparkle(188, 34, 10)}</g>`, '퓨즈 럭'),
   };
   events.raid = angryFace;
+  events.log = () => soft('0 0 100 100', e(50, 50, 48, 48, '#14230f', 'opacity=".5"') + `<g ${OUT}>${p('M14 62h58a12 15 0 0 1 0 28H14z', '#8a4a28')}${e(16, 76, 9, 14, '#f0c48a')}${e(16, 76, 4, 7, 'none', 'stroke="#b57a45" stroke-width="2.5"')}${p('M44 64L70 16', 'none', 'stroke-width="13"')}${p('M44 64L70 16', 'none', 'stroke="#d99a5a" stroke-width="5"')}${p('M58 8q-26-2-32 24 16-6 28 4l14-22z', '#dfe8f2')}</g>`, '통나무 대회');
   // 멸종 해골, 꽃게, 새해 불꽃
   const skullArt = p('M50 8C24 8 9 26 9 49c0 13 6 21 14 26v13q27 11 54 0V75c8-5 14-13 14-26C91 26 76 8 50 8z', '#f6f2e6') + p('M22 30q8-12 20-14', 'none', 'stroke="#fff" stroke-width="5"')
     + e(33, 50, 12, 13, '#17101f', NS) + e(67, 50, 12, 13, '#17101f', NS) + p('M50 60l-6 11h12z', '#17101f', NS) + p('M36 79v13M45.5 80v14M54.5 80v14M64 79v13', 'none', 'stroke-width="3"');

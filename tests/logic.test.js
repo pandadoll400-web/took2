@@ -5,6 +5,26 @@ const D = globalThis.DATA, L = globalThis.Logic;
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const near100 = (n, what) => assert(Math.abs(n - 100) < 1e-9, `${what} 확률 합 ${n}`);
 
+// 통나무 대회: 누구의 화면에서나 같고, 1초에 1~2명씩 늘어 딱 20명, 1~3등은 늘 그 사람들이다
+{
+  const best = L.logBest(), firsts = new Set();
+  for (let on = 1798700000000; on < 1798700000000 + 400 * 7919; on += 7919) {
+    const p = L.logPlan(on), n = Array.from({ length: 40 }, (_, t) => L.logCount(p, t, false));
+    assert.deepStrictEqual(p, L.logPlan(on));
+    assert(n[16] === 0 && n[29] === 20 && n[39] === 20 && n.slice(17, 30).every((x, i) => [1, 2].includes(x - n[i + 16])), n.join());
+    assert(L.logCount(p, 0, true) === 1 && L.logCount(p, 39, true) === 20);
+    assert.deepStrictEqual(p.tops.map((w) => w.name), ['내가 고자라니!', '87세할아버지의 최후에 끌어치기에 당한 정우', '느낌좋은 금요일 마라탕']);
+    assert(p.tops[0].score > p.tops[1].score && p.tops[1].score > p.tops[2].score && p.tops[2].score > best && p.rest.length === 17 && p.rest[0] < best);
+    assert(L.logRank(p, best) === 4 && L.logRank(p, 0) === 20 && p.reveal[2] < p.reveal[1] && p.reveal[1] < p.reveal[0] && p.reveal[0] + 3 < p.end);
+    assert(p.done - p.go === 30 && p.end <= D.events.log.time + 1e-9 && p.end > D.events.log.time - 3);
+    firsts.add(p.tops[0].score + ',' + p.adds.join(''));
+  }
+  assert(firsts.size > 300 && best > 20 && best < 45, '가장 좋은 기록 ' + best);
+  assert(L.logBar(0) === -1 && L.logBar(.5) === 0 && L.logBar(1) === 1 && L.logBar(1.5) === 0 && L.logHit(0) === 'cut' && L.logHit(-.3) === 'half' && L.logHit(.9) === 'miss');
+  // 사람처럼 누르는 시각이 조금씩 어긋나면
+  const play = (off) => { let t = 0, n = 0, c = 0, hurt = 0, from = 0; for (;;) { const pass = L.logPass(c); let ph = from; do ph = Math.floor(ph - .5) + 1.5; while (ph < from + .1); const at = ph + (Math.random() + Math.random() - 1) * off / pass; t += Math.max(.05, at - from) * pass; if (t > 30) return n; const h = L.logHit(L.logBar(Math.max(0, at))); from = at; if (h === 'miss') { c = 0; t += D.log.stun; } else { hurt += h === 'cut' ? 1 : .5; if (hurt >= 1) { n++; c = h === 'cut' ? c + 1 : 0; hurt = 0; from = 0; t += D.log.chop; } } } };
+  console.log('통나무: 최고', best, '사람(어긋남 초):', [.05, .1, .2, .3].map((o) => o + '→' + Math.round(sum(Array.from({ length: 200 }, () => play(o))) / 200)).join(' '));
+}
 near100(sum(D.rarities.map((r) => r.drop)), '나무');
 near100(sum(D.fishing.odds.map((o) => o[1])), '낚시');
 near100(sum(D.lucky.odds.map((o) => o[1])), '럭키블럭');

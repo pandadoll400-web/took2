@@ -48,6 +48,12 @@ globalThis.Cutscene = (() => {
       lines: [[1, 3.4, 'farmer', '우와, 불꽃 축제다!'], [3.7, 4.9, 'farmer', '안으로 가 보자!'], [7.9, 9.6, 'farmer', '으악! 황소다!!'], [11.5, 12.5, 'farmer', '헉헉... 살았다'], [16.8, 18.9, 'boss', '거기 서!!']],
       sound: [[0.5, 220, 900], [1.3, 260, 1100], [2.1, 200, 800], [2.9, 300, 1200], [3.7, 520, 660], [7.7, 160, 120, 160, 120], [8.6, 700, 500, 350], [10, 160, 130, 160, 130], [DAY, 392, 523], [16.6, 130, 98, 82], [17.7, 150, 110, 150, 110, 150, 110], [19.6, 1047, 1319, 1568], [20.8, 523, 659, 784, 1047]],
     },
+    // 통나무 대회(logs.js의 film)
+    log: {
+      end: 14.2, warm: [0.5, 3, 5.8, 7.5, 9.6, 10.5, 10.8, 12.6], flashes: [10.55], title: [[12.1, 99, '통나무 대회!', '30초 동안 가장 많이 베면 1등']],
+      lines: [[0.5, 1.5, 'left', '저요! 저요!!'], [1.6, 2.6, 'right', '나도 할래!!'], [2.9, 3.9, 'back', '밀지 마!'], [4, 5.1, 'left', '내가 먼저야!!'], [5.5, 6.8, 'host', '시작한대!!!']],
+      sound: [...Array.from({ length: 8 }, (_, i) => [0.1 + i * 0.3, 196 + (i % 2) * 50, 262]), ...[2.8, 3.3, 3.8, 4.3, 4.8].map((a, i) => [a, 170, 140 + i * 8]), [5.4, 523, 659, 784, 1047], [6.1, 784, 1047, 784, 1047], ...[7, 7.55, 8.1, 8.65].map((a) => [a, 82, 62]), [9.3, 150, 190, 240, 300], [9.95, 2400, 3000], [10.42, 1300, 700], [10.55, 2000, 110, 70, 50, 40], [11.3, 300, 260, 220, 180, 140, 110], [12.15, 523, 659, 784, 1047, 1319], [12.35, 70, 50, 45]],
+    },
     // 검사 편: 황소를 피한다 → 계단 → 2층의 황소 탄 검사 → 1층까지 쫓긴다 → 검 대 낚싯대 → 던진 검이 꿀단지에
     duel: {
       end: 24.6, flashes: [12.95, 19.2], title: [21.9, '꿀 & RIP 특성 ON!', '15% 확률로 붙어요'],
@@ -1513,7 +1519,7 @@ globalThis.Cutscene = (() => {
     try {
       await Promise.race([loadLib(), skipped.then(() => { done = true; })]);
       if (done) return;
-      show = Lab[kind] && HOLD < Infinity ? ((kit) => Lab[kind](kit, opts.me && opts.me(kit)))(makeKit(canvas)) : build(canvas, kind);
+      show = kind === 'log' ? Logs.film(makeKit(canvas)) : Lab[kind] && HOLD < Infinity ? ((kit) => Lab[kind](kit, opts.me && opts.me(kit)))(makeKit(canvas)) : build(canvas, kind);
       let ratio = document.body.classList.contains('lite') ? .75 : Math.min(2, devicePixelRatio || 1);
       const fit = () => { if (closed) return; show.ratio(ratio); show.size(box.clientWidth, box.clientHeight); };
       fit(); addEventListener('resize', fit);
