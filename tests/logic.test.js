@@ -174,13 +174,12 @@ for (const bad of [null, 5, {}, { money: 'x', level: -3, biome: 99, bag: { nope:
   assert.deepStrictEqual(L.restore(bad), L.newState());
 const full = L.restore(JSON.parse(JSON.stringify(s))); assert.deepStrictEqual(full, s);
 
-// 보스: 30번마다 용액 1개, 저장과 예전 저장
+// 보스: 잡을 때마다 용액 1개, 저장과 예전 저장
 {
-  const s = L.newState(); let got = 0;
-  for (let i = 1; i <= 65; i++) { const r = L.bossWin(s, 'monkey'); got += r.got; assert.strictEqual(r.n, (i - 1) % 30 + 1); assert.strictEqual(r.got, i % 30 === 0); }
-  assert.strictEqual(got, 2); assert.strictEqual(s.vials, 2);
+  const s = L.newState();
+  for (let i = 1; i <= 65; i++) assert.deepStrictEqual(L.bossWin(s, 'monkey'), { n: i, vials: i });
   const again = L.restore(JSON.parse(JSON.stringify(s)));
-  assert.deepStrictEqual([again.boss, again.vials], [{ monkey: 65 }, 2]);
+  assert.deepStrictEqual([again.boss, again.vials], [{ monkey: 65 }, 65]);
   const old = JSON.parse(JSON.stringify(s)); delete old.boss; delete old.vials;
   assert.deepStrictEqual([L.restore(old).boss, L.restore(old).vials], [{}, 0]);
   assert.deepStrictEqual(L.restore({ boss: { monkey: -3, x: 9 }, vials: 'a' }).boss, {});

@@ -110,7 +110,6 @@ globalThis.DATA = (() => {
     lab: { name: '연구소 컷신', text: '4탄이 모두에게 나오고, 끝나면 암흑 세계에 연구소로 가는 구멍이 열려요', wait: 47, gives: [] },
     // 연구소의 케이지 다섯 개(왼쪽부터). open인 것만 싸울 수 있다. color: 마신 색소의 색, need: 용액 1개를 받으려면 잡아야 하는 횟수
     boss: {
-      need: 30,
       beasts: [
         { id: 'monkey', name: '원숭이', color: '#ffd62e', open: true },
         { id: 'kraken', name: '크라켄', color: '#2ec8ff' },

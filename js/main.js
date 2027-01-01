@@ -185,9 +185,9 @@
     const table = make('thing table', Art.labTable()); put(table, 196, LAB_TOP + 560); parts.push(table);
     zones.push({ parts, from: LAB_TOP - SKY, to: LAB_TOP + Z + DEEP });
   }
-  // 케이지 앞의 글: 이번 용액까지 잡은 횟수와 가진 용액
+  // 케이지 앞의 글: 잡은 횟수와 가진 용액
   function renderLab() {
-    BEASTS.forEach((b, i) => { if (b.open) els['tally' + i].innerHTML = `잡은 횟수 ${(s.boss[b.id] || 0) % D.boss.need}/${D.boss.need}<small>용액 ${s.vials}개</small>`; });
+    BEASTS.forEach((b, i) => { if (b.open) els['tally' + i].innerHTML = `잡은 횟수 ${s.boss[b.id] || 0}<small>용액 ${s.vials}개</small>`; });
   }
   function resize() {
     u = $('view').clientWidth / 400;
@@ -952,7 +952,7 @@
     const mine = s;
     try {
       brawl = await Boss.start($('boss'), { id, axe: s.axe, skin: s.skin, lite, beep, end() { brawl = null; renderLab(); refresh(); },
-        win() { const r = L.bossWin(mine, id); save(); if (r.got) Cloud.soon(); return r; } });
+        win() { const r = L.bossWin(mine, id); save(); Cloud.soon(); return r; } });
       await brawl.ready;
     } catch (err) { console.warn('보스전을 못 열었어요:', err.message); toast('이 기기에서는 3D 보스전을 열 수 없어요'); }
   }
@@ -1375,7 +1375,7 @@
       if (tab === 'book') return `<p>${Object.keys(s.seen).length}/${Object.keys(D.chars).length} 발견 · 비밀 보너스 돈 +${Math.round((L.moneyBonus(s) - 1) * 100)}%</p>`
         + D.lands.map((b) => `<h3 class="section">${b.name}</h3><div class="grid">${D.rarities.map((r, i) => (s.seen[b.id + i] ? card(b.id + i)
           : `<div class="card dark" style="--c:${r.color}"><span class="pic">${i === 5 ? '' : Art.char(b.id + i)}</span>???<small>${r.name}</small></div>`)).join('')}</div>`).join('');
-      const ids = bagIds(), vials = s.vials ? `<div class="row"><span class="pic">${Art.vial(BEASTS[0].color)}</span><div><h3>용액 ${s.vials}개</h3><p>보스를 ${D.boss.need}번 잡을 때마다 1개씩 모여요</p></div></div>` : '';
+      const ids = bagIds(), vials = s.vials ? `<div class="row"><span class="pic">${Art.vial(BEASTS[0].color)}</span><div><h3>용액 ${s.vials}개</h3><p>보스를 잡을 때마다 1개씩 모여요</p></div></div>` : '';
       return vials + (ids.length ? `<div class="grid">${ids.map((id) => card(id, `${traitTag(id)}<b class="n">x${s.bag[id]}</b>`)).join('')}</div>`
         : '<p class="center">아직 캐릭터가 없어요. 나무를 흔들어 보세요!</p>');
     }, [['chars', '캐릭터'], ['axes', '도끼'], ['skins', '스킨'], ['book', '도감']]],
