@@ -4,8 +4,9 @@
   // 관리자 계정의 레벨
   const crown = (x) => { if (Cloud.isAdmin() && x.level < D.adminLevel) { x.level = D.adminLevel; x.xp = 0; } return x; };
   // 기록을 읽는다. 예전 기록의 인피니티 코인은 restore가 돈으로 바꿔 준다
-  let swapped = 0;
-  const read = (raw) => { swapped = L.oldCoins(raw) || swapped; return crown(L.restore(raw)); };
+  // 테스트 계정(Cloud.isTester)은 보석 스킨을 그냥 받는다
+  let swapped = 0, gifted = 0;
+  const read = (raw) => { swapped = L.oldCoins(raw) || swapped; const now = crown(L.restore(raw)); gifted = Cloud.isTester() ? L.giveGems(now) : 0; return now; };
   let s = read(Save.load());
   L.fillLine(s);
 
@@ -1537,7 +1538,7 @@
     const lists = {
       char: () => bagIds().flatMap((id) => [...Object.keys(s.traits[id] || {}).sort((a, b) => b.length - a.length), ''].filter((k) => L.ofKind(s, id, k) > 0).map((k) => [['char', id, k, 1], L.ofKind(s, id, k) - left(['char', id, k])])).filter((x) => x[1] > 0).map(([item, n]) => putCard(item, n)),
       axe: () => s.axes.filter((i) => i && !deal.mine.some((x) => x[0] === 'axe' && x[1] === i)).map((i) => putCard(['axe', i])),
-      skin: () => s.skins.filter((id) => D.skins.find((k) => k.id === id).money && !deal.mine.some((x) => x[0] === 'skin' && x[1] === id)).map((id) => putCard(['skin', id])),
+      skin: () => s.skins.filter((id) => D.skins.find((k) => k.id === id).money && !(skinOf(id).gem && Cloud.isTester()) && !deal.mine.some((x) => x[0] === 'skin' && x[1] === id)).map((id) => putCard(['skin', id])),
     };
     const cards = mineOk ? [] : lists[dealTab]();
     return `<div class="deal">${side('나', mineOk, deal.mine.map((x, i) => itemCard(x, mineOk ? 'disabled' : `data-act="unput:${i}" aria-label="내리기"`, 'button')))}${side(deal.name, t['ok' + (1 - deal.me)], get.map((x) => itemCard(x)))}</div>
@@ -1823,6 +1824,7 @@
   }
   let countText = '';
   function tickCount() {
+    if (gifted && !$('intro') && !welcome && !Cloud.frozen()) { toast(`보석 스킨 ${gifted}개를 받았어요! 인벤토리에서 입어 보세요`); beep(660, 880, 1100); gifted = 0; save(); Cloud.soon(); }
     if (swapped && !$('intro') && !welcome && !Cloud.frozen()) { toast(`인피니티 코인 ${fmt(swapped)}개가 돈으로 바뀌었어요!`); beep(660, 880, 1100); bump('.pill.cash'); swapped = 0; save(); Cloud.soon(); }
     if (!Cloud.frozen() && L.refillQuests(s)) { toast('새 퀘스트가 채워졌어요!'); beep(660, 880); refresh(); }
     if ($('refill')) { const t = Math.ceil(L.refillLeft() / 1000), text = `${Math.floor(t / 3600)}시간 ${Math.floor(t / 60) % 60}분 ${t % 60}초`; if ($('refill').textContent !== text) $('refill').textContent = text; }

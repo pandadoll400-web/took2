@@ -7,7 +7,7 @@ globalThis.Cloud = (() => {
     storageBucket: 'took-456af.firebasestorage.app', messagingSenderId: '652885451458', appId: '1:652885451458:web:4780d0f90de00ba7ed515b',
   };
   const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-', DOMAIN = '@took-456af.firebaseapp.com';
-  const TESTERS = ['weqwxe3', '나무사장']; // 이 계정에만 테스트 버튼(크라켄, 드래곤)이 나온다. 보상이 없어서 서버 규칙은 필요 없다
+  const TESTERS = ['weqwxe3', '나무사장']; // 이 계정에만 테스트 버튼(크라켄, 드래곤)과 비밀 농장이 나오고, 보석 스킨을 그냥 받는다
   const ADMIN = 'weqwxe3'; // 이 계정에만 관리자 버튼이 나온다. 진짜 보호는 firestore.rules의 admin()
   const EVERY = 30000; // 서버에 저장하는 간격. 무료 사용량을 아낀다
   const session = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''); // 이번 접속의 번호

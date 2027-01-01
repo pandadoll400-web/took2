@@ -56,6 +56,11 @@ D.farm.seeds.forEach((k) => { near100(sum(k.gifts.map((g) => g.p)), k.name); nea
   assert(!L.lockTrade(L.newState(), 'r', [['coin', 1]]) && L.useCode(L.newState(), 'COIN') === null && L.restore({ skins: ['astro'], skin: 'astro' }).skin === 'astro');
   const text = require('fs').readFileSync(__dirname + '/../js/main.js', 'utf8'); assert(!/s\.coins|pickCoin|D\.coin\b|D\.season/.test(text));
 }
+// 테스트 계정이 받는 보석 스킨
+{
+  const s = L.newState(); s.skins.push('cowboy'); assert(L.giveGems(s) === 4 && s.skins.join() === D.skins.filter((k) => k.gem || ['farmer', 'cowboy'].includes(k.id)).map((k) => k.id).join() && L.giveGems(s) === 0 && s.skin === 'farmer');
+  assert(L.restore(JSON.parse(JSON.stringify(s))).skins.length === 6 && L.newState().skins.length === 1);
+}
 // 비밀 농장
 {
   const T0 = 300000 * 6e6, [basic, year, admin] = D.farm.seeds, seen = {};

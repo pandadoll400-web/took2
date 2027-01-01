@@ -294,6 +294,11 @@ globalThis.Logic = (() => {
     return { skin: id, money: old ? money : 0 };
   }
   const topMoney = (s) => D.biomes.filter((b) => b.level <= s.level).pop().money; // 연 최고 지형의 돈 배수
+  // 보석 스킨을 모두 준다(테스트 계정). 돌려주는 값: 새로 생긴 개수
+  function giveGems(s) {
+    const before = s.skins.length; s.skins = D.skins.filter((k) => k.gem || s.skins.includes(k.id)).map((k) => k.id);
+    return s.skins.length - before;
+  }
   function crystalPrice(s, n) {
     const p = D.crystal.packs.find((x) => x.n === n);
     return p ? Math.round(D.crystal.price * topMoney(s) * n * (1 - p.off)) : Infinity;
@@ -569,5 +574,5 @@ globalThis.Logic = (() => {
   }
 
   return { oldCoins, logBar, logHit, logPass, logBest, logPlan, logCount, logRank, bossWin, escaping, canFight, bestAxe, axeShop, ofKind, checkOffer, owns, hasOffer, cantReceive, lockTrade, endTrade, newState, restore, pick, charId, worth, count, traits, eventLeft, eventOn, setEvent, joinEvent, lasts, traitIds: TRAITS, aim, strike, snapPick, dropOdds, fish, maxZone, raidRow, raidWin, shake, collect, newOrder, reward, fillLine, fillLines, deliver, addXp, buyAxe, equipAxe, useSkin,
-    crystalPrice, buyCrystal, topMoney, farmPrice, seedStock, seedLeft, stockWait, buySeed, buyGear, plant, growth, water, harvest, spawnBox, fusionOdds, canFuse, fuse, travel, quest, claimQuest, questsOver, refillLeft, refillQuests, useCode, useGift, countdown, moneyBonus, secrets };
+    crystalPrice, buyCrystal, giveGems, topMoney, farmPrice, seedStock, seedLeft, stockWait, buySeed, buyGear, plant, growth, water, harvest, spawnBox, fusionOdds, canFuse, fuse, travel, quest, claimQuest, questsOver, refillLeft, refillQuests, useCode, useGift, countdown, moneyBonus, secrets };
 })();

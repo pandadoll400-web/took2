@@ -210,7 +210,7 @@ globalThis.Boss = (() => {
 
     /* ---- 자세 ---- */
     const ease3 = (k) => 1 - (1 - k) ** 3, cam = { x: 0, z: 3, d: 11, shake: 0, punch: 0, side: 0 };
-    let blink = 0, red = 0; const tints = []; mon.root.traverse((m) => { if (m.isMesh && m.material.isMeshLambertMaterial) tints.push([m, m.material]); }); const white = bright('#ffffff'), pain = bright('#ff5a4a'), mine = []; me.root.traverse((m) => { if (m.isMesh && m.material.isMeshLambertMaterial && m.parent !== head) mine.push([m, m.material]); });
+    let blink = 0, red = 0; const tints = []; mon.root.traverse((m) => { if (m.isMesh && m.material.isMeshLambertMaterial) tints.push([m, m.material]); }); const white = bright('#ffffff'), pain = bright('#ff5a4a'), mine = []; me.root.traverse((m) => { if (m.isMesh && (m.material.isMeshLambertMaterial || m.material.isMeshPhongMaterial) && m.parent !== head) mine.push([m, m.material]); });
     function poseMe(g, t) {
       const p = g.me, c = p.step >= 0 ? COMBO[p.step] : null, k = c ? p.t / c.time : 0, h = c ? c.hit / c.time : 0, r = p.run || 0, a = t * 15; const wind = c ? ease(seg(k, 0, h * 0.55)) : 0, cut = c ? ease3(seg(k, h * 0.55, h * 1.35)) : 0;
       me.root.visible = true; me.root.position.set(p.x, p.y, p.z); me.root.rotation.set(0, p.face, 0); me.hip.rotation.set(0.16 * r, 0, 0); me.hip.position.y = 0.42 + Math.abs(Math.sin(a)) * 0.1 * r; me.chest.rotation.set(0.1, 0.25, 0); me.head.rotation.set(0, -0.15, 0); me.legs.forEach((l, i) => l.rotation.set(Math.sin(a + i * Math.PI) * 1 * r + (r ? 0 : (i ? 0.25 : -0.25)), 0, 0)); me.arms[0].rotation.set(-0.5 - Math.sin(a) * 0.6 * r, 0, -0.35); me.arms[1].rotation.set(-0.75 + Math.sin(t * 3) * 0.04, 0, 0.3); tool.rotation.set(0.9, 0, 0);
@@ -401,8 +401,69 @@ globalThis.Boss = (() => {
     const { add, spin, ball, tube, matte, T } = K, skin = DATA.skins.find((k) => k.id === id) || DATA.skins[0], f = id === 'cowboy' ? K.makeFarmer(skin.shirt, skin.pants, '#5a3a1c', '#6f4a24', '#d9a53a') : K.makeFarmer(skin.shirt, skin.pants);
     if (id === 'wizard') { f.hat.clear(); add(f.hat, spin([[0, 0], [0.56, 0], [0.55, 0.05], [0.3, 0.06], [0.24, 0.3], [0.13, 0.62], [0, 0.95]], 32), K.round('#6a4bc4', '#35218a'), 0, 0, 0, 0.018); add(f.hat, tube(0.285, 0.31, 0.09, 28), '#ffd24a', 0, 0.1, 0); add(f.hat, new T.OctahedronGeometry(0.08, 0), K.bright('#ffe88a'), 0, 0.3, 0.27); }
     if (id === 'astro') { f.hat.clear(); const glass = add(f.head, ball(0.52, 30), matte('#bfe8ff', { transparent: true, opacity: 0.28 }), 0, 0.3, 0); glass.castShadow = false; add(f.head, new T.TorusGeometry(0.36, 0.06, 10, 30), '#cfd9e0', 0, -0.06, 0, 0.014).rotation.x = Math.PI / 2; add(f.chest, K.box(0.42, 0.5, 0.2), '#dfe6ee', 0, 0.3, -0.3, 0.018); }
-    if (skin.gem) gemHat(K, f, id);
+    if (id === 'crystal') crystalKnight(K, f); else if (skin.gem) gemHat(K, f, id);
     return f;
+  }
+  // 수정 기사: 번쩍이는 은빛 갑옷, 투구와 어깨의 수정, 물결치는 망토. 수정의 자리는 Art의 그림과 같다
+  function crystalKnight(K, f) {
+    const { add, group, spin, ball, tube, box, still, T } = K, PI = Math.PI;
+    // 가장자리가 빛나고(rim) 빛줄기가 가끔 훑고 지나가는 재질
+    const shiny = (color, emissive, rim, power, extra) => { const m = new T.MeshPhongMaterial({ color, emissive, specular: '#8fb8d0', shininess: 60, ...extra }), glow = new T.Color(rim);
+      m.onBeforeCompile = (s) => { s.uniforms.uT = K.time; s.uniforms.rim = { value: glow }; s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 wp; void main() {').replace('#include <project_vertex>', '#include <project_vertex>\n wp = (modelMatrix * vec4(transformed, 1.)).xyz;');
+        s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 wp; uniform float uT; uniform vec3 rim; void main() {').replace('#include <output_fragment>', `float edge = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2); float sweep = smoothstep(.1, 0., abs(fract((wp.y * .9 + wp.x * .5) * .35 - uT * .32) - .5)); outgoingLight += rim * edge * ${power.toFixed(2)} + vec3(.55, .8, .9) * sweep * .22;\n#include <output_fragment>`); };
+      m.customProgramCacheKey = () => 'knight' + power; return m; };
+    const plate = shiny('#a3c6de', '#10284a', '#8fdcff', 0.42), deep = shiny('#1f4f9e', '#071a44', '#5fb8ff', 0.45), gold = shiny('#e0a02a', '#4a2604', '#ffe49a', 0.3), ice = shiny('#2fa4e6', '#0b4f9a', '#9feaff', 0.6, { flatShading: true }), core = shiny('#7fd8f8', '#1f7fc4', '#e8fcff', 0.6, { flatShading: true });
+    const shard = (r, h) => { const g = new T.CylinderGeometry(r * 0.72, r * 0.5, h, 5, 2).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / h + 0.5, k = y > 0.9 ? 0 : y > 0.4 ? 1.35 : 1; p.setXYZ(i, p.getX(i) * k, y * h, p.getZ(i) * k); } g.computeVertexNormals(); return g; }; // 밑에서 위로 자란 수정
+    const grow = (parent, r, h, x, y, z, rx, rz, mat = ice) => { const m = add(parent, shard(r, h), mat, x, y, z, 0.01); m.rotation.set(rx, 0, rz); return m; };
+    const gem = (parent, r, x, y, z, flat = 0.6) => { const m = add(parent, new T.OctahedronGeometry(r, 0), core, x, y, z, 0.01); m.scale.set(0.85, 1.15, flat); return m; };
+    const { chest, head, hat, hip } = f; hat.clear(); hat.rotation.x = 0;
+
+    // 몸통: 가슴판, 허리띠, 치마 갑옷
+    add(chest, spin([[0.24, -0.04], [0.29, 0.02], [0.285, 0.14], [0.32, 0.3], [0.33, 0.4], [0.27, 0.54], [0.17, 0.6]], 30), plate, 0, 0, 0, 0.014).scale.z = 0.95;
+    add(chest, tube(0.305, 0.305, 0.07, 30), gold, 0, 0.08, 0, 0.008); gem(chest, 0.075, 0, 0.08, 0.31);
+    for (const k of [-1, 1]) { const a = add(chest, box(0.035, 0.34, 0.03), gold, k * 0.1, 0.38, 0.285, 0); a.rotation.set(0.12, 0, -k * 0.5); }
+    gem(chest, 0.115, 0, 0.35, 0.32);
+    add(chest, new T.TorusGeometry(0.2, 0.045, 10, 28), gold, 0, 0.57, 0, 0.008).rotation.x = PI / 2;
+    for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2, g = group(chest, Math.sin(a) * 0.27, 0.05, Math.cos(a) * 0.27); g.rotation.set(0, a, 0); g.rotation.order = 'YXZ'; g.rotation.x = i % 2 ? -0.2 : -0.34; add(g, box(0.185, 0.22, 0.03), i % 2 ? deep : plate, 0, -0.1, 0.02, 0.01); add(g, box(0.19, 0.035, 0.04), gold, 0, -0.205, 0.02); }
+    // 어깨: 두 겹 갑옷과 부채처럼 솟은 수정
+    for (const k of [-1, 1]) {
+      const g = group(chest, k * 0.37, 0.5, 0); g.rotation.z = -k * 0.42;
+      const dome = (r, y, mat) => add(g, new T.SphereGeometry(r, 22, 12, 0, PI * 2, 0, PI * 0.5), mat, 0, y, 0, 0.012); dome(0.21, -0.08, deep); dome(0.185, 0, plate);
+      const rim = add(g, new T.TorusGeometry(0.187, 0.022, 8, 26), gold, 0, 0, 0); rim.rotation.x = PI / 2;
+      grow(g, 0.095, 0.34, k * 0.02, 0.11, 0, 0, k * 0.2, core);
+    }
+    // 팔과 다리
+    f.arms.forEach((a) => { add(a, tube(0.105, 0.125, 0.16, 18), plate, 0, -a.len * 0.72, 0, 0.01); add(a, tube(0.13, 0.13, 0.035, 18), gold, 0, -a.len * 0.95, 0); add(a, tube(0.112, 0.112, 0.03, 18), gold, 0, -a.len * 0.42, 0); });
+    f.legs.forEach((l) => { add(l, tube(0.115, 0.13, 0.2, 18), plate, 0, -l.len * 0.62, 0, 0.01); add(l, ball(0.1, 16), gold, 0, -l.len * 0.3, 0.05, 0.008).scale.set(0.9, 0.9, 0.7); const toe = add(l, ball(0.135, 18), deep, 0, -l.len - 0.02, 0.05, 0.01); toe.scale.set(1, 0.72, 1.4); });
+
+    // 투구: 얼굴은 열려 있고 위에 수정 세 개가 솟아 있다
+    const HY = -0.2; add(hat, new T.SphereGeometry(0.415, 34, 18, 0, PI * 2, 0, PI * 0.37), plate, 0, HY, 0, 0.014); add(hat, new T.SphereGeometry(0.415, 34, 18, PI * 0.8, PI * 1.4, PI * 0.35, PI * 0.39), plate, 0, HY, 0, 0.014);
+    const brow = add(hat, new T.TorusGeometry(0.382, 0.032, 10, 40), gold, 0, HY + 0.17, 0, 0.008); brow.rotation.x = PI / 2;
+    add(hat, new T.TorusGeometry(0.418, 0.024, 8, 30, PI * 0.95), gold, 0, HY, 0).rotation.set(0, PI / 2, 0); for (const k of [-1, 1]) add(hat, new T.TorusGeometry(0.416, 0.014, 8, 24, PI * 0.62), deep, 0, HY, 0).rotation.set(0, PI / 2 + k * 0.5, PI * 0.19); // 투구 위의 금줄
+    add(hat, new T.TorusGeometry(0.288, 0.026, 8, 34), gold, 0, HY - 0.305, 0, 0.008).rotation.x = PI / 2; // 목 둘레
+    f.brows.forEach((b, i) => { b.position.y = 0.385; b.rotation.z = PI / 2 + (i ? 0.42 : -0.42); b.scale.set(1.5, 1.25, 1.2); }); f.mouth.scale.set(0.85, 0.2, 0.4);
+    for (const k of [-1, 1]) { add(hat, new T.SphereGeometry(0.43, 10, 12, PI / 2 + k * PI * 0.235 - PI * 0.07, PI * 0.14, PI * 0.38, PI * 0.33), plate, 0, HY, 0, 0.01); add(hat, tube(0.085, 0.085, 0.05, 20), gold, k * 0.42, HY + 0.06, 0, 0.008).rotation.z = PI / 2; gem(hat, 0.06, k * 0.455, HY + 0.06, 0, 1); }
+    gem(hat, 0.1, 0, HY + 0.22, 0.38);
+    for (const [x, h, r] of [[0, 0.56, 0.12], [-0.16, 0.38, 0.095], [0.16, 0.38, 0.095]]) grow(hat, r, h, x, HY + Math.sqrt(0.155 - x * x) - 0.02, 0.02, -0.05, -x * 0.6, x ? ice : core);
+
+    // 망토: 천이 물결친다
+    const cloth = new T.PlaneGeometry(1, 1, 18, 16), art = K.paint(384, 384, (c) => {
+      const g = c.createLinearGradient(0, 0, 0, 384); g.addColorStop(0, '#2f86e0'); g.addColorStop(0.55, '#1b55b4'); g.addColorStop(1, '#0c2466'); c.fillStyle = g; c.fillRect(0, 0, 384, 384);
+      c.fillStyle = '#ffffff14'; for (let i = 0; i < 9; i++) c.fillRect(i * 44 + 8, 0, 16, 384);
+      c.strokeStyle = '#eafcff'; c.lineWidth = 30; c.strokeRect(8, -30, 368, 406); c.strokeStyle = '#f4bd3f'; c.lineWidth = 7; c.strokeRect(31, -30, 322, 385);
+      c.translate(192, 190); c.shadowColor = '#7fe6ff'; c.shadowBlur = 22; c.strokeStyle = '#dff9ff'; c.lineCap = 'round'; c.lineWidth = 9;
+      for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(0, -30); c.lineTo(0, -98); for (const [y, w] of [[-58, 20], [-78, 15]]) { c.moveTo(-w, y - w); c.lineTo(0, y); c.lineTo(w, y - w); } c.stroke(); c.rotate(Math.PI / 3); } // 눈꽃 문장
+      c.fillStyle = '#ffffff'; c.beginPath(); for (const [x, y] of [[0, -34], [24, 0], [0, 34], [-24, 0]]) c.lineTo(x, y); c.fill(); c.shadowBlur = 0; c.fillStyle = '#4fc4ff'; c.beginPath(); for (const [x, y] of [[0, -34], [24, 0], [0, 34]]) c.lineTo(x, y); c.fill();
+    }), silk = new T.MeshLambertMaterial({ map: art, side: T.DoubleSide });
+    silk.onBeforeCompile = (s) => { s.uniforms.uT = K.time; s.vertexShader = s.vertexShader.replace('void main() {', 'uniform float uT; vec3 drape(vec2 q) { float d = 1. - q.y, a = (q.x - .5) * (1.9 - .25 * d), r = .3 + .2 * d; float w = sin(q.x * 15. + uT * 2.2) * .035 * d + sin(d * 6. - uT * 4.2 + q.x * 3.) * .05 * d; return vec3(sin(a) * (r + w), -d * .86, -cos(a) * (r + w) - .17 * d * d); } void main() {').replace('#include <beginnormal_vertex>', 'vec3 c0 = drape(uv), objectNormal = -normalize(cross(drape(uv + vec2(.01, 0.)) - c0, drape(uv + vec2(0., .01)) - c0));').replace('#include <begin_vertex>', 'vec3 transformed = c0;'); };
+    const cape = still(add(chest, cloth, silk, 0, 0.55, 0)); cape.frustumCulled = false;
+    for (const k of [-1, 1]) gem(chest, 0.05, k * 0.2, 0.55, 0.2);
+
+    const halo = new T.Sprite(new T.SpriteMaterial({ map: K.haloTex, color: '#3fb8ff', blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.28, fog: false })); halo.scale.setScalar(2); halo.position.set(0, 0.5, -0.5); chest.add(halo);
+    // 둘레에서 반짝이는 가루
+    const N = 22, dots = new T.BufferGeometry(), at = new Float32Array(N * 3), seed = new Float32Array(N); for (let i = 0; i < N; i++) { const a = i * 2.4, r = 0.5 + (i * 0.37 % 1) * 0.55; at.set([Math.sin(a) * r, (i * 0.618 % 1) * 1.7 - 0.35, Math.cos(a) * r], i * 3); seed[i] = i * 0.731 % 1; }
+    dots.setAttribute('position', new T.BufferAttribute(at, 3)); dots.setAttribute('seed', new T.BufferAttribute(seed, 1));
+    const dust = new T.Points(dots, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uT: K.time }, vertexShader: 'attribute float seed; uniform float uT; varying float a; void main(){ vec3 q = position; q.y += mod(uT * .22 + seed, 1.) * .5; a = pow(max(0., sin(uT * 2.6 + seed * 40.)), 3.); vec4 m = modelViewMatrix * vec4(q, 1.); gl_PointSize = min(34., 190. / max(1., -m.z)) * (.5 + .5 * a); gl_Position = projectionMatrix * m; }', fragmentShader: 'varying float a; void main(){ vec2 d = abs(gl_PointCoord - .5) * 2.; float s = max(0., 1. - (d.x + d.y)) * .6 + max(0., 1. - d.x * 9. - d.y) + max(0., 1. - d.y * 9. - d.x); gl_FragColor = vec4(vec3(.75, .95, 1.) * s * a, 1.); }' })); dust.frustumCulled = false; hip.add(dust);
   }
   // 보석 스킨의 투구, 복면, 뿔, 왕관과 망토
   function gemHat(K, f, id) {
@@ -410,11 +471,6 @@ globalThis.Boss = (() => {
     const ring = (n, r, y, fn) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; fn(Math.sin(a) * r, y, Math.cos(a) * r, i); } };
     const cape = (color, edge) => { const m = add(f.chest, new T.CylinderGeometry(0.3, 0.56, 1.02, 20, 1, true, Math.PI * 0.62, Math.PI * 0.76), K.matte(color, { side: T.DoubleSide }), 0, 0.02, 0); add(f.chest, new T.TorusGeometry(0.31, 0.06, 8, 24), edge, 0, 0.54, 0, 0.012).rotation.x = Math.PI / 2; return m; };
     f.hat.clear();
-    if (id === 'crystal') {
-      add(f.hat, new T.SphereGeometry(0.43, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.5), K.round('#e8fbff', '#7fb8dc'), 0, -0.12, 0, 0.016); add(f.hat, tube(0.44, 0.44, 0.07, 28), gold, 0, -0.1, 0);
-      for (const [x, h, z] of [[0, 0.62, 0], [-0.17, 0.42, 0.02], [0.17, 0.42, 0.02], [0, 0.4, -0.2]]) add(f.hat, cone(0.1, h, 5), K.bright(x || z ? '#8feaff' : '#d8fbff'), x, 0.24 + h * 0.36, z, 0.014).rotation.z = -x * 1.2;
-      add(f.hat, stone(0.08), K.bright('#3fc8ff'), 0, 0.02, 0.42); for (const k of [-1, 1]) add(f.chest, cone(0.12, 0.34, 5), K.bright('#8feaff'), k * 0.4, 0.55, 0, 0.014).rotation.z = -k * 0.5;
-    }
     if (id === 'sapphire') {
       add(f.hat, new T.SphereGeometry(0.43, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.52), K.round('#4f7dff', '#1b2f8f'), 0, -0.12, 0, 0.016); add(f.hat, tube(0.445, 0.445, 0.1, 28), '#8fb4ff', 0, -0.06, 0); add(f.hat, stone(0.09), K.bright('#bcd2ff'), 0, -0.05, 0.44);
       add(f.head, new T.CylinderGeometry(0.41, 0.34, 0.24, 28, 1, true), K.matte('#2343b8', { side: T.DoubleSide }), 0, 0.02, 0); for (const k of [-1, 1]) add(f.hat, box(0.1, 0.42, 0.03), '#4f7dff', k * 0.1, -0.22, -0.46, 0.012).rotation.z = k * 0.35;
