@@ -31,18 +31,30 @@ near100(sum(D.lucky.odds.map((o) => o[1])), '럭키블럭');
 near100(sum(D.crystal.odds.map((o) => o[1])), '크리스탈');
 D.farm.seeds.forEach((k) => { near100(sum(k.gifts.map((g) => g.p)), k.name); near100(sum(k.stock.map((x) => x[1])), k.name + ' 재고'); });
 
-// 크리스탈 럭키블럭: 보석 스킨만 나오고, 있는 것이 또 나오면 코인. 가게에서는 못 산다
+// 크리스탈 럭키블럭: 보석 스킨만 나오고, 있는 것이 또 나오면 돈
 {
-  const s = L.newState(), gems = D.skins.filter((k) => k.gem); s.coins = 1e6;
-  assert(gems.length === 4 && D.crystal.odds.every(([id]) => gems.some((k) => k.id === id)) && !L.useSkin(s, 'ruby') && s.coins === 1e6);
-  s.coins = 0; s.money = L.crystalPrice(s, 10);
+  const s = L.newState(), gems = D.skins.filter((k) => k.gem);
+  assert(gems.length === 4 && D.crystal.odds.every(([id]) => gems.some((k) => k.id === id)) && !L.useSkin(s, 'ruby') && s.skin === 'farmer');
+  s.money = L.crystalPrice(s, 10);
   const got = L.buyCrystal(s, 10, () => 0.1); // 열 개 모두 수정 기사
-  assert(s.money === 0 && got[0].coins === 0 && got.slice(1).every((g) => g.skin === 'crystal' && g.coins === 10) && s.coins === 90 && s.skins.join() === 'farmer,crystal');
+  assert(got[0].money === 0 && got.slice(1).every((g) => g.skin === 'crystal' && g.money === 300) && s.money === 2700 && s.skins.join() === 'farmer,crystal');
   assert(L.useSkin(s, 'crystal') && s.skin === 'crystal' && L.restore(JSON.parse(JSON.stringify(s))).skin === 'crystal');
   const n = {}, t = Object.assign(L.newState(), { money: 1e12 }); for (let i = 0; i < 2000; i++) for (const g of L.buyCrystal(t, 10)) n[g.skin] = (n[g.skin] || 0) + 1;
   for (const [id, p] of D.crystal.odds) assert(Math.abs(n[id] / 200 - p) < 1.5, id + ' ' + n[id] / 200);
-  assert(t.coins === sum(gems.map((k) => (n[k.id] - 1) * k.price)));
-  assert(L.checkOffer([['skin', 'diamond']]) && !L.checkOffer([['skin', 'farmer']])); s.trade = { id: 'x', give: [] }; L.endTrade(s, [['skin', 'diamond'], ['skin', 'crystal']]); assert(s.skins.join() === 'farmer,crystal,diamond' && s.coins === 100);
+  assert(t.money === 1e12 - 2000 * L.crystalPrice(t, 10) + sum(gems.map((k) => (n[k.id] - 1) * k.money)));
+  const mean = sum(D.crystal.odds.map(([id, p]) => p / 100 * gems.find((k) => k.id === id).money)); assert(mean < L.crystalPrice(t, 10) / 10, '중복만 나와도 돈이 안 불어난다 ' + mean);
+  const rich = L.newState(); rich.level = D.biomes[7].level; rich.skins.push('crystal'); rich.money = L.crystalPrice(rich, 1); assert(L.buyCrystal(rich, 1, () => 0)[0].money === 300 * D.biomes[7].money && rich.money === 300 * D.biomes[7].money);
+  assert(L.checkOffer([['skin', 'diamond']]) && !L.checkOffer([['skin', 'farmer']])); s.trade = { id: 'x', give: [] }; L.endTrade(s, [['skin', 'diamond'], ['skin', 'crystal']]); assert(s.skins.join() === 'farmer,crystal,diamond' && s.money === 3000);
+}
+// 없어진 인피니티 코인: 예전 기록의 코인은 한 번만 돈이 된다
+{
+  const a = L.restore({ money: 50, coins: 120, level: 1 }); assert(a.money === 50 + 3600 && !('coins' in a) && L.oldCoins({ coins: 120 }) === 120);
+  const b = L.restore(JSON.parse(JSON.stringify(a))); assert(b.money === a.money && L.oldCoins(b) === 0, '다시 불러와도 또 안 바뀐다');
+  assert(L.restore({ coins: 10, level: D.biomes[7].level }).money === 300 * D.biomes[7].money);
+  for (const bad of ['9', -5, NaN, null, {}, Infinity]) assert(L.restore({ coins: bad, money: 7 }).money === 7 && L.oldCoins({ coins: bad }) === 0); assert(L.oldCoins(null) === 0);
+  const t = L.restore({ trade: { id: 'q', give: [['coin', 20], ['char', 'green0', '', 2]] } }); assert(t.trade.give.length === 2 && L.endTrade(t, t.trade.give) && t.money === 600 && t.bag.green0 === 2, '맡겨 둔 코인은 돈으로 돌아온다');
+  assert(!L.lockTrade(L.newState(), 'r', [['coin', 1]]) && L.useCode(L.newState(), 'COIN') === null && L.restore({ skins: ['astro'], skin: 'astro' }).skin === 'astro');
+  const text = require('fs').readFileSync(__dirname + '/../js/main.js', 'utf8'); assert(!/s\.coins|pickCoin|D\.coin\b|D\.season/.test(text));
 }
 // 비밀 농장
 {
@@ -67,18 +79,18 @@ D.farm.seeds.forEach((k) => { near100(sum(k.gifts.map((g) => g.p)), k.name); nea
   // 꺼져 있는 동안에도 자란다
   s.farm.plots[2] = { seed: 'admin', at: now - 1e7, dur: 900000, wet: false }; const back = L.restore(JSON.parse(JSON.stringify(s)));
   assert.deepStrictEqual(back.farm, s.farm); assert(L.growth(back, 2).ready);
-  // 나오는 것마다 제대로 들어온다. 이미 있으면 씨앗값이나 코인
+  // 나오는 것마다 제대로 들어온다. 이미 있으면 돈
   for (const k of D.farm.seeds) {
     let p = 0;
     for (const g of k.gifts) {
-      const f = L.newState(), again2 = () => { f.farm.plots[0] = { seed: k.id, at: 0, dur: 1, wet: false }; return L.harvest(f, 0, () => (p + g.p / 2) / 100); }, a = again2(), m = f.money, c = f.coins, b = again2(); p += g.p;
+      const f = L.newState(), again2 = () => { f.farm.plots[0] = { seed: k.id, at: 0, dur: 1, wet: false }; return L.harvest(f, 0, () => (p + g.p / 2) / 100); }, a = again2(), m = f.money, b = again2(); p += g.p;
       assert(a.gift === g && !f.farm.plots[0]);
-      if (g.money) assert(f.money === 2 * g.money); if (g.coins) assert(f.coins === 2 * g.coins);
+      if (g.money) assert(f.money === 2 * g.money); if (g.seed) assert(f.farm.seeds[g.seed] === 2 * g.n && f.money === 0);
       if (g.axe) assert(f.axes.includes(g.axe) && a.axe === g.axe && b.back === g.axe && f.money - m === k.price);
-      if (g.skin) assert(f.skins.includes(g.skin) && a.skin === g.skin && b.had === g.skin && f.coins - c === D.skins.find((x) => x.id === g.skin).price);
+      if (g.skin) assert(f.skins.includes(g.skin) && a.skin === g.skin && b.had === g.skin && f.money - m === D.skins.find((x) => x.id === g.skin).money);
       if (g.rarity) assert(D.chars[a.char.id].rarity === g.rarity && a.char.id.startsWith('green') && f.bag[a.char.id] === 2);
     }
-    const worth = sum(k.gifts.map((g) => g.p / 100 * (g.money || (g.axe ? k.price : g.rarity ? D.rarities[g.rarity].value : 0)))); // 씨앗만 사서 돈이 불어나지 않는다
+    const worth = sum(k.gifts.map((g) => g.p / 100 * (g.money || (g.axe ? k.price : g.rarity ? D.rarities[g.rarity].value : g.seed ? g.n * D.farm.seeds.find((x) => x.id === g.seed).price : D.skins.find((x) => x.id === g.skin).money)))); // 씨앗만 사서 돈이 불어나지 않는다
     assert(worth < k.price, `${k.name} 평균 ${worth} / 값 ${k.price}`); console.log(k.name, '값', k.price, '평균 돈', Math.round(worth));
   }
   for (const bad of [null, 5, 'x', [], { plots: 'x', seeds: 3, can: 99, rain: -1 }, { plots: [{ seed: 'nope', at: 1 }, { seed: 'basic' }, { seed: 'basic', at: 9e15, dur: 9e15 }], bought: { basic: -5 }, slot: 'a' }]) {
@@ -124,8 +136,7 @@ assert(!L.buyAxe(s) && s.axe === 0); assert.strictEqual(L.buyCrystal(s, 1), null
 assert(!L.useSkin(s, 'cowboy') && s.skin === 'farmer');
 s.money = 400; assert(L.buyAxe(s) && s.axe === 1 && s.money === 0);
 assert(L.equipAxe(s, 0) && !L.equipAxe(s, 2));
-s.coins = 40; assert(L.useSkin(s, 'cowboy') && s.coins === 10);
-assert(L.useSkin(s, 'farmer') && L.useSkin(s, 'cowboy') && s.coins === 10, '가진 스킨은 무료');
+s.skins.push('cowboy'); assert(L.useSkin(s, 'cowboy') && L.useSkin(s, 'farmer') && L.useSkin(s, 'cowboy') && s.skin === 'cowboy' && !L.useSkin(s, 'nope'));
 assert(L.spawnBox(s) && !L.spawnBox(s));
 assert.strictEqual(L.buyCrystal(Object.assign(L.newState(), { money: 1e6 }), 10).length, 10);
 
@@ -153,21 +164,21 @@ assert(s.queue.length === 4);
 assert(!L.travel(s, 1)); const up = L.addXp(s, D.xpNeed(1) + D.xpNeed(2) + D.xpNeed(3)); assert(up.unlocked[0].name === '불꽃' && L.travel(s, 1));
 for (let i = 0; i < 5000; i++) assert(D.chars[L.newOrder(s).id].rarity < 5);
 s = L.newState(); L.newOrder(s);
-assert.strictEqual(L.claimQuest(s, 'coin'), null); for (let i = 0; i < 15; i++) L.pickCoin(s);
-assert(L.claimQuest(s, 'coin') && s.money === 100 && s.coins === 15 && !L.claimQuest(s, 'coin') && L.quest(s, 'coin').got);
+assert(L.claimQuest(s, 'fuse') === null && L.claimQuest(s, 'coin') === null && D.quests.length === 3); s.stats.fuse = 3;
+assert(L.claimQuest(s, 'fuse') && s.money === 100 && !L.claimQuest(s, 'fuse') && L.quest(s, 'fuse').got);
 { // 다 깨면 다음 날 새로 채워진다
   const real = Date.now; let now = Date.parse('2027-01-01T23:59:00+09:00'); Date.now = () => now;
-  const t = L.newState(); t.stats = { shake: 25, deliver: 8, fuse: 3, coin: 15 };
-  ['shake', 'deliver', 'fuse'].forEach((id) => assert(L.claimQuest(t, id)));
+  const t = L.newState(); t.stats = { shake: 25, deliver: 8, fuse: 3 };
+  ['shake', 'deliver'].forEach((id) => assert(L.claimQuest(t, id)));
   now += 3 * 86400000; assert(!L.refillQuests(t) && t.quests.shake === 1, '덜 깼으면 그대로');
-  assert(L.claimQuest(t, 'coin') && L.questsOver(t) && !L.refillQuests(t) && L.refillLeft() === 60000 && L.restore(JSON.parse(JSON.stringify(t))).questDay === t.questDay);
+  assert(L.claimQuest(t, 'fuse') && L.questsOver(t) && !L.refillQuests(t) && L.refillLeft() === 60000 && L.restore(JSON.parse(JSON.stringify(t))).questDay === t.questDay);
   t.stats.shake += 9; now += 60000; const r = L.restore(JSON.parse(JSON.stringify(t)));
   assert(L.refillQuests(r) && !L.refillQuests(r) && L.quest(r, 'shake').now === 0 && !L.claimQuest(r, 'shake'), '밤 12시에 0부터');
   r.stats.shake += 20; assert(L.claimQuest(r, 'shake') && !L.questsOver(r));
-  const old = L.restore({ stats: { shake: 70, coin: 5 }, quests: { shake: 2 } }); assert(L.quest(old, 'shake').now === 10 && L.quest(old, 'coin').now === 5, '예전 저장은 하던 만큼 이어진다');
+  const old = L.restore({ stats: { shake: 70, deliver: 5, coin: 9 }, quests: { shake: 2 } }); assert(L.quest(old, 'shake').now === 10 && L.quest(old, 'deliver').now === 5, '예전 저장은 하던 만큼 이어진다');
   Date.now = real;
 }
-assert(L.useCode(s, ' coin ').coins === 10 && L.useCode(s, 'COIN') === 'used' && L.useCode(s, 'constructor') === null);
+assert(L.useCode(s, ' 농부 ').money === 500 && L.useCode(s, '농부') === 'used' && L.useCode(s, 'constructor') === null);
 assert(L.useCode(s, '납품').skins.length === 1);
 { // 카운트다운
   const at = Date.parse('2027-01-01T01:00:00Z'); // 한국 시간 1월 1일 아침 10시
@@ -311,15 +322,15 @@ const full = L.restore(JSON.parse(JSON.stringify(s))); assert.deepStrictEqual(fu
     const sum = {}, add = (k, n) => { sum[k] = (sum[k] || 0) + n; if (!sum[k]) delete sum[k]; };
     for (const p of list) {
       for (const id in p.bag) { add(id, L.ofKind(p, id, '')); for (const k in p.traits[id]) add(id + k, p.traits[id][k]); }
-      p.axes.forEach((i) => i && add('axe' + i, 1)); p.skins.forEach((i) => i !== 'farmer' && add('skin' + i, 1)); add('coin', p.coins);
-      for (const [t, a, k, n] of p.trade?.give || []) add(t === 'char' ? a + k : t === 'coin' ? 'coin' : t + a, t === 'char' ? n : t === 'coin' ? a : 1);
+      p.axes.forEach((i) => i && add('axe' + i, 1)); p.skins.forEach((i) => i !== 'farmer' && add('skin' + i, 1));
+      for (const [t, a, k, n] of p.trade?.give || []) add(t === 'char' ? a + k : t + a, t === 'char' ? n : 1);
     }
     return sum;
   };
-  const make = (axes, skins) => { const p = L.newState(); p.coins = 50; p.axes = axes; p.axe = axes[axes.length - 1]; p.skins = ['farmer', ...skins]; p.skin = p.skins[p.skins.length - 1]; for (let i = 0; i < 6; i++) { const id = ids[rnd(54)]; p.bag[id] = 5; p.traits[id] = { m: 1, mr: 2 }; p.seen[id] = true; } return p; };
+  const make = (axes, skins) => { const p = L.newState(); p.axes = axes; p.axe = axes[axes.length - 1]; p.skins = ['farmer', ...skins]; p.skin = p.skins[p.skins.length - 1]; for (let i = 0; i < 6; i++) { const id = ids[rnd(54)]; p.bag[id] = 5; p.traits[id] = { m: 1, mr: 2 }; p.seen[id] = true; } return p; };
   const offer = (p) => {
     const out = []; for (const id of Object.keys(p.bag).slice(0, 3)) for (const k of ['', 'm', 'mr']) { const n = L.ofKind(p, id, k); if (n && rnd(2) && out.length < 5) out.push(['char', id, k, 1 + rnd(n)]); }
-    if (rnd(2) && p.axes.length > 1) out.push(['axe', p.axes[1 + rnd(p.axes.length - 1)]]); if (rnd(2) && p.skins.length > 1) out.push(['skin', p.skins[1]]); if (rnd(2) && p.coins) out.push(['coin', 1 + rnd(p.coins)]);
+    if (rnd(2) && p.axes.length > 1) out.push(['axe', p.axes[1 + rnd(p.axes.length - 1)]]); if (rnd(2) && p.skins.length > 1) out.push(['skin', p.skins[1]]);
     return out;
   };
   const copy = (p) => L.restore(JSON.parse(JSON.stringify(p))); // 새로고침
@@ -334,7 +345,7 @@ const full = L.restore(JSON.parse(JSON.stringify(s))); assert.deepStrictEqual(fu
       assert.deepStrictEqual(all(pair), before); for (const p of pair) { assert(p.axes.includes(p.axe) && p.skins.includes(p.skin) && !p.trade); for (const id in p.bag) assert(L.ofKind(p, id, '') >= 0); }
     }
   }
-  const t = L.newState(); t.coins = 5; t.bag.ice4 = 2;
+  const t = L.newState(); t.bag.ice4 = 2;
   for (const bad of [[['char', 'ice4', '', 3]], [['coin', 6]], [['axe', 1]], [['skin', 'astro']]]) assert(L.checkOffer(bad) && !L.lockTrade(t, 'a', bad) && !t.trade && t.bag.ice4 === 2);
   for (const bad of [null, {}, 'x', [1], [['char', 'constructor', '', 1]], [['char', 'ice4', 'zz', 1]], [['char', 'ice4', '', 0.5]], [['char', 'ice4', '', -1]], [['char', ['ice4'], '', 1]], [['axe', 0]], [['axe', 9]], [['axe', '1']], [['skin', 'farmer']], [['coin', 0]], [['coin', 1], ['coin', 2]], [['char', 'ice4', '', 1], ['char', 'ice4', '', 1]], Array(9).fill(['coin', 1])]) assert.strictEqual(L.checkOffer(bad), null, JSON.stringify(bad));
   assert.deepStrictEqual(L.restore({ bestAxe: 3, axe: 2 }).axes, [0, 1, 2, 3], '예전 저장의 도끼'); assert(L.restore({ bestAxe: 3, axe: 2 }).axe === 2 && L.restore({ axes: [4, 'x'], axe: 1 }).axe === 0);

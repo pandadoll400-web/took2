@@ -11,9 +11,9 @@ globalThis.Logic = (() => {
     return {
       money: 0, xp: 0, level: 1, biome: 0, bag: {}, seen: {},
       axe: 0, axes: [0], skins: ['farmer'], skin: 'farmer',
-      boxSpawned: false, coins: 0, stats: { shake: 0, deliver: 0, fuse: 0, coin: 0 },
-      quests: { shake: 0, deliver: 0, fuse: 0, coin: 0 }, // 1 = 보상을 받았다
-      questFrom: { shake: 0, deliver: 0, fuse: 0, coin: 0 }, questDay: 0, // 이번 퀘스트가 시작될 때의 stats, 다 깬 날(0이면 아직)
+      boxSpawned: false, stats: { shake: 0, deliver: 0, fuse: 0 },
+      quests: { shake: 0, deliver: 0, fuse: 0 }, // 1 = 보상을 받았다
+      questFrom: { shake: 0, deliver: 0, fuse: 0 }, questDay: 0, // 이번 퀘스트가 시작될 때의 stats, 다 깬 날(0이면 아직)
       codes: [], gifts: {}, order: null, queue: [], lines: {}, ground: [], sound: true,
       events: Object.fromEntries(Object.keys(D.events).map((id) => [id, 0])), // 특성이 끝나는 시각(ms)
       // 가방 속 캐릭터에 붙은 특성 개수. { id: { m: 메테오, r: 무지개, mr: 둘 다 } }, 합은 bag 이하
@@ -26,6 +26,7 @@ globalThis.Logic = (() => {
     };
   }
 
+  const oldCoins = (raw) => (raw && Number.isFinite(raw.coins) ? Math.min(1e9, Math.max(0, Math.floor(raw.coins))) : 0); // 예전 저장의 코인 개수
   // 저장 데이터가 깨졌거나 예전 버전이어도 안전한 상태로 만든다.
   function restore(raw) {
     const s = newState();
@@ -52,10 +53,10 @@ globalThis.Logic = (() => {
     const old = int(raw.bestAxe, 0, D.axes.length - 1, 0);
     s.axes = D.axes.map((_, i) => i).filter((i) => !i || (Array.isArray(raw.axes) ? raw.axes.includes(i) : i <= old));
     s.axe = s.axes.includes(raw.axe) ? raw.axe : 0;
-    s.skins = D.skins.filter((k) => k.price === 0 || (Array.isArray(raw.skins) && raw.skins.includes(k.id))).map((k) => k.id);
+    s.skins = D.skins.filter((k) => k.id === 'farmer' || (Array.isArray(raw.skins) && raw.skins.includes(k.id))).map((k) => k.id);
     if (s.skins.includes(raw.skin)) s.skin = raw.skin;
     s.boxSpawned = raw.boxSpawned === true;
-    s.coins = int(raw.coins, 0, 1e9, 0);
+    s.money += oldCoins(raw) * D.coinMoney * topMoney(s); // 인피니티 코인은 없어졌다. 새로 저장하면 기록에서도 사라진다
     for (const q of D.quests) {
       s.stats[q.id] = int(raw.stats && raw.stats[q.id], 0, 1e12, 0);
       const got = int(raw.quests && raw.quests[q.id], 0, 1e6, 0);
@@ -280,24 +281,17 @@ globalThis.Logic = (() => {
     s.axe = i;
     return true;
   }
-  // 없는 스킨이면 사고, 있는 스킨이면 입는다.
   function useSkin(s, id) {
-    const skin = D.skins.find((k) => k.id === id);
-    if (!skin) return false;
-    if (!s.skins.includes(id)) {
-      if (skin.gem || s.coins < skin.price) return false;
-      s.coins -= skin.price;
-      s.skins.push(id);
-    }
+    if (!s.skins.includes(id)) return false;
     s.skin = id;
     return true;
   }
 
-  // 스킨을 얻는다. 이미 있으면 그 값만큼 코인을 받는다. 돌려주는 값의 coins: 대신 받은 코인(새 스킨이면 0)
+  // 스킨을 얻는다. 이미 있으면 돈을 받는다. 돌려주는 값의 money: 대신 받은 돈(새 스킨이면 0)
   function gainSkin(s, id) {
-    const old = s.skins.includes(id), { price } = D.skins.find((k) => k.id === id);
-    if (old) s.coins += price; else s.skins = D.skins.map((k) => k.id).filter((k) => k === id || s.skins.includes(k));
-    return { skin: id, coins: old ? price : 0 };
+    const old = s.skins.includes(id), money = D.skins.find((k) => k.id === id).money * topMoney(s);
+    if (old) s.money += money; else s.skins = D.skins.map((k) => k.id).filter((k) => k === id || s.skins.includes(k));
+    return { skin: id, money: old ? money : 0 };
   }
   const topMoney = (s) => D.biomes.filter((b) => b.level <= s.level).pop().money; // 연 최고 지형의 돈 배수
   function crystalPrice(s, n) {
@@ -352,15 +346,15 @@ globalThis.Logic = (() => {
     p.wet = true; p.dur -= Math.round(g.left * gearCut(s, 'can'));
     return true;
   }
-  // 다 자란 것을 거둔다. { seed, gift, ... }: money, coins, char(add의 결과), axe, skin 가운데 하나. back: 이미 있는 도끼라 돈으로 받았다
+  // 다 자란 것을 거둔다. { seed, gift, ... }: money, char(add의 결과), axe, skin 가운데 하나. 씨앗은 gift에 있다. back, had: 이미 있는 도끼나 스킨이라 돈으로 받았다
   function harvest(s, i, rng = Math.random) {
     const p = s.farm.plots[i];
     if (!growth(s, i)?.ready) return null;
     const seed = seedOf(p.seed), gift = pick(seed.gifts.map((g) => [g, g.p]), rng), out = { seed: seed.id, gift };
     s.farm.plots[i] = null;
     if (gift.money) s.money += out.money = farmPrice(s, gift.money);
-    if (gift.coins) s.coins += out.coins = gift.coins;
-    if (gift.skin) { const r = gainSkin(s, gift.skin); if (r.coins) Object.assign(out, { coins: r.coins, had: gift.skin }); else out.skin = gift.skin; }
+    if (gift.seed) s.farm.seeds[gift.seed] = (s.farm.seeds[gift.seed] || 0) + gift.n;
+    if (gift.skin) { const r = gainSkin(s, gift.skin); if (r.money) Object.assign(out, { money: r.money, had: gift.skin }); else out.skin = gift.skin; }
     if (gift.axe) { if (s.axes.includes(gift.axe)) { s.money += out.money = farmPrice(s, seed.price); out.back = gift.axe; } else { gainAxe(s, gift.axe); out.axe = gift.axe; } }
     if (gift.rarity) { const open = D.biomes.map((b, k) => k).filter((k) => D.biomes[k].level <= s.level); out.char = add(s, charId(open[Math.floor(rng() * open.length)], gift.rarity)); }
     return out;
@@ -455,8 +449,6 @@ globalThis.Logic = (() => {
     return true;
   }
 
-  function pickCoin(s) { s.coins++; s.stats.coin++; }
-
   function quest(s, id) {
     const q = D.quests.find((x) => x.id === id), got = s.quests[id] > 0;
     const top = D.biomes.filter((b) => b.level <= s.level).pop();
@@ -477,20 +469,20 @@ globalThis.Logic = (() => {
     if (!D.quests.some((q) => q.id === id)) return null;
     const q = quest(s, id);
     if (!q.done) return null;
-    s.quests[id] = 1; s.money += q.money; s.coins += q.coins;
+    s.quests[id] = 1; s.money += q.money;
     if (questsOver(s)) s.questDay = dayOf(Date.now());
     return q;
   }
 
-  // 결과: 'used' | null(없는 코드) | { money, coins, skins }
+  // 결과: 'used' | null(없는 코드) | { money, skins }
   function useCode(s, text, rng) {
     const code = String(text).trim().toUpperCase();
     if (!has(D.codes, code)) return null;
     if (s.codes.includes(code)) return 'used';
     s.codes.push(code);
-    const { money = 0, coins = 0, crystal = 0 } = D.codes[code];
-    s.money += money; s.coins += coins;
-    return { money, coins, skins: crystal ? openCrystal(s, crystal, rng) : [] };
+    const { money = 0, crystal = 0 } = D.codes[code];
+    s.money += money;
+    return { money, skins: crystal ? openCrystal(s, crystal, rng) : [] };
   }
 
   // 화면 위쪽 카운트다운 글자. 끝나고 한참 지났으면 빈 글자
@@ -508,7 +500,8 @@ globalThis.Logic = (() => {
   }
 
   /* ---------- 거래 ----------
-     물건: ['char', 캐릭터 id, 특성 묶음, 개수] | ['axe', 번호] | ['skin', id] | ['coin', 개수] */
+     물건: ['char', 캐릭터 id, 특성 묶음, 개수] | ['axe', 번호] | ['skin', id]
+     ['coin', 개수]는 예전 버전에서 올린 인피니티 코인. 새로 올릴 수는 없고, 받으면 돈이 된다 */
   // 서버나 저장에서 온 물건 목록을 검사한다. 이상하면 null
   function checkOffer(raw) {
     if (!Array.isArray(raw) || raw.length > D.trade.slots) return null;
@@ -519,7 +512,7 @@ globalThis.Logic = (() => {
       let item = null;
       if (type === 'char' && typeof a === 'string' && has(D.chars, a) && (k === '' || KINDS.includes(k)) && many(n)) item = [type, a, k, n];
       if (type === 'axe' && Number.isInteger(a) && a > 0 && D.axes[a]) item = [type, a];
-      if (type === 'skin' && D.skins.some((q) => q.id === a && q.price)) item = [type, a];
+      if (type === 'skin' && D.skins.some((q) => q.id === a && q.money)) item = [type, a];
       if (type === 'coin' && many(a)) item = [type, a];
       const key = type === 'coin' ? type : [type, a, k].join();
       if (!item || used.has(key)) return null;
@@ -527,7 +520,7 @@ globalThis.Logic = (() => {
     }
     return out;
   }
-  const owns = (s, [type, a, k, n]) => (type === 'char' ? ofKind(s, a, k) >= n : type === 'axe' ? s.axes.includes(a) : type === 'skin' ? s.skins.includes(a) : s.coins >= a);
+  const owns = (s, [type, a, k, n]) => (type === 'char' ? ofKind(s, a, k) >= n : type === 'axe' ? s.axes.includes(a) : type === 'skin' && s.skins.includes(a));
   const hasOffer = (s, give) => give.every((x) => owns(s, x));
   // 이미 있어서 받을 수 없는 도끼나 스킨의 이름
   function cantReceive(s, get) {
@@ -545,7 +538,6 @@ globalThis.Logic = (() => {
       }
       if (type === 'axe') { s.axes = s.axes.filter((i) => i !== a); if (s.axe === a) s.axe = bestAxe(s); }
       if (type === 'skin') { s.skins = s.skins.filter((i) => i !== a); if (s.skin === a) s.skin = 'farmer'; }
-      if (type === 'coin') s.coins -= a;
     }
     s.trade = { id, give };
     return true;
@@ -562,7 +554,7 @@ globalThis.Logic = (() => {
       // 그사이에 같은 것이 생겼으면 상점 값만큼 받는다
       if (type === 'axe') { if (s.axes.includes(a)) s.money += D.axes[a].price; else gainAxe(s, a); }
       if (type === 'skin') { gainSkin(s, a); }
-      if (type === 'coin') s.coins += a;
+      if (type === 'coin') s.money += a * D.coinMoney * topMoney(s);
     }
     return true;
   }
@@ -576,6 +568,6 @@ globalThis.Logic = (() => {
     return { n: s.boss[id], vials: s.vials[id], next: escaping(s) };
   }
 
-  return { logBar, logHit, logPass, logBest, logPlan, logCount, logRank, bossWin, escaping, canFight, bestAxe, axeShop, ofKind, checkOffer, owns, hasOffer, cantReceive, lockTrade, endTrade, newState, restore, pick, charId, worth, count, traits, eventLeft, eventOn, setEvent, joinEvent, lasts, traitIds: TRAITS, aim, strike, snapPick, dropOdds, fish, maxZone, raidRow, raidWin, shake, collect, newOrder, reward, fillLine, fillLines, deliver, addXp, buyAxe, equipAxe, useSkin,
-    crystalPrice, buyCrystal, topMoney, farmPrice, seedStock, seedLeft, stockWait, buySeed, buyGear, plant, growth, water, harvest, spawnBox, fusionOdds, canFuse, fuse, travel, pickCoin, quest, claimQuest, questsOver, refillLeft, refillQuests, useCode, useGift, countdown, moneyBonus, secrets };
+  return { oldCoins, logBar, logHit, logPass, logBest, logPlan, logCount, logRank, bossWin, escaping, canFight, bestAxe, axeShop, ofKind, checkOffer, owns, hasOffer, cantReceive, lockTrade, endTrade, newState, restore, pick, charId, worth, count, traits, eventLeft, eventOn, setEvent, joinEvent, lasts, traitIds: TRAITS, aim, strike, snapPick, dropOdds, fish, maxZone, raidRow, raidWin, shake, collect, newOrder, reward, fillLine, fillLines, deliver, addXp, buyAxe, equipAxe, useSkin,
+    crystalPrice, buyCrystal, topMoney, farmPrice, seedStock, seedLeft, stockWait, buySeed, buyGear, plant, growth, water, harvest, spawnBox, fusionOdds, canFuse, fuse, travel, quest, claimQuest, questsOver, refillLeft, refillQuests, useCode, useGift, countdown, moneyBonus, secrets };
 })();

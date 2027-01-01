@@ -3,7 +3,10 @@
   const D = DATA, L = Logic, $ = (id) => document.getElementById(id);
   // 관리자 계정의 레벨
   const crown = (x) => { if (Cloud.isAdmin() && x.level < D.adminLevel) { x.level = D.adminLevel; x.xp = 0; } return x; };
-  let s = crown(L.restore(Save.load()));
+  // 기록을 읽는다. 예전 기록의 인피니티 코인은 restore가 돈으로 바꿔 준다
+  let swapped = 0;
+  const read = (raw) => { swapped = L.oldCoins(raw) || swapped; return crown(L.restore(raw)); };
+  let s = read(Save.load());
   L.fillLine(s);
 
   // 맵 좌표: 가로 400, 지형 하나의 높이 Z. 초록이 맨 아래, 위로 갈수록 다음 지형.
@@ -24,7 +27,6 @@
     tree: { at: [200, 290], stand: [200, 300] },
     guest: { at: [190, 576], stand: [178, 622] }, // 줄의 맨 앞
     machine: { at: [58, 452], stand: [78, 470] }, // 순위판 아래, 손님 줄 위
-    sign: { at: [350, 262], stand: [334, 284] },
     board: { at: [52, 214], stand: [62, 232] },
     fish: { at: [200, 660], stand: [200, 652] }, // 맨 아래 레드카펫. 낚시터가 열리면 들어갈 수 있다
     portal: { at: [338, 418], stand: [338, 412] }, // 초록 지형과 암흑 세계에 하나씩
@@ -37,7 +39,7 @@
     ...Object.fromEntries(Array.from({ length: D.farm.plots }, (_, i) => [78 + (i % 3) * 122, 302 + Math.floor(i / 3) * 109]).map(([x, y], i) => ['plot' + i, { at: [x, y], stand: [x, y + 12], farm: true }])),
     ...Object.fromEntries(BEASTS.map((b, i) => ['cage' + i, { at: [42 + i * 79, 300], stand: [42 + i * 79, 322], lab: true }])),
   };
-  const labels = { tree: '👆 클릭!', machine: '⚗️ 퓨즈', sign: '🪙 코인 샵', board: '🏆 순위', fish: '🎣 낚시터', portal: '🌀 포탈', hole: '🕳️ 구멍', ladder: '🪜 올라가기', farm: '🌱 농장으로', home: '🚪 돌아가기', seeds: '🌱 씨앗 상점', gear: '🔧 장비 상점' };
+  const labels = { tree: '👆 클릭!', machine: '⚗️ 퓨즈', board: '🏆 순위', fish: '🎣 낚시터', portal: '🌀 포탈', hole: '🕳️ 구멍', ladder: '🪜 올라가기', farm: '🌱 농장으로', home: '🚪 돌아가기', seeds: '🌱 씨앗 상점', gear: '🔧 장비 상점' };
   BEASTS.forEach((b, i) => { labels['cage' + i] = '🔒 ' + b.name; });
 
   const world = $('world'), els = {}, zones = [];
@@ -49,7 +51,7 @@
   const GAP = 40;
   const keys = new Set();
   let shaking = false, shakeT = 0, bitT = 0, near = null;
-  let coins = [], coinT = 2, bannerT, shownMoney = s.money;
+  let bannerT, shownMoney = s.money;
   let raid = null, here = s.biome; // 성난 농부 미니게임, 지금 서 있는 지형(잠긴 지형일 수도 있다)
   let fishing = null, cutting = false, messageText = '';
   let panel = null, tab = '', fuseSlots = [], confirmReset = false, codeText = '';
@@ -112,7 +114,7 @@
   }
   function pop(html, x, y, color = '#fff') {
     const el = make('pop', html);
-    put(el, x, y, 9999);
+    put(el, x, y, 99999);
     el.style.color = color; el.style.setProperty('--c', color);
     setTimeout(() => el.remove(), 1200);
   }
@@ -153,7 +155,7 @@
       const hit = make('treeHit', '', world, 'button');
       hit.dataset.go = 'tree'; hit.setAttribute('aria-label', '나무 흔들기');
       put(hit, 92, top + 4, top + 291); parts.push(hit);
-      for (const name of ['sign', ...(i ? [] : ['machine', 'board'])]) { // 퓨즈 머신은 초록 지형에 하나만
+      for (const name of i ? [] : ['machine', 'board']) { // 퓨즈 머신은 초록 지형에 하나만
         const el = make('thing ' + name, Art[name](), world, 'button');
         el.dataset.go = name;
         put(el, spots[name].at[0], top + spots[name].at[1]); parts.push(el);
@@ -179,7 +181,6 @@
     $('nav').innerHTML = [['bag', '인벤토리'], ['shop', '상점'], ['quest', '퀘스트'], ['trade', '거래'], ['guild', '길드'], ['code', '코드'], ['warp', '워프']]
       .map(([id, n]) => `<button class="${id}" data-open="${id}"><span>${Art.icon(id)}</span>${n}</button>`).join('');
     $('cashIcon').innerHTML = Art.cash();
-    $('coinIcon').innerHTML = Art.wingCoin();
     $('userIcon').innerHTML = Art.icon('user');
   }
   function buildLab() {
@@ -244,6 +245,7 @@
   let farmT = 0, dropT = 0, stockSlot = 0;
   function tickFarm(dt) {
     const tester = Cloud.isTester();
+    flag(Stage.canvas, 'top', inFarm); // 농장의 물건보다 앞에 그린다
     show(els.farm, tester && !!zones[ROT].show); padProps.forEach((el) => flag(el, 'away', tester));
     if (!inFarm) return;
     if ((farmT -= dt) <= 0) {
@@ -279,7 +281,7 @@
     if (g.ready) { reap(i, at); return; }
     if (!s.farm.can) { toast(`${mmss(g.left)} 뒤에 다 자라요. 물뿌리개가 있으면 빨라져요`); beep(180); return; }
     if (!L.water(s, i)) { toast(`물은 이미 줬어요. ${mmss(g.left)} 남았어요`); beep(180); return; }
-    const can = make('thing pour', Art.can(s.farm.can)); put(can, x + 42, at.y - 20, 9999); setTimeout(() => can.remove(), 1300);
+    const can = make('thing pour', Art.can(s.farm.can)); put(can, x + 42, at.y - 20, 99998); setTimeout(() => can.remove(), 1300);
     for (let k = 0; k < 26; k++) setTimeout(() => drip(x + 8 + Math.random() * 12, at.y - 42, -14 + Math.random() * 28, 62 + Math.random() * 14, .42), 300 + k * 28);
     setTimeout(() => { renderFarm(); if (inFarm) pop(`-${mmss(g.left - L.growth(s, i).left)}`, x, at.y - 40, '#8fe0ff'); }, 700);
     beep(520, 480, 560, 500); Cloud.soon(); refresh();
@@ -289,10 +291,10 @@
     puff(at.x, at.y - 46, [seed.color, '#fff', '#ffe14a'], 26); renderFarm(); Cloud.soon(); beep(440, 660, 880, 1320);
     if (r.char && D.chars[r.char.id].rarity >= 2) reveal([r.char], seed.name + '에서 나왔어요!');
     else if (r.char) pop(`<span class="pic">${Art.char(r.char.id)}</span>${D.chars[r.char.id].name}`, at.x, at.y - 30, rar(r.char.id).color);
-    else if (r.skin) gemShow([{ skin: r.skin, coins: 0 }], seed.name + '에서 나왔어요!');
-    else if (r.had) gemShow([{ skin: r.had, coins: r.coins }], seed.name + '에서 나왔어요!');
+    else if (r.skin) gemShow([{ skin: r.skin, money: 0 }], seed.name + '에서 나왔어요!');
+    else if (r.had) gemShow([{ skin: r.had, money: r.money }], seed.name + '에서 나왔어요!');
     else if (r.axe) { renderFarmer(); prize({ color: D.axes[r.axe].color, tag: '도끼', art: Art.axe(r.axe), name: D.axes[r.axe].name, note: seed.name + '에서 나왔어요!' }); }
-    else if (r.coins) { pop(`<span class="pic">${Art.wingCoin()}</span>+${r.coins}`, at.x, at.y - 30, '#ffd84a'); bump('.pill.coin'); }
+    else if (gift.seed) { const got = D.farm.seeds.find((k) => k.id === gift.seed); pop(`<span class="pic">${Art.seedBag(got.id)}</span>${got.name} +${gift.n}`, at.x, at.y - 62, '#fff'); }
     else { pop(`+${fmt(r.money)}원`, at.x, at.y - 30, '#ffd84a'); bump('.pill.cash'); if (r.back) toast(`${D.axes[r.back].name}가 나왔지만 이미 있어서 돈으로 받았어요`); if (gift.p < 40) puff(at.x, at.y - 46, ['#ffd84a', '#fff3a8'], 20, 110); }
     refresh();
   }
@@ -304,7 +306,6 @@
 
   /* ---------- 화면 갱신 ---------- */
   function renderHud() {
-    $('coins').textContent = fmt(s.coins);
     $('level').textContent = 'LV. ' + s.level;
     $('userName').textContent = Cloud.user()?.name || '로그인';
     $('adminBtn').hidden = !Cloud.isAdmin(); $('testBtn').hidden = !Cloud.isTester();
@@ -432,7 +433,7 @@
   }
   // 캐릭터가 아닌 선물(도끼)
   function prize(p) { reveals.push({ prize: p }); stopMoving(); if ($('reveal').hidden) nextReveal(); }
-  // 크리스탈 럭키블럭. list: [{ skin, coins: 이미 있어서 대신 받은 코인 }], from: 크리스탈이 아닌 데서 나왔을 때의 설명
+  // 크리스탈 럭키블럭. list: [{ skin, money: 이미 있어서 대신 받은 돈 }], from: 크리스탈이 아닌 데서 나왔을 때의 설명
   function gemShow(list, from = '') { reveals.push({ gems: list, from }); Cloud.soon(); stopMoving(); if ($('reveal').hidden) nextReveal(); }
   let gem = null; // 아직 안 깨진 크리스탈
   const gemOdds = (id) => D.crystal.odds.find((o) => o[0] === id)?.[1] ?? 100, skinOf = (id) => D.skins.find((k) => k.id === id);
@@ -447,15 +448,15 @@
     step();
   }
   function openGem() {
-    const { gems, from } = gem, best = gems.reduce((a, b) => (gemOdds(b.skin) < gemOdds(a.skin) ? b : a)), skin = skinOf(best.skin), coins = gems.reduce((n, g) => n + g.coins, 0), fresh = gems.filter((g) => !g.coins).length;
-    const flip = (g, i = 0) => (g.coins ? `<span class="turned" style="animation-delay:${.9 + i * .07}s">${Art.wingCoin()}<b>+${g.coins}</b></span>` : '');
+    const { gems, from } = gem, best = gems.reduce((a, b) => (gemOdds(b.skin) < gemOdds(a.skin) ? b : a)), skin = skinOf(best.skin), money = gems.reduce((n, g) => n + g.money, 0), fresh = gems.filter((g) => !g.money).length;
+    const flip = (g, i = 0) => (g.money ? `<span class="turned" style="animation-delay:${.9 + i * .07}s">${Art.cash()}<b>+${fmt(g.money)}</b></span>` : '');
     clearTimeout(revealT); gem = null;
     $('reveal').className = 'gem open'; $('reveal').style.setProperty('--c', skin.color || '#ffd84a');
     const bits = Array.from({ length: lite ? 12 : 26 }, (_, i) => `<i class="shard" style="--a:${i * 360 / (lite ? 12 : 26) + Math.random() * 12}deg;--d:${170 + Math.random() * 190}px;--s:${.6 + Math.random() * 1.1};background:${['#dffaff', '#9feaff', '#8f9dff', skin.color || '#fff'][i % 4]}"></i>`).join('');
     $('reveal').innerHTML = (from ? '' : `<span class="burst">${bits}</span><span class="white"></span>`) + (gems.length === 1
-      ? `<b>${gemOdds(best.skin) < 100 ? gemOdds(best.skin) + '%' : '스킨'}</b><div class="hero gemhero ${best.coins ? 'dup' : ''}"><span class="body">${Art.farmer(best.skin)}</span>${flip(best)}</div><h2>${skin.name}</h2><span>${best.coins ? `이미 있는 스킨! 코인 ${best.coins}개로 바뀌었어요` : from || '새 스킨! 인벤토리에서 입어 보세요'}</span>`
-      : `<h2>크리스탈 ${gems.length}개!</h2><div class="grid">${gems.map((g, i) => `<div class="card gemcard ${g.coins ? 'dup' : 'fresh'}" style="--c:${skinOf(g.skin).color};animation-delay:${i * .07}s"><span class="pic"><span class="body" style="animation-delay:${.9 + i * .07}s">${Art.farmer(g.skin)}</span>${flip(g, i)}</span>${skinOf(g.skin).name}<small>${g.coins ? '코인으로!' : 'NEW!'}</small></div>`).join('')}</div><span>${fresh ? `새 스킨 ${fresh}개` : ''}${fresh && coins ? ' · ' : ''}${coins ? `코인 +${fmt(coins)}` : ''}</span>`) + '<small class="tip">눌러서 닫기</small>';
-    beep(...(fresh ? [523, 659, 784, 1047, 1319, 1568] : [784, 988, 1319])); if (coins) bump('.pill.coin');
+      ? `<b>${gemOdds(best.skin) < 100 ? gemOdds(best.skin) + '%' : '스킨'}</b><div class="hero gemhero ${best.money ? 'dup' : ''}"><span class="body">${Art.farmer(best.skin)}</span>${flip(best)}</div><h2>${skin.name}</h2><span>${best.money ? `이미 있는 스킨! ${fmt(best.money)}원으로 바뀌었어요` : from || '새 스킨! 인벤토리에서 입어 보세요'}</span>`
+      : `<h2>크리스탈 ${gems.length}개!</h2><div class="grid">${gems.map((g, i) => `<div class="card gemcard ${g.money ? 'dup' : 'fresh'}" style="--c:${skinOf(g.skin).color};animation-delay:${i * .07}s"><span class="pic"><span class="body" style="animation-delay:${.9 + i * .07}s">${Art.farmer(g.skin)}</span>${flip(g, i)}</span>${skinOf(g.skin).name}<small>${g.money ? '돈으로!' : 'NEW!'}</small></div>`).join('')}</div><span>${fresh ? `새 스킨 ${fresh}개` : ''}${fresh && money ? ' · ' : ''}${money ? `+${fmt(money)}원` : ''}</span>`) + '<small class="tip">눌러서 닫기</small>';
+    beep(...(fresh ? [523, 659, 784, 1047, 1319, 1568] : [784, 988, 1319])); if (money) bump('.pill.cash');
     revealT = setTimeout(nextReveal, gems.length > 1 ? 9000 : 5000);
   }
   function tapReveal() { if (gem) openGem(); else nextReveal(); }
@@ -556,7 +557,6 @@
       const o = s.order, missing = o.n - L.count(s, o.id);
       if (missing > 0) { toast(`${D.chars[o.id].name} ${missing}개가 더 필요해요`); beep(180); } else deliver();
     }
-    if (goal === 'sign') open('coin');
     if (goal === 'machine') open('fuse');
     if (goal === 'board') open('rank');
     if (goal === 'fish') openFishing();
@@ -644,32 +644,6 @@
     }
     if (shakeT >= time) { shakeT = 0; finishShake(); }
     $('action').firstElementChild.style.width = Math.min(100, shakeT / time * 100) + '%';
-  }
-  function coinSprite(c) {
-    const art = Stage.picture(Art.wingCoin(), 60, 38);
-    return Stage.add({ kind: 'wcoin', x: c.x, y: c.y, z: c.y + 40, draw(g, age) {
-      const k = Math.min(1, age / .7) - 1, up = 1 + 2.2 * k ** 3 + 1.2 * k * k; // 살짝 튀면서 떨어진다
-      Stage.shadow(0, 8, 14, 3.5, .2);
-      if (k < 0) { g.globalAlpha = 1 + k; g.translate(0, -120 * (1 - up)); Stage.turn(0, -11, 0, .4 + .6 * up); }
-      Stage.stamp(art, -30, -30 - 6 * wave(age, 1.3));
-    } });
-  }
-  function tickCoins(dt) {
-    coinT -= dt;
-    if (coinT <= 0) {
-      coinT = D.coin.every;
-      if (coins.filter((c) => zoneAt(c.y) === s.biome).length < D.coin.max) {
-        const c = { x: dropX(40, 360), y: zoneTop(s.biome) + 335 + Math.random() * 60, age: 0 };
-        c.sprite = coinSprite(c); coins.push(c);
-      }
-    }
-    for (const c of [...coins]) {
-      c.age += dt;
-      if (c.age > .5 && touched(c, 32, 34)) {
-        coins.splice(coins.indexOf(c), 1); Stage.remove(c.sprite);
-        L.pickCoin(s); pop('+1', c.x, c.y - 40, '#ffd84a'); beep(990, 1320); bump('.pill.coin'); refresh();
-      }
-    }
   }
   /* 특성: 맞을 캐릭터(15%)가 있으면 거기에, 없으면 빈 곳에 떨어진다. 해골과 꽃게는 돌아다니다가 맞을 캐릭터에게 간다. */
   const fallT = Object.fromEntries(TRAITS.map((k, i) => [k, 1 + i * .4]));
@@ -877,7 +851,7 @@
   const FARM_SPOTS = Object.keys(spots).filter((k) => spots[k].farm);
   function updateAction() {
     let best = null, dist = REACH;
-    for (const name of inFarm ? FARM_SPOTS : inLab ? LAB_SPOTS : ['tree', 'machine', 'sign', 'board', 'fish', 'portal', 'hole', 'farm']) {
+    for (const name of inFarm ? FARM_SPOTS : inLab ? LAB_SPOTS : ['tree', 'machine', 'board', 'fish', 'portal', 'hole', 'farm']) {
       if (s.biome && ['board', 'machine', 'fish'].includes(name) || name === 'fish' && !live.includes('fish') || name === 'portal' && !canRide() || name === 'hole' && !canFall() || name === 'farm' && !canFarm()) continue;
       const d = reach(name);
       if (d < dist) { dist = d; best = name; }
@@ -1250,7 +1224,7 @@
     watchSpeed(gap);
     if (log) tickLog();
     if (fishing) tickFish(dt);
-    movePlayer(dt); movePet(dt); moveGuests(dt); tickShake(dt); tickCoins(dt); tickGround(now); tickEvents(dt); if (snap) tickSnap(dt); tickPortal(); tickFarm(dt); if (canEscape()) escape(); updateAction(); tickGuide(); tickCount();
+    movePlayer(dt); movePet(dt); moveGuests(dt); tickShake(dt); tickGround(now); tickEvents(dt); if (snap) tickSnap(dt); tickPortal(); tickFarm(dt); if (canEscape()) escape(); updateAction(); tickGuide(); tickCount();
     shownMoney += (s.money - shownMoney) * Math.min(1, dt * 9);
     if (Math.abs(s.money - shownMoney) < 1) shownMoney = s.money;
     const text = fmt(shownMoney);
@@ -1276,7 +1250,6 @@
   const btn = (text, act, ok = true, cls = '') => `<button class="btn ${cls}" data-act="${act}" ${ok ? '' : 'disabled'}>${text}</button>`;
   const bagIds = () => Object.keys(s.bag).sort((a, b) => D.chars[b].rarity - D.chars[a].rarity || D.chars[b].biome - D.chars[a].biome);
   const skinCard = (k, button) => `<div class="card ${s.skin === k.id ? 'on' : ''}"><span class="pic">${Art.farmer(k.id)}</span>${k.name}${button}</div>`;
-  const coinPrice = (n) => `<span class="price">${Art.wingCoin()}${n}</span>`;
   const soon = (icon, title, text) => `<div class="center"><div class="big">${Art.icon(icon)}</div><h3>${title}</h3><p>${text}</p></div>`;
 
   const traitTag = (id) => {
@@ -1473,9 +1446,9 @@
   }
   function putItem(key) {
     if (!deal || deal.stage !== 'open' || deal.busy || myOk()) return;
-    const [type, a, k = '', more] = JSON.parse(decodeURIComponent(key)), old = deal.mine.find((x) => x[0] === type && (type === 'coin' || (x[1] === a && (type !== 'char' || x[2] === k))));
+    const [type, a, k = '', more] = JSON.parse(decodeURIComponent(key)), old = deal.mine.find((x) => x[0] === type && x[1] === a && (type !== 'char' || x[2] === k));
     if (!old && deal.mine.length >= D.trade.slots) { toast(`한 번에 ${D.trade.slots}칸까지 올릴 수 있어요`); beep(180); return; }
-    const next = type === 'char' ? [type, a, k, (old?.[3] || 0) + more] : type === 'coin' ? [type, (old?.[1] || 0) + a] : [type, a];
+    const next = type === 'char' ? [type, a, k, (old?.[3] || 0) + more] : [type, a];
     if (!L.owns(s, next)) return;
     if (old) deal.mine[deal.mine.indexOf(old)] = next; else deal.mine.push(next);
     sendOffer(); beep(440, 560);
@@ -1543,14 +1516,14 @@
   setInterval(tickDeal, 250);
   const itemCard = ([type, a, k, n], attrs = '', tag = 'div', count = n) => {
     if (type === 'char') return card(a, `${k ? `<span class="hot many">${TRAITS.filter((id) => k.includes(D.events[id].mark)).map((id) => `<i>${Art.event(id)}</i>`).join('')}</span>` : ''}<b class="n">x${fmt(count)}</b>`, attrs, tag);
-    const [art, name, kind] = type === 'axe' ? [Art.axe(a), D.axes[a].name, '도끼'] : type === 'skin' ? [Art.farmer(a), D.skins.find((q) => q.id === a).name, '스킨'] : [Art.wingCoin(), `코인 ${fmt(a)}개`, '재화'];
+    const [art, name, kind] = type === 'axe' ? [Art.axe(a), D.axes[a].name, '도끼'] : type === 'skin' ? [Art.farmer(a), D.skins.find((q) => q.id === a).name, '스킨'] : [Art.cash(), `예전 코인 ${fmt(a)}개`, '돈으로 받아요'];
     return `<${tag} class="card" ${attrs}><span class="pic">${art}</span>${name}<small>${kind}</small></${tag}>`;
   };
   const putCard = (item, left) => itemCard(item, `data-act="put:${encodeURIComponent(JSON.stringify(item))}"`, 'button', left);
   function tradePanel() {
     if (got) return `<div class="center"><h2 class="won">거래 완료!</h2><p>${got.items.length ? `${got.name}님에게 받은 것` : `${got.name}님에게 선물했어요`}</p></div><div class="grid">${got.items.map((x) => itemCard(x)).join('')}</div>${btn('좋아요!', 'gotTrade', true, 'wide')}`;
     const icon = `<div class="big">${Art.icon('trade')}</div>`;
-    if (!Cloud.user()) return `<div class="center">${icon}<h3>로그인이 필요해요</h3><p>로그인하면 다른 사람과 캐릭터, 도끼, 스킨, 코인을 바꿀 수 있어요.</p><button class="btn wide" data-open="login">로그인</button></div>`;
+    if (!Cloud.user()) return `<div class="center">${icon}<h3>로그인이 필요해요</h3><p>로그인하면 다른 사람과 캐릭터, 도끼, 스킨을 바꿀 수 있어요.</p><button class="btn wide" data-open="login">로그인</button></div>`;
     if (deal?.stage === 'call') return `<div class="center">${icon}<h3>${deal.name}님을 부르는 중...</h3><p>상대가 받으면 거래 창이 열려요</p>${btn('취소', 'dropTrade', true, 'red wide')}</div>`;
     if (deal?.stage !== 'open') return `<div class="center">${icon}${s.trade ? '<h3>지난 거래를 마무리하는 중...</h3><p>맡긴 물건은 안전해요</p>' : '<p>거래할 사람의 아이디를 쓰세요. 둘 다 접속해 있어야 해요.</p>'}</div>
       <div class="send"><input id="tradeInput" maxlength="8" autocomplete="off" autocapitalize="none" aria-label="상대 아이디" placeholder="상대 아이디">${btn('신청', 'askTrade', !s.trade)}</div>
@@ -1561,14 +1534,13 @@
     const lists = {
       char: () => bagIds().flatMap((id) => [...Object.keys(s.traits[id] || {}).sort((a, b) => b.length - a.length), ''].filter((k) => L.ofKind(s, id, k) > 0).map((k) => [['char', id, k, 1], L.ofKind(s, id, k) - left(['char', id, k])])).filter((x) => x[1] > 0).map(([item, n]) => putCard(item, n)),
       axe: () => s.axes.filter((i) => i && !deal.mine.some((x) => x[0] === 'axe' && x[1] === i)).map((i) => putCard(['axe', i])),
-      skin: () => s.skins.filter((id) => D.skins.find((k) => k.id === id).price && !deal.mine.some((x) => x[0] === 'skin' && x[1] === id)).map((id) => putCard(['skin', id])),
-      coin: () => { const rest = s.coins - (deal.mine.find((x) => x[0] === 'coin')?.[1] || 0); return [...new Set([1, 10, 100, rest])].filter((n) => n > 0 && n <= rest).map((n) => putCard(['coin', n])); },
+      skin: () => s.skins.filter((id) => D.skins.find((k) => k.id === id).money && !deal.mine.some((x) => x[0] === 'skin' && x[1] === id)).map((id) => putCard(['skin', id])),
     };
     const cards = mineOk ? [] : lists[dealTab]();
     return `<div class="deal">${side('나', mineOk, deal.mine.map((x, i) => itemCard(x, mineOk ? 'disabled' : `data-act="unput:${i}" aria-label="내리기"`, 'button')))}${side(deal.name, t['ok' + (1 - deal.me)], get.map((x) => itemCard(x)))}</div>
       ${why ? `<p class="why">${why}</p>` : ''}
       <div class="btns">${btn('거래 취소', 'dropTrade', !deal.busy, 'red')}${deal.busy ? btn('수락하는 중...', 'okTrade', false) : myOk() ? btn('수락 풀기', 'okTrade', true, 'alt') : btn(wait > 0 && !why ? `수락 (${wait})` : '수락', 'okTrade', !why && wait <= 0)}</div>
-      ${mineOk ? '<p class="center">상대가 수락하면 바로 교환돼요</p>' : `<div class="picks">${[['char', '캐릭터'], ['axe', '도끼'], ['skin', '스킨'], ['coin', '코인']].map(([id, n]) => `<button class="${dealTab === id ? 'on' : ''}" data-act="tradeTab:${id}">${n}</button>`).join('')}</div>
+      ${mineOk ? '<p class="center">상대가 수락하면 바로 교환돼요</p>' : `<div class="picks">${[['char', '캐릭터'], ['axe', '도끼'], ['skin', '스킨']].map(([id, n]) => `<button class="${dealTab === id ? 'on' : ''}" data-act="tradeTab:${id}">${n}</button>`).join('')}</div>
       ${cards.length ? `<div class="grid">${cards.join('')}</div>` : '<p class="center">줄 수 있는 것이 없어요</p>'}`}`;
   }
 
@@ -1579,13 +1551,9 @@
     if ($('crowd')) $('crowd').textContent = crowd;
     setTimeout(drift, 1500 + Math.random() * 2500);
   })();
-  const seasonShop = () => `<p class="center">바닥에 떨어진 인피니티 코인으로 사요</p><div class="grid two odds">${D.skins.filter((k) => k.price && !k.gem).map((k) => {
-    const own = s.skins.includes(k.id);
-    return skinCard(k, btn(own ? '보유 중' : coinPrice(k.price), 'skin:' + k.id, !own && s.coins >= k.price));
-  }).join('')}</div>`;
   // 씨앗에서 나오는 것: [그림, 이름]
   const topZone = () => D.biomes.filter((b) => b.level <= s.level).pop().id;
-  const giftView = (g) => (g.money ? [Art.cash(), `${g.name}<br>${fmt(L.farmPrice(s, g.money))}원`] : g.coins ? [Art.wingCoin(), `코인 ${g.coins}개`] : g.rarity ? [Art.char(topZone() + g.rarity), `${D.rarities[g.rarity].name}<br>캐릭터`] : g.axe ? [Art.axe(g.axe), D.axes[g.axe].name] : [Art.farmer(g.skin), `${skinOf(g.skin).name}<br>스킨`]);
+  const giftView = (g) => (g.money ? [Art.cash(), `${g.name}<br>${fmt(L.farmPrice(s, g.money))}원`] : g.seed ? [Art.seedBag(g.seed), `${D.farm.seeds.find((k) => k.id === g.seed).name}<br>${g.n}개`] : g.rarity ? [Art.char(topZone() + g.rarity), `${D.rarities[g.rarity].name}<br>캐릭터`] : g.axe ? [Art.axe(g.axe), D.axes[g.axe].name] : [Art.farmer(g.skin), `${skinOf(g.skin).name}<br>스킨`]);
   const minutes = (sec) => (sec < 60 ? `${sec}초` : sec % 60 ? `${Math.floor(sec / 60)}분 ${sec % 60}초` : `${sec / 60}분`);
   const GEAR_TEXT = { can: ['자라는 식물에 한 번씩 물을 줘요', '남은 시간'], rain: ['밭에서 저절로 돌아가요. 새로 심는 식물이 빨리 자라요', '자라는 시간'] };
   const panels = {
@@ -1604,8 +1572,7 @@
       if (tab === 'axes') return `<div class="grid two">${s.axes.map((i) => [D.axes[i], i]).map(([a, i]) =>
         `<div class="card ${s.axe === i ? 'on' : ''}"><span class="pic">${Art.axe(i)}</span>${a.name} (${a.time}초)${btn(s.axe === i ? '사용 중' : '들기', 'equip:' + i, s.axe !== i)}</div>`).join('')}</div>`;
       if (tab === 'skins') return `<div class="grid two">${D.skins.filter((k) => s.skins.includes(k.id)).map((k) =>
-        skinCard(k, btn(s.skin === k.id ? '입는 중' : '입기', 'skin:' + k.id, s.skin !== k.id))).join('')}</div>
-        ${D.skins.some((k) => !k.gem && !s.skins.includes(k.id)) ? `<button class="btn alt wide" data-open="shop:season">상점에서 ${D.season} 스킨 보기</button>` : ''}`;
+        skinCard(k, btn(s.skin === k.id ? '입는 중' : '입기', 'skin:' + k.id, s.skin !== k.id))).join('')}</div>`;
       if (tab === 'book') return `<p>${Object.keys(s.seen).length}/${Object.keys(D.chars).length} 발견 · 비밀 보너스 돈 +${Math.round((L.moneyBonus(s) - 1) * 100)}%</p>`
         + D.lands.map((b) => `<h3 class="section">${b.name}</h3><div class="grid">${D.rarities.map((r, i) => (s.seen[b.id + i] ? card(b.id + i)
           : `<div class="card dark" style="--c:${r.color}"><span class="pic">${i === 5 ? '' : Art.char(b.id + i)}</span>???<small>${r.name}</small></div>`)).join('')}</div>`).join('');
@@ -1614,22 +1581,19 @@
         : '<p class="center">아직 캐릭터가 없어요. 나무를 흔들어 보세요!</p>');
     }, [['chars', '캐릭터'], ['axes', '도끼'], ['skins', '스킨'], ['book', '도감']]],
     shop: ['상점', () => {
-      if (tab === 'season') return seasonShop();
       const best = L.bestAxe(s), axes = L.axeShop(s);
-      return `<div class="row gembox"><div class="top"><span class="gempic">${Art.crystal()}</span><div><h3>크리스탈 럭키블럭</h3><p>보석 전사 스킨이 나와요!</p><p class="dup">이미 있으면 ${Art.wingCoin()} 코인으로 바꿔 줘요</p></div></div>
-        <div class="grid odds">${D.crystal.odds.map(([id, p]) => `<div class="card ${s.skins.includes(id) ? 'have' : ''}" style="--c:${skinOf(id).color}"><span class="pic">${Art.farmer(id)}</span>${skinOf(id).name}<b class="rate">${p}%</b><small>${s.skins.includes(id) ? `중복 +${skinOf(id).price}` : 'NEW'}</small></div>`).join('')}</div>
+      return `<div class="row gembox"><div class="top"><span class="gempic">${Art.crystal()}</span><div><h3>크리스탈 럭키블럭</h3><p>보석 전사 스킨이 나와요!</p><p class="dup">이미 있으면 돈으로 바꿔 줘요</p></div></div>
+        <div class="grid odds">${D.crystal.odds.map(([id, p]) => `<div class="card ${s.skins.includes(id) ? 'have' : ''}" style="--c:${skinOf(id).color}"><span class="pic">${Art.farmer(id)}</span>${skinOf(id).name}<b class="rate">${p}%</b><small>${s.skins.includes(id) ? `중복 +${fmt(L.farmPrice(s, skinOf(id).money))}` : 'NEW'}</small></div>`).join('')}</div>
         <div class="btns">${D.crystal.packs.map((p) => btn(`${p.n}개${p.off ? ` (-${p.off * 100}%)` : ''}<br>${fmt(L.crystalPrice(s, p.n))}원`, 'crystal:' + p.n, s.money >= L.crystalPrice(s, p.n), 'ice')).join('')}</div></div>
       ${axes.length ? axes.map((i) => `<div class="row"><span class="pic">${Art.axe(i)}</span><div><h3>${D.axes[i].name}</h3>
         <p>흔드는 시간 ${i > best ? `${D.axes[best].time}초 → ` : ''}${D.axes[i].time}초</p></div>${btn(fmt(D.axes[i].price) + '원', 'axe:' + i, s.money >= D.axes[i].price)}</div>`).join('')
     : `<div class="row"><span class="pic">${Art.axe(best)}</span><div><h3>도끼 완성!</h3><p>모든 도끼를 가지고 있어요</p></div></div>`}
       <div class="row"><span class="pic">${Art.milk()}</span><div><h3>해적 우유</h3><p>농부를 따라다녀요. 계정당 1번만!</p></div>${btn(s.boxSpawned ? '스폰 완료' : '스폰', 'box', !s.boxSpawned)}</div>`;
-    }, [['normal', '일반'], ['season', D.season]]],
-    coin: ['인피니티 코인', () => `<div class="center"><div class="big">${Art.wingCoin()}</div>
-      <b class="count">${fmt(s.coins)}</b></div>${seasonShop()}`],
+    }],
     quest: ['퀘스트', () => `<p class="center" style="margin-bottom:8px">${L.questsOver(s) ? '🎉 다 깼어요! 새 퀘스트까지 <b id="refill"></b>' : '다 깨면 다음 날 새 퀘스트가 채워져요'}</p>` + D.quests.map(({ id }) => {
       const q = L.quest(s, id);
       return `<div class="row"><div><h3>${q.name}</h3><div class="meter"><i style="width:${Math.min(100, q.now / q.need * 100)}%"></i></div>
-        <p>${fmt(q.now)}/${fmt(q.need)} · 보상 ${fmt(q.money)}원${q.coins ? ` + 코인 ${q.coins}` : ''}</p></div>${btn(q.got ? '완료 ✓' : '받기', 'claim:' + id, q.done)}</div>`;
+        <p>${fmt(q.now)}/${fmt(q.need)} · 보상 ${fmt(q.money)}원</p></div>${btn(q.got ? '완료 ✓' : '받기', 'claim:' + id, q.done)}</div>`;
     }).join('')],
     trade: ['거래', tradePanel],
     guild: ['길드', () => soon('guild', '준비 중이에요', '로그인이 연결되면 친구들과 길드를 만들 수 있어요.')],
@@ -1724,7 +1688,7 @@
       if (gift.ending !== code) { gift.ending = code; return; }
       editCodes(() => Cloud.endCode(code), `${code} 코드를 삭제했어요`);
     },
-    claim(id) { const q = L.claimQuest(s, id); if (q) { toast(`${fmt(q.money)}원${q.coins ? ` + 코인 ${q.coins}개` : ''} 받았어요!`); beep(660, 880, 1100); } },
+    claim(id) { const q = L.claimQuest(s, id); if (q) { toast(`${fmt(q.money)}원 받았어요!`); beep(660, 880, 1100); } },
     event(id) { if (id === 'fish') { if (!snap) openFishing(); } else toast(D.events[id].text); },
     admin(id) {
       document.activeElement?.blur();
@@ -1772,7 +1736,7 @@
       if (!r) { redeem(); return; }
       if (r === 'used') { toast('이미 쓴 코드예요'); beep(180); return; }
       if (r.skins.length) gemShow(r.skins);
-      else toast(`${r.money ? fmt(r.money) + '원' : `코인 ${r.coins}개`} 받았어요!`);
+      else toast(`${fmt(r.money)}원 받았어요!`);
       codeText = ''; $('codeInput').value = ''; beep(660, 880, 1100);
     },
     slot(id) { if (fuseSlots.length < 4 && L.canFuse(s, [...fuseSlots, id])) fuseSlots.push(id); },
@@ -1857,6 +1821,7 @@
   }
   let countText = '';
   function tickCount() {
+    if (swapped && !$('intro') && !welcome && !Cloud.frozen()) { toast(`인피니티 코인 ${fmt(swapped)}개가 돈으로 바뀌었어요!`); beep(660, 880, 1100); bump('.pill.cash'); swapped = 0; save(); Cloud.soon(); }
     if (!Cloud.frozen() && L.refillQuests(s)) { toast('새 퀘스트가 채워졌어요!'); beep(660, 880); refresh(); }
     if ($('refill')) { const t = Math.ceil(L.refillLeft() / 1000), text = `${Math.floor(t / 3600)}시간 ${Math.floor(t / 60) % 60}분 ${t % 60}초`; if ($('refill').textContent !== text) $('refill').textContent = text; }
     const text = L.countdown();
@@ -1870,9 +1835,9 @@
     dropDeal(); got = null; endFight(); inLab = inFarm = false;
     setShaking(false); endRide(); endSnap(); closeFishing(); endRaid(); close();
     endFusing?.(); reveals = []; nextReveal();
-    s = crown(L.restore(raw)); L.fillLine(s);
+    s = read(raw); L.fillLine(s);
     live = eventIds.filter((id) => L.eventOn(s, id)); here = s.biome;
-    coins.forEach((c) => Stage.remove(c.sprite)); coins = []; clearRows();
+    clearRows();
     Object.assign(me, abs('tree')); me.y += 40; pet.x = me.x - 34; pet.y = me.y; cam = clampCam(me.y - viewH * .5); shownMoney = s.money;
     syncGround(-1e4); renderFarmer(); renderAir();
   }

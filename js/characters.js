@@ -131,9 +131,9 @@ globalThis.Art = (() => {
     </defs></svg>`;
   }
 
-  // 인피니티 코인의 동그란 부분. dy = 무한대 무늬를 옮기는 거리
+  // 무한대 코인의 동그란 부분. dy = 무한대 무늬를 옮기는 거리
   const coinArt = (dy = 0) => `<g stroke="#8a4a06">${c(60, 38, 27, 'url(#gold)')}${c(60, 38, 20, 'none', 'stroke-width="2"')}<g transform="translate(0 ${dy})">${p('M60 38q-6-9-12-3.5t0 8q6 4.5 12-4.5t12-4.5q6 3 0 8t-12-3.5z', 'none', 'stroke-width="4.5"')}</g>${p('M42 26q5-9 14-10', 'none', 'stroke="#fff" stroke-width="3"')}</g>`;
-  // 날개 달린 인피니티 코인 = 시즌 재화
+  // 날개 달린 코인. 컷신에 나온다
   const wingCoin = () => wrap('0 0 120 76', `<g stroke="#9a5a12">${p('M42 40Q34 14 2 14q4 10 12 13-4 6 6 11 0 8 24 10zM78 40q8-26 40-26-4 10-12 13 4 6-6 11 0 8-24 10z', '#fff3dc')}${p('M40 36L20 25M40 42l-14-4M80 36l20-11M80 42l14-4', 'none', 'stroke-width="2"')}</g>${coinArt()}`, '인피니티 코인');
   const cash = () => soft('0 0 40 40', p('M14 11q-13 12-10 21 2 6 16 6t16-6q3-9-10-21z', '#f2b632') + p('M12 4q4 3 8 0 4 3 8 0l-3 7H15z', '#d18d18') + r(13, 10, 14, 4, 2, '#8a5312') + line('M24 20q-8-4-8 0 0 3 4 4t4 4q0 4-9 1M20 16.5v16', '#7a4a08', 2.4));
 
@@ -237,9 +237,6 @@ globalThis.Art = (() => {
   const board = () => soft('0 0 110 110', shadow(55, 98, 40, 8) + r(24, 78, 10, 18, 2, '#5a382a') + r(76, 78, 10, 18, 2, '#5a382a') + r(14, 90, 82, 9, 4, '#4a2c22')
     + r(17, 26, 76, 58, 8, '#111522', 'stroke="#ffc21a" stroke-width="3.5"') + p('M44 34h22v9q0 10-11 11-11-1-11-11zM51 54h8v5h5v4H46v-4h5z', '#ffc21a') + line('M44 37h-6q0 9 8 9M66 37h6q0 9-8 9', '#ffc21a', 2.6) + line('M36 70h38M42 77h26', '#ffe9a8', 2.6)
     + r(2, 0, 106, 20, 6, '#1a1d2a', 'stroke="#ffc21a" stroke-width="2"') + text(55, 14, '레벨 TOP 10', 11, '#ffe9a8'), '레벨 TOP 10');
-  // 나무 옆 인피니티 코인 샵 표지판
-  const sign = () => soft('0 0 110 130', shadow(55, 122, 30, 7) + r(50, 56, 10, 66, 3, '#6b3a1e') + r(22, 80, 66, 24, 6, 'url(#wood)', 'stroke="#ffb52e" stroke-width="2.5"') + text(55, 97, '코인 샵', 13, '#ffe9a8')
-    + `<g transform="translate(-5 4)">${wingCoin().replace('<svg ', '<svg width="120" height="76" ')}</g>`, '인피니티 코인 샵');
   // 퓨즈 머신: 코인이 반쯤 박힌 나무 몸통, 왼쪽에 안테나 달린 작은 상자
   const OUT = 'stroke="#21182b" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"';
   const sparkle = (x, y, k) => p(`M${x} ${y - k}q1 ${k - 1} ${k} ${k}-${k - 1} 1-${k} ${k}-1-${k - 1}-${k}-${k} ${k - 1}-1 ${k}-${k}z`, '#fff', 'stroke-width="2"');
@@ -524,5 +521,5 @@ globalThis.Art = (() => {
   const pad = (label) => soft('0 0 130 140', e(65, 122, 60, 14, '#000', 'opacity=".28"') + `<g ${OUT} stroke-width="3.5">${e(65, 116, 56, 17, '#3b4a63')}${e(65, 110, 56, 17, '#7f93b4')}${e(65, 109, 43, 12, '#0f2b22')}</g><g class="beam">${p('M24 108L32 30H98l8 78q-41 16-82 0z', '#7dffa0', 'opacity=".28"')}${p('M42 112L46 36H84l4 76q-23 7-46 0z', '#d4ffd8', 'opacity=".32"')}</g>${e(65, 109, 34, 9, '#7dffa0')}${e(65, 109, 20, 5, '#eafff0')}`
     + `<g ${OUT} stroke-width="3">${r(11, 76, 9, 36, 3, '#a8b8d0')}${r(110, 76, 9, 36, 3, '#a8b8d0')}${c(15.5, 74, 7, '#7dffa0')}${c(114.5, 74, 7, '#7dffa0')}${r(20, 4, 90, 30, 9, '#1f6a35')}</g>${r(25, 8, 80, 9, 4.5, '#fff', 'opacity=".18"')}${text(65, 26, label, 19, '#fff6d0')}`, label);
 
-  return { crystal, farmland, blades, store, can, sprinkler, scarecrow, butterfly, bed, plantArt, seedBag, pad, treeParts, posed, logo, char, milk, event, hammer, pond, swirl, portal, grave, drift, cosmos, vial, hole, ladder, lab, labTable, angry, lucky, sign, house, smith, axe, wingCoin, cash, farmer, guest, tree, board, machine, prop, pattern, icon, defs };
+  return { crystal, farmland, blades, store, can, sprinkler, scarecrow, butterfly, bed, plantArt, seedBag, pad, treeParts, posed, logo, char, milk, event, hammer, pond, swirl, portal, grave, drift, cosmos, vial, hole, ladder, lab, labTable, angry, lucky, house, smith, axe, wingCoin, cash, farmer, guest, tree, board, machine, prop, pattern, icon, defs };
 })();

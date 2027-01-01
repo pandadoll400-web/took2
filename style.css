@@ -16,7 +16,7 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .prop { width: 34px; height: 34px; pointer-events: none; }
 .tree { width: 240px; height: 310px; pointer-events: none; }
 .mover { left: 0; top: 0; will-change: translate; }
-#stage { position: absolute; left: 0; top: 0; z-index: 8999; pointer-events: none; }
+#stage { position: absolute; left: 0; top: 0; z-index: 8999; pointer-events: none; } #stage.top { z-index: 99990; }
 .tree .leaves { position: absolute; inset: 0; transform-origin: 120px 240px; animation: sway 4.5s ease-in-out infinite alternate; }
 .tree.shaking .leaves { animation: shake .16s infinite alternate; }
 .treeHit { position: absolute; width: 216px; height: 290px; border-radius: 46%; }
@@ -67,7 +67,6 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .order::after { content: ''; position: absolute; left: calc(50% - 6px); bottom: -8px; width: 11px; height: 11px; rotate: 45deg; background: #101727; border: solid #ff9d1c; border-width: 0 2px 2px 0; }
 .order::before { content: ''; position: absolute; left: calc(50% - 2px); top: 100%; width: 3px; height: 32px; background: #ff9d1c; }
 .order.ok::before { background: #54e36f; }
-.sign { width: 80px; height: 95px; }
 .card .hot { position: absolute; display: flex; align-items: center; pointer-events: none; }
 #events [data-id=extinct] svg { height: 52px; filter: drop-shadow(0 0 4px #4dffc0) drop-shadow(0 2px 3px #0008); }
 /* 타이탄 포지 스냅 */
@@ -83,8 +82,6 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 #snap h2 { font-size: clamp(34px, 11cqw, 54px); line-height: 1.05; font-weight: 900; color: #ffcf3d; -webkit-text-stroke: 9px #3a0a04; paint-order: stroke fill; text-shadow: 0 0 26px #ff5a1f; animation: hero .5s .25s cubic-bezier(.2, 1.7, .5, 1) backwards; }
 #snap .got { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } #snap .got span { display: flex; align-items: center; gap: 6px; padding: 5px 12px 5px 7px; border-radius: 16px; background: #1a0d10; border: 2px solid #ffb52e; animation: hero .4s cubic-bezier(.2, 1.7, .5, 1) backwards; } #snap .got svg { width: 30px; height: 30px; }
 .card .hot { flex-direction: column; align-items: flex-start; left: 2px; top: 1px; z-index: 1; font-size: 12px; text-shadow: 0 1px 3px #000, 0 0 2px #000; } .card .hot i { display: flex; align-items: center; gap: 1px; font-style: normal; line-height: 1; } .card .hot svg { width: 20px; height: 20px; }
-.gauge { display: flex; align-items: center; gap: 8px; margin: 8px 0; } .gauge svg { width: 44px; height: 28px; flex: none; } .gauge .meter { flex: 1; height: 24px; border: 2px solid #fff8; border-radius: 13px; }
-.count { font-size: 24px; color: #ffd84a; } .spawn { font-size: 22px; min-height: 56px; letter-spacing: 1px; }
 .order.ok, .order.ok::after { border-color: #54e36f; }
 .order .pic { flex: 0 0 44px; height: 48px; }
 .order em { font-style: normal; color: #ffd84a; white-space: nowrap; }
@@ -99,8 +96,7 @@ header { position: absolute; inset: 0 0 auto; display: grid; grid-template-colum
 header button { pointer-events: auto; }
 .pills { display: grid; gap: 8px; justify-items: start; }
 .pill { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px 0 9px; border: 2px solid #ffa726; border-radius: 20px; background: linear-gradient(#26301b, #12180d); box-shadow: 0 3px 9px #0006, inset 0 1px #fff3; font-size: 18px; color: #ffd84a; white-space: nowrap; }
-.pill.coin { border-color: #ff7a1c; background: linear-gradient(#2b1c18, #140d0d); }
-.pill span { flex: none; width: 24px; height: 24px; } .pill.coin span { width: 38px; }
+.pill span { flex: none; width: 24px; height: 24px; }
 .pill.bump { animation: bump .25s; }
 .mid { display: grid; gap: 6px; justify-items: center; }
 .level { display: flex; align-items: center; gap: 7px; text-shadow: 0 2px 3px #000; font-size: 16px; white-space: nowrap; }
@@ -177,7 +173,6 @@ nav button.new::after { content: ''; position: absolute; right: 4px; top: 4px; w
 .btn { min-height: 42px; padding: 6px 14px; border-radius: 11px; background: linear-gradient(#5fe07a, #1f9f49); box-shadow: inset 0 -4px #0003, inset 0 1px #fff7; text-shadow: 0 1px 2px #0008; }
 .btn.alt { background: linear-gradient(#5b76ad, #3a4f7d); } .btn.red { background: linear-gradient(#ff6a5e, #c42c2c); }
 .btn:disabled { background: #38435c; color: #a3aec7; box-shadow: none; text-shadow: none; cursor: default; }
-.price { display: inline-flex; align-items: center; justify-content: center; gap: 4px; } .price svg { width: 26px; height: 17px; flex: none; }
 .btns { display: flex; gap: 7px; margin-top: 9px; } .btns .btn { flex: 1; padding: 4px 2px; font-size: 13px; }
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; } .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .card { --c: #55688f; position: relative; padding: 6px 3px; border: 2px solid var(--c); border-radius: 12px; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 42%, #18233a), #141d30 75%); text-align: center; font-size: 12px; }
@@ -286,7 +281,7 @@ input, select { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 1
 .who, #login { min-width: 0; max-width: 100%; }
 @container (max-width: 540px) {
   header { grid-template-columns: auto minmax(0, 1fr) fit-content(34cqw); padding-inline: 8px; gap: 6px; }
-  .pill { font-size: 15px; gap: 5px; padding: 0 9px 0 6px; height: 34px; } .pill span { width: 20px; height: 20px; } .pill.coin span { width: 30px; }
+  .pill { font-size: 15px; gap: 5px; padding: 0 9px 0 6px; height: 34px; } .pill span { width: 20px; height: 20px; }
   .mid { justify-items: stretch; } .level { font-size: 14px; gap: 5px; } .bar { flex: 1; width: auto; min-width: 0; } #action { min-width: 0; width: 100%; max-width: 150px; padding: 4px 6px; justify-self: center; }
   #login { padding: 0 10px; font-size: 13px; gap: 5px; } #login b { max-width: none; } #adminBtn, #testBtn { padding: 0 10px; font-size: 12px; }
 }
@@ -394,9 +389,9 @@ input, select { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 1
 
 /* ---------- 크리스탈 럭키블럭 ---------- */
 .gembox { display: block; background: radial-gradient(circle at 15% 20%, #4fd0ff55, transparent 55%), linear-gradient(135deg, #24396e, #3b2a78); box-shadow: inset 0 0 0 1.5px #8fe6ff88, inset 0 1px #fff6; } .row .top { display: flex; gap: 12px; align-items: center; } .row .top > div { flex: 1; min-width: 0; }
-.gempic { flex: none; width: 84px; height: 84px; animation: float 1.3s ease-in-out infinite alternate; filter: drop-shadow(0 0 9px #7fe9ffaa); } #body .dup { font-size: 12px; color: #ffe08a; } .dup svg { display: inline-block; width: 24px; height: 15px; vertical-align: -2px; }
+.gempic { flex: none; width: 84px; height: 84px; animation: float 1.3s ease-in-out infinite alternate; filter: drop-shadow(0 0 9px #7fe9ffaa); } #body .dup { font-size: 12px; color: #ffe08a; }
 .gembox .card .pic { height: 76px; } .gembox .card { font-size: 11.5px; letter-spacing: -.4px; } .gembox .rate { display: block; font-size: 16px; color: #fff; } .gembox .have .pic { opacity: .75; }
-.btn.ice { background: linear-gradient(#a6f2ff, #3f9fe8 52%, #3a63d8); box-shadow: inset 0 -4px #0003, inset 0 1px #fffc; }
+.btn.ice:not(:disabled) { background: linear-gradient(#a6f2ff, #3f9fe8 52%, #3a63d8); box-shadow: inset 0 -4px #0003, inset 0 1px #fffc; }
 #reveal.gem { background: radial-gradient(circle at 50% 45%, #1d3f78f2, #070a1cf7 70%); } #reveal.gem:not(.open)::before { opacity: .25; }
 .crystal { width: 230px; height: 224px; filter: drop-shadow(0 0 26px #7fe9ff); animation: gemshake .13s infinite alternate; } .crystal.k0 { animation: hero .45s cubic-bezier(.2, 1.7, .5, 1); } .crystal.k2 { animation-duration: .09s; } .crystal.k3 { animation-duration: .06s; filter: drop-shadow(0 0 44px #fff); scale: 1.08; }
 @keyframes gemshake { from { transform: rotate(-4deg) translateX(-4px); } to { transform: rotate(4deg) translateX(4px); } }
@@ -405,8 +400,8 @@ input, select { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 1
 #reveal .white { position: absolute; inset: 0; background: #fff; pointer-events: none; animation: white .5s both; z-index: 2; }
 #reveal .gemhero { display: grid; width: 190px; height: 300px; max-height: 42vh; } .gemhero > * { grid-area: 1 / 1; min-height: 0; } .gemhero .body svg { width: 100%; height: 100%; } .dup .body { display: block; animation: turnaway .45s .9s ease-in both; } .gemcard .body { display: block; height: 100%; }
 @keyframes turnaway { to { transform: rotateY(90deg) scale(.7); opacity: 0; } } @keyframes turnin { from { transform: rotateY(-90deg) scale(.5); opacity: 0; } 60% { transform: rotateY(0) scale(1.2); opacity: 1; } }
-.turned { display: grid; place-content: center; justify-items: center; animation: turnin .5s both; margin-top: 0; translate: 0 0; } .turned { --w: 170px; } #reveal .gemhero .turned { animation-delay: 1.3s !important; } .turned svg { width: var(--w); height: calc(var(--w) * .64); } #reveal .turned b { padding: 0; background: none; color: #ffe14a; font-size: 44px; text-shadow: 0 3px 6px #000; }
-.gemcard .pic { position: relative; height: 84px !important; } .gemcard .turned { --w: 58px; position: absolute; inset: 0; } #reveal .gemcard .turned { animation-delay: 1.3s; } #reveal .gemcard .turned b { font-size: 19px; } .gemcard.fresh { box-shadow: 0 0 16px var(--c); } .gemcard.fresh small { color: #7bff9a; font-weight: 900; } .gemcard.dup small { color: #ffe14a; }
+.turned { display: grid; place-content: center; justify-items: center; animation: turnin .5s both; margin-top: 0; translate: 0 0; } .turned { --w: 170px; } #reveal .gemhero .turned { animation-delay: 1.3s !important; } .turned svg { width: var(--w); height: calc(var(--w) * .8); } #reveal .turned b { padding: 0; background: none; color: #ffe14a; font-size: 44px; text-shadow: 0 3px 6px #000; }
+.gemcard .pic { position: relative; height: 84px !important; } .gemcard .turned { --w: 58px; position: absolute; inset: 0; } #reveal .gemcard .turned { animation-delay: 1.3s; } #reveal .gemcard .turned b { font-size: 15px; } .gemcard.fresh { box-shadow: 0 0 16px var(--c); } .gemcard.fresh small { color: #7bff9a; font-weight: 900; } .gemcard.dup small { color: #ffe14a; }
 #reveal.gem .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } #reveal.gem .gemcard { font-size: 10.5px; letter-spacing: -.5px; color: #fff; }
 
 /* ---------- 비밀 농장 ---------- */
