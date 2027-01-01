@@ -64,6 +64,12 @@ globalThis.Art = (() => {
     space3: [p('M26 48q0-32 24-32t24 32z', '#a8ecf7') + e(50, 58, 44, 17, '#b4bfd0') + c(18, 58, 3.5, '#ffd93b') + c(82, 58, 3.5, '#ffd93b') + c(50, 71, 3.5, '#ffd93b'), 50, 47, .95],
     space4: [p('M44 40L4 6l22 44L2 40l34 34z', '#ff9ec0') + star(56, 56, 5, 40, 21, '#ffe04a', -70), 56, 57, .85],
     space5: [e(50, 50, 47, 20, '#ff8a3d', 'transform="rotate(-18 50 50)"') + e(50, 50, 38, 13, '#ffd94a', `transform="rotate(-18 50 50)" ${NS}`) + c(50, 50, 27, '#17112e', 'stroke="#b36bff"'), 50, 50, 1.05],
+    dark0: [p('M20 88L8 62l12-14 14 16zM80 88l12-26-12-14-14 16z', '#a04cf0') + p('M50 4l25 30-9 54H34l-9-54z', '#6f35c9') + p('M50 4L39 36l11 52M25 34l14 2 36-2', 'none', 'stroke="#d9a8ff" stroke-width="2.5"'), 50, 58, .85],
+    dark1: [r(33, 48, 34, 38, 12, '#d9cdf2') + p('M8 54q0-42 42-42t42 42q-42 12-84 0z', '#7a2fc0') + [[28, 38, 8.5], [52, 25, 9.5], [75, 40, 7.5]].map(([x, y, q]) => c(x, y, q, '#fff', 'stroke-width="2.5"') + c(x + 1, y + 1, q * .5, '#d01f4f', NS) + c(x + 1, y + 1, q * .24, '#111', NS)).join(''), 50, 68, .75],
+    dark2: [p('M12 86q6-10 6-44 2-34 32-34t32 34q0 34 6 44-8 4-15-4-7 9-15 0-8 10-16 0-8 9-15 0-7 8-15 4z', '#5b45a0') + p('M28 36q2-14 14-18', 'none', 'stroke="#c3aaff"') + p('M18 56q-10 2-12 12M82 56q10 2 12 12', 'none', 'stroke-width="6"'), 50, 46, 1.1],
+    dark3: [p('M14 84L6 28l21 18L50 8l23 38 21-18-8 56z', '#43305f') + p('M15 72h70v13H15z', '#e0a52a') + c(50, 9, 6, '#ff4fd8') + c(7, 28, 5, '#ff4fd8') + c(93, 28, 5, '#ff4fd8') + c(30, 78.500, 3, '#ff4fd8', NS) + c(50, 78.500, 3, '#7dfcff', NS) + c(70, 78.500, 3, '#ff4fd8', NS), 50, 55, .85],
+    dark4: [[[22, 24, -14], [37, 10, -4], [53, 9, 4], [68, 20, 13]].map(([x, y, a]) => r(x, y, 12, 40, 6, '#9a82d8', `transform="rotate(${a} ${x + 6} ${y + 36})"`) + p(`M${x + 1} ${y + 7}q5-16 10 0z`, '#2a1838', `transform="rotate(${a} ${x + 6} ${y + 36})"`)).join('') + p('M74 66q6-16 15-15 6 4 0 12L76 82z', '#9a82d8') + p('M26 46q24-8 50 0l-2 36q-24 10-46 0z', '#9a82d8') + p('M8 90q6-14 18-10 8-10 18-2 10-8 18 0 12-8 16 2 12-2 14 10z', '#3d2f63'), 51, 60, .85],
+    dark5: [p('M24 20Q8 14 10-2q14 4 22 18zM76 20q16-6 14-22-14 4-22 18z', '#d9cdf2') + p('M22 34q-14 26 2 48 26 9 52 0 16-22 2-48z', '#35204f') + r(20, 20, 60, 15, 6, '#6a4a94') + p('M24 36q4 18 10 6 6 22 14 2 6 12 12-4 8 12 14-4z', '#d05cff') + crown(50, 20), 50, 62, 1.05],
   };
 
   // 눈과 입. 등급이 높을수록 표정이 세진다.
@@ -114,7 +120,7 @@ globalThis.Art = (() => {
         <feOffset in="SourceAlpha" dx="9" dy="11" result="o2"/><feGaussianBlur in="o2" stdDeviation="3" result="b2"/><feComposite in="SourceAlpha" in2="b2" operator="out" result="s2"/>
         <feFlood flood-color="#fff" flood-opacity=".75"/><feComposite in2="s2" operator="in" result="hi"/><feBlend in="hi" in2="r1" mode="soft-light"/>
       </filter>
-      ${D.biomes.map((b) => rad('leaf-' + b.id, mix(b.leaf, '#ffffff', .14), mix(b.leaf, '#0a2a30', .42)) + lin('bark-' + b.id, mix(b.trunk, '#000000', .5), mix(b.trunk, '#000000', .15), 0)).join('')}
+      ${D.lands.map((b) => rad('leaf-' + b.id, mix(b.leaf, '#ffffff', .14), mix(b.leaf, '#0a2a30', .42)) + lin('bark-' + b.id, mix(b.trunk, '#000000', .5), mix(b.trunk, '#000000', .15), 0)).join('')}
       ${D.skins.map((k) => lin('body-' + k.id, k.shirt, mix(k.pants, '#10182c', .35))).join('')}
       ${rad('skin', '#fffbe6', '#f0b850', '<stop offset=".55" stop-color="#ffe9b0"/>')}${rad('skin-fire', '#ffe9cf', '#e8804a', '<stop offset=".55" stop-color="#ffc9a0"/>')}${rad('skin-rot', '#eef8c8', '#7fa64a', '<stop offset=".55" stop-color="#c4dd8a"/>')}${rad('skin-ice', '#ffffff', '#8fc4e8', '<stop offset=".55" stop-color="#e2f2fc"/>')}${rad('skin-toxic', '#fbffd8', '#a4cc2f', '<stop offset=".55" stop-color="#e2f58a"/>')}${rad('skin-space', '#f6e8ff', '#a37be0', '<stop offset=".55" stop-color="#dcc2fa"/>')}${rad('gold', '#fff0a0', '#f0940f', '<stop offset=".5" stop-color="#ffcf33"/>')}${lin('wood', '#8a3a1c', '#54200f', 0)}${lin('plank', '#9a6844', '#5f3a28')}${lin('door', '#3f9a58', '#1f6a3f')}
     </defs></svg>`;
@@ -161,6 +167,7 @@ globalThis.Art = (() => {
     toxic: { skin: 'skin-toxic', arm: '#e8d21f', cloth: ['#f0dc2a', '#ffb41f', '#c9e03a'], extra: c(40, 69, 9, '#22261c') + [0, 120, 240].map((a) => p('M40 69L36 62a8 8 0 0 1 8 0z', '#f0dc2a', `transform="rotate(${a} 40 69)"`)).join('') + c(40, 69, 2, '#22261c'), mask: r(31, 43, 18, 13, 6, '#4b5160') + c(29, 50, 5, '#7be04a') + c(51, 50, 5, '#7be04a'), hats: [(k) => p('M12 38Q8 4 40 3t28 35q-5-20-28-20T12 38z', k) + r(35, 6, 10, 7, 2, '#22261c'), () => line('M32 11q-6-8-1-14M48 11q6-8 1-14', '#7be04a', 4) + c(31, -5, 4.5, '#c8ff5a') + c(49, -5, 4.5, '#c8ff5a')] },
     sea: { arm: '#ffffff', cloth: ['#ffffff', '#f4fbff'], extra: line('M26 60h28M26 68h28M26 76h28', '#2f7fd0', 4) + p('M30 52h20l-10 9z', '#e84a5f'), hats: [() => p('M21 15h38l-3-12q-16-7-32 0z', '#fff') + r(18, 11, 44, 8, 4, '#2f5fb0') + c(40, 7, 3, '#ffcf33'), () => line('M66 40V6q0-5 5-5', '#ff8a2e', 5) + line('M16 28h48', '#1f8f9a', 5), () => star(40, 6, 5, 14, 6, '#ff9147') + c(37, 5, 1.5, '#5a2a10') + c(43, 5, 1.5, '#5a2a10')] },
     space: { arm: '#e6e9f4', cloth: ['#eef0fa', '#dfe4f6', '#f6eefe'], skins: ['skin', 'skin-rot', 'skin-space'], extra: r(31, 63, 18, 13, 3, '#5a6390') + c(36, 67, 2, '#ff5a6a') + c(42, 67, 2, '#6dff8a') + line('M35 72h10', '#7fdcff', 2), hats: [() => c(40, 33, 30, '#bfe6ff', 'opacity=".3"') + c(40, 33, 30, 'none', 'stroke="#e6e9f4" stroke-width="4"') + line('M20 22q5-9 14-11', '#fff', 4), () => line('M31 11L25-4M49 11l6-15', '#8f7be0', 4) + c(24, -6, 5, '#ff7ad9') + c(56, -6, 5, '#ff7ad9')] },
+    dark: { skin: 'skin-space', arm: '#33204f', cloth: ['#33204f', '#40265f', '#2a2450'], extra: p('M24 52h32v8q-16 9-32 0z', '#1c1030') + c(40, 58, 4, '#d05cff') + line('M40 64v20', '#1c1030', 2.5), hats: [(k) => p('M11 46Q4-4 40-7t29 53q-2-30-29-30T11 46z', k) + line('M14 40Q12 12 40 12t26 28', '#d05cff', 2.5), (k) => e(40, 13, 29, 7, '#1c1030') + p('M24 12Q26-4 46-20q-2 14 10 32-16 6-32 0z', k) + line('M25 9q15 6 30 0', '#d05cff', 3), (k) => p('M11 46Q4-4 40-7t29 53q-2-30-29-30T11 46z', k) + c(40, 2, 6.5, '#fff') + c(40, 3, 3.4, '#d01f4f') + c(40, 3, 1.6, '#111')] },
   };
   function guest(look, biome = 'green') {
     const k = LOOKS[biome], pick = (list) => list[look % list.length], col = pick(k.cloth);
@@ -181,6 +188,8 @@ globalThis.Art = (() => {
       toxic: p('M110 6C66 6 34 34 30 80 6 96-2 128 10 158c6 16 8 24 8 44 0 14 18 14 18 0v-12q6 6 12 8v36c0 16 22 16 22 0v-24h20v44c0 14 20 14 20 0v-44h22v22c0 16 22 16 22 0v-32q8-2 14-8v22c0 14 18 14 18 0 0-26 2-36 8-54 8-28 0-58-24-80-4-46-36-74-60-74z', L) + dots([[70, 80, 15], [150, 110, 20], [96, 150, 11], [128, 50, 9], [48, 130, 8]], '#efffb0', .6),
       sea: [[-46, 40], [46, 40], [-24, 14], [24, 14], [0, 0]].map(([a, y]) => `<g transform="rotate(${a} 110 244)">${p(`M110 ${y + 4}q38 26 22 62-14 28 6 58 18 34-8 66-4 36-20 56-16-20-20-56-26-32-8-66 20-30 6-58-16-36 22-62z`, L)}${line(`M110 ${y + 24}V236`, dark, 3, 'opacity=".6"')}</g>`).join('') + dots([[44, 70, 6], [178, 90, 8], [160, 40, 5], [66, 30, 4]], '#d6fff6', .7),
       space: c(110, 124, 112, L) + dots([[62, 80, 14], [156, 90, 20], [90, 176, 17], [160, 170, 9], [118, 44, 8]], '#5b2391', .5) + e(110, 126, 128, 26, 'none', 'stroke="#8ff0ff" stroke-width="7" opacity=".75" transform="rotate(-16 110 126)"') + star(70, 130, 4, 13, 4, '#fff') + star(140, 60, 4, 10, 3, '#fff') + star(136, 200, 4, 9, 3, '#fff'),
+      dark: [[110, 62, 62], [48, 104, 50], [172, 104, 50], [34, 166, 44], [186, 166, 44], [76, 206, 44], [146, 206, 44], [110, 140, 76]].map(([x, y, q]) => c(x, y, q, L)).join('') + dots([[92, 34, 20], [40, 88, 15], [176, 84, 16], [26, 160, 12]], '#c98aff', .35) + dots([[142, 26, 5], [22, 126, 5], [198, 138, 6], [64, 226, 5], [166, 224, 5], [60, 62, 4]], '#ffb8ff')
+        + p('M62 118l34 16q-4 18-20 16-15-3-14-32zM158 118l-34 16q4 18 20 16 15-3 14-32z', '#fff0a0', 'stroke="#2a0f45" stroke-width="5" stroke-linejoin="round"') + c(81, 138, 5, '#2a0f45') + c(139, 138, 5, '#2a0f45') + p('M58 172q52 24 104 0-8 44-52 44t-52-44z', '#1a0830', 'stroke="#2a0f45" stroke-width="5" stroke-linejoin="round"') + p('M68 178l9 16 10-11 11 15 12-14 12 14 11-15 10 11 9-16q-42 12-84 0z', '#fff'),
     };
     return soft('-10 0 240 310', shadow(110, 290, 96, 20) + p('M80 210h60l8 82q-38 10-76 0z', `url(#bark-${b.id})`) + line('M92 226v52M106 216v68M120 224v56M133 220v62', '#000', 3, 'opacity=".28"')
       + `<g class="leaves">${tops[b.id]}</g>`);
@@ -328,15 +337,39 @@ globalThis.Art = (() => {
     toxic: [r(9, 8, 22, 28, 4, '#d9b820') + r(9, 14, 22, 3, 0, '#7a6510') + r(9, 28, 22, 3, 0, '#7a6510') + star(20, 22, 3, 6, 2, '#2a2a10'), e(20, 26, 18, 9, '#5f8f14') + e(20, 25, 14, 6, '#b8ff3a') + c(15, 23, 3, '#efffb0') + c(26, 17, 2.5, '#b8ff3a')],
     sea: [line('M20 36V14M20 26L8 16V8M20 24l12-8V6M20 14l-5-8', '#ff7f8f', 5), p('M20 34Q4 28 3 16 6 6 20 5t17 11Q36 28 20 34z', '#ffd0bd') + line('M20 32L10 9M20 32V6M20 32L30 9', '#e59a86', 2)],
     space: [e(20, 24, 18, 11, '#55497f') + e(20, 26, 14, 8, '#3d3363'), p('M20 2l9 14-5 20h-8l-5-20z', '#7ff0ff') + p('M20 2l-2 34M11 16h18', 'none', 'stroke="#fff" stroke-width="1.5"')],
+    dark: [r(15, 20, 10, 16, 4, '#cfc2ea') + p('M2 24Q3 4 20 4t18 20q-18 6-36 0z', '#7a2fc0') + c(20, 14, 7.5, '#fff') + c(21, 15, 4, '#d01f4f') + c(21, 15, 1.8, '#111'), p('M4 34l7-22 8 8 5-16 12 30z', '#9a4af0') + line('M11 12l3 22M24 4l-3 30', '#e6c4ff', 2)],
   };
   const prop = (biome, i) => soft('0 0 40 40', e(20, 35, 15, 4, '#000', 'opacity=".18"') + props[biome][i % 2]);
 
   // 바닥에 은은하게 반복되는 무늬
   const patterns = {
     green: 'M22 24a10 9 0 0 0 20 0', fire: 'M10 30q10-14 20 0t20 0', rot: 'M14 18l12 10-4 12 14 8', bolt: 'M36 12L24 32h14L28 52',
-    ice: 'M32 18v24M22 24l20 12M42 24L22 36', toxic: 'M32 14l15 9v18l-15 9-15-9V23z', sea: 'M4 26q14-12 28 0t28 0M4 46q14-12 28 0t28 0', space: 'M32 22v14M25 29h14M10 52v.1M54 12v.1M52 50v.1',
+    ice: 'M32 18v24M22 24l20 12M42 24L22 36', toxic: 'M32 14l15 9v18l-15 9-15-9V23z', sea: 'M4 26q14-12 28 0t28 0M4 46q14-12 28 0t28 0', space: 'M32 22v14M25 29h14M10 52v.1M54 12v.1M52 50v.1', dark: 'M14 20l10 6-4 9 12 5M46 44l6 6 8-4',
   };
-  const pattern = (b) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><path d="${patterns[b.id]}" fill="none" stroke="${mix(b.ground, b.id === 'space' ? '#ffffff' : '#000000', .16)}" stroke-width="2.5" stroke-linecap="round"/></svg>`)}")`;
+  const pattern = (b) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><path d="${patterns[b.id]}" fill="none" stroke="${mix(b.ground, ['space', 'dark'].includes(b.id) ? '#ffffff' : '#000000', .16)}" stroke-width="2.5" stroke-linecap="round"/></svg>`)}")`;
+
+  /* ---------- 암흑 포탈과 암흑 세계 ---------- */
+  const arm = (R, w, turn) => { // 소용돌이 팔 하나: 가운데에서 R까지 나가며 굵어진다
+    const at = (k, side) => { const a = turn + k * 5.2, q = R * k ** 1.3 + side * w * k; return `${(50 + Math.cos(a) * q).toFixed(1)} ${(50 + Math.sin(a) * q).toFixed(1)}`; };
+    const steps = Array.from({ length: 19 }, (_, i) => i / 18);
+    return 'M' + [...steps.map((k) => at(k, 0)), ...steps.reverse().map((k) => at(k, -1))].join('L') + 'Z';
+  };
+  const swirl = () => soft('0 0 100 100', c(50, 50, 49, '#1a0830') + ['#7a2fd0', '#d05cff', '#5b1fa8', '#f2b8ff'].map((k, i) => p(arm(49, i % 2 ? 6 : 15, i * 1.571), k)).join('') + c(50, 50, 7, '#fff') + c(50, 50, 12, '#f2b8ff', 'opacity=".5"'));
+  const portal = () => `<div class="hole"><div class="swirl">${swirl()}</div></div>` + soft('0 0 100 120', e(50, 113, 44, 7, '#000', 'opacity=".32"') + e(50, 55, 42, 52, 'none', 'stroke="#1a1030" stroke-width="13"') + e(50, 55, 42, 52, 'none', 'stroke="#4b3875" stroke-width="8" stroke-dasharray="21 4"') + e(50, 55, 36.500, 46.500, 'none', 'stroke="#e08cff" stroke-width="2.500"')
+    + p('M14 117l6-20 14 8 4 12zM86 117l-6-20-14 8-4 12z', '#3a2a5e') + p('M50-8l7 10-7 10-7-10z', '#ff7df0'), '암흑 포탈');
+  // 검사 컷신 3탄의 무덤. 손은 따로 움직인다
+  const grave = () => `<div class="claw">${soft('0 0 40 50', `<g ${OUT} stroke-width="3">${[[7, 12, -18], [14, 4, -6], [22, 4, 6], [29, 12, 18]].map(([x, y, a]) => r(x - 2, y, 7, 24, 3.5, '#9a82d8', `transform="rotate(${a} ${x} 30)"`)).join('')}${p('M8 24q12-5 24 0l-3 30H12z', '#9a82d8')}</g>`)}</div>`
+    + soft('0 0 110 110', shadow(55, 100, 50, 9) + `<g ${OUT}>${p('M30 82V34q0-26 25-26t25 26v48z', '#8f86a8')}${p('M36 80V36q0-20 19-20', 'none', 'stroke="#c3bbd8" stroke-width="3"')}</g>` + text(55, 42, 'RIP', 19, '#2a1f40') + text(55, 60, '꿀단지', 12, '#2a1f40')
+      + p('M8 101q4-20 24-18 10-10 24-4 14-6 22 4 20-2 24 18-46 10-94 0z', '#33264f') + line('M18 96q8-8 18-4M62 92q12-6 22 2', '#5c4788', 3), 'RIP 꿀단지');
+  const drift = () => soft('0 0 80 70', p('M6 26L22 8l30-4 22 16-8 20-12 8-8 18-10-16-18-6z', '#3b2d63') + p('M6 26L22 8l30-4 22 16-22 10z', '#6a5799') + line('M34 46l4 10', '#d05cff', 2.5));
+  // 섬 뒤의 우주와 섬 밑의 바위. 섬은 y 515에서 960까지
+  const cosmos = () => {
+    const stars = Array.from({ length: 90 }, (_, i) => c((i * 137.5) % 400, (i * 311.7) % 1200, 0.6 + (i * 7 % 5) * .32, i % 7 ? '#fff' : '#e6a8ff', `opacity="${(.35 + (i % 4) * .18).toFixed(2)}"`)).join('');
+    return soft('0 0 400 1200', `<defs><radialGradient id="haze"><stop stop-color="#7a2fd0" stop-opacity=".55"/><stop offset="1" stop-color="#7a2fd0" stop-opacity="0"/></radialGradient><linearGradient id="under" x2="0" y2="1"><stop stop-color="#3d2f63"/><stop offset="1" stop-color="#150c28"/></linearGradient></defs>`
+      + r(0, 0, 400, 1200, 0, '#120a24') + e(200, 420, 260, 300, 'url(#haze)') + e(60, 1080, 220, 160, 'url(#haze)') + stars
+      + `<g transform="rotate(-20 62 352)">${e(62, 352, 54, 13, 'none', 'stroke="#e6a8ff" stroke-width="5" opacity=".8"')}${c(62, 352, 27, '#4f8fc4')}${p('M35 352a27 27 0 0 0 54 0q-27 12-54 0z', '#2e5f94')}${p('M8 352q0 13 54 13t54-13', 'none', 'stroke="#e6a8ff" stroke-width="5"')}</g>`
+      + p('M4 930H396L372 1000 336 992 318 1064 276 1012 244 1120 196 1030 158 1094 126 1010 84 1048 60 990 26 1002z', 'url(#under)') + line('M90 980l14 30M240 1000l6 60M320 980l-4 40M170 990l-8 50', '#d05cff', 2.5, 'opacity=".55"'));
+  };
 
   const icons = {
     bag: r(5, 14, 30, 20, 3, '#8a5a34') + p('M5 17q0-11 9-11h12q9 0 9 11z', '#a8713f') + r(5, 16, 30, 4, 0, '#5d3a1f') + r(16, 14, 8, 9, 2, '#ffd23b'),
@@ -359,5 +392,5 @@ globalThis.Art = (() => {
   const posed = (svg, k) => svg.replace(/class="leg a"/g, `transform="translate(0 ${-3 + 4 * k})"`).replace(/class="leg b"/g, `transform="translate(0 ${-3 - 4 * k})"`)
     .replace('class="limb l"', `transform="rotate(${16 * k} 36 66)"`).replace('class="limb r"', `transform="rotate(${-16 * k} 64 66)"`);
 
-  return { treeParts, posed, logo, char, milk, event, hammer, pond, angry, lucky, sign, house, smith, axe, wingCoin, cash, farmer, guest, tree, board, machine, prop, pattern, icon, defs };
+  return { treeParts, posed, logo, char, milk, event, hammer, pond, swirl, portal, grave, drift, cosmos, angry, lucky, sign, house, smith, axe, wingCoin, cash, farmer, guest, tree, board, machine, prop, pattern, icon, defs };
 })();

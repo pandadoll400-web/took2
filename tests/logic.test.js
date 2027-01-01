@@ -10,7 +10,7 @@ near100(sum(D.fishing.odds.map((o) => o[1])), '낚시');
 near100(sum(D.lucky.odds.map((o) => o[1])), '럭키블럭');
 D.fusion.forEach((f, i) => near100(sum(f.map((o) => o[1])), '합성' + i));
 assert.deepStrictEqual(D.biomes.map((b) => b.name), ['초록', '불꽃', '썩은', '번개', '얼음', '방사능', '해초', '우주']);
-assert.strictEqual(Object.keys(D.chars).length, 48);
+assert.strictEqual(Object.keys(D.chars).length, 54);
 
 // 저장 칸과 아이디
 {
@@ -165,6 +165,26 @@ assert(L.useCode(s, '납품').list.length === 3);
 for (const bad of [null, 5, {}, { money: 'x', level: -3, biome: 99, bag: { nope: 3, green0: NaN }, order: { id: 'constructor' }, skins: 1, axe: 4 }])
   assert.deepStrictEqual(L.restore(bad), L.newState());
 const full = L.restore(JSON.parse(JSON.stringify(s))); assert.deepStrictEqual(full, s);
+
+// 암흑 세계: 이어진 지형이 아니고, 돈은 내가 연 최고 지형의 2배
+{
+  const DARK = D.biomes.length; assert(D.lands.length === DARK + 1 && D.lands[DARK].id === 'dark' && D.chars.dark5.biome === DARK);
+  for (const [level, top] of [[1, 0], [4, 1], [43, 7], [1000, 7]]) {
+    const d = L.newState(); d.level = level; L.fillLine(d);
+    assert(L.travel(d, DARK) && d.biome === DARK && d.queue.length === D.line - 1, '레벨과 상관없이 간다');
+    const a = L.reward(d, { id: 'dark2', n: 2 }), b = L.reward(d, { id: L.charId(top, 2), n: 2 });
+    assert(a.money === b.money * 2 && a.xp === b.xp, '최고 지형의 2배');
+    assert.strictEqual(L.luckyPrice(d, 1), 400 * D.biomes[top].money);
+    const r = L.shake(d, { x: 200, y: 7000 }); assert(r.id.startsWith('dark') && d.ground[0].biome === DARK);
+    L.fillLines(d); assert(d.lines[0].length === D.line && !d.lines[DARK]);
+    assert.deepStrictEqual(L.restore(JSON.parse(JSON.stringify(d))), d, '암흑 세계에서 저장');
+    L.travel(d, 0); assert(d.lines[DARK].length === D.line); assert.deepStrictEqual(L.restore(JSON.parse(JSON.stringify(d))), d);
+    assert(L.maxZone(d) === top && L.quest(d, 'shake').money === D.questMoney * D.biomes[top].money);
+    L.setEvent(d, 'fish', true); d.bag.dark0 = 8000;
+    for (let i = 0; i < 2000; i++) { assert(!L.fish(d).id.startsWith('dark')); assert(!L.fuse(d, ['dark0', 'dark0', 'dark0', 'dark0']).id.startsWith('dark')); }
+  }
+  assert.strictEqual(L.restore({ level: 50, biome: 7 }).biome, 7); assert(!L.travel(L.newState(), 9) && !L.travel(L.newState(), 7));
+}
 console.log('모든 검사 통과');
 
 if (process.argv.includes('--sim')) { // 봇 9번 중간값: 지형 해제 시각(분). --fuse면 남는 싼 캐릭터를 퓨즈에 넣는다

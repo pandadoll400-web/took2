@@ -30,8 +30,9 @@ globalThis.Logic = (() => {
     s.money = int(raw.money, 0, 1e300, 0);
     s.xp = int(raw.xp, 0, 1e300, 0);
     s.level = int(raw.level, 1, 9999, 1);
-    s.biome = int(raw.biome, 0, D.biomes.length - 1, 0);
-    if (D.biomes[s.biome].level > s.level) s.biome = 0;
+    s.biome = int(raw.biome, 0, D.lands.length, 0);
+    if (!D.lands[s.biome]) s.biome = 0;
+    if (D.lands[s.biome].level > s.level) s.biome = 0;
     for (const id in D.chars) {
       const n = int(raw.bag && raw.bag[id], 0, 1e9, 0);
       if (n) s.bag[id] = n;
@@ -72,10 +73,10 @@ globalThis.Logic = (() => {
     // 바닥 물건: { id: 캐릭터 id 또는 'block', biome, x, y, 특성들? } — 특성은 true 붙음, 1 곧 맞을 캐릭터, false 안 맞을 캐릭터
     if (Array.isArray(raw.ground)) {
       s.ground = raw.ground.filter((g) => g && (g.id === 'block' || has(D.chars, g.id)) && Number.isFinite(g.x) && Number.isFinite(g.y))
-        .map((g) => ({ id: g.id, biome: int(g.biome, 0, D.biomes.length - 1, 0), x: g.x, y: g.y, ...Object.fromEntries(TRAITS.filter((k) => typeof g[k] === 'boolean' || g[k] === 1).map((k) => [k, g[k]])) }));
+        .map((g) => ({ id: g.id, biome: int(g.biome, 0, D.lands.length - 1, 0), x: g.x, y: g.y, ...Object.fromEntries(TRAITS.filter((k) => typeof g[k] === 'boolean' || g[k] === 1).map((k) => [k, g[k]])) }));
     }
     if (Array.isArray(raw.queue)) s.queue = raw.queue.map(order).filter(Boolean).slice(0, D.line - 1);
-    D.biomes.forEach((b, i) => { if (i !== s.biome && Array.isArray(raw.lines?.[i])) s.lines[i] = raw.lines[i].map(order).filter(Boolean).slice(0, D.line); });
+    D.lands.forEach((b, i) => { if (i !== s.biome && Array.isArray(raw.lines?.[i])) s.lines[i] = raw.lines[i].map(order).filter(Boolean).slice(0, D.line); });
     return s;
   }
 
@@ -86,7 +87,14 @@ globalThis.Logic = (() => {
     return entries[entries.length - 1][0];
   }
 
-  const charId = (biome, rarity) => D.biomes[biome].id + rarity;
+  const charId = (biome, rarity) => D.lands[biome].id + rarity;
+  // 이 지형 캐릭터의 돈과 경험치 배수. 암흑 세계는 내가 연 최고 지형을 따라간다
+  function worth(s, biome) {
+    const b = D.lands[biome];
+    if (D.biomes[biome]) return { money: b.money, xp: b.xp };
+    const top = D.biomes.filter((x) => x.level <= s.level).pop();
+    return { money: top.money * b.money, xp: top.xp * b.xp };
+  }
   const count = (s, id) => s.bag[id] || 0;
 
   const kindOf = (o) => TRAITS.filter((id) => o[id] === true).map((id) => D.events[id].mark).join(''); // ''는 안 붙은 것
@@ -161,7 +169,7 @@ globalThis.Logic = (() => {
     const chars = s.ground.filter((g) => g.id !== 'block');
     if (chars.length >= D.groundMax) collect(s, chars[0]);
     s.ground.push({ id, biome: s.biome, x: at.x, y: at.y });
-    const xp = Math.max(1, Math.round(D.rarities[D.chars[id].rarity].xp * D.biomes[s.biome].xp * D.shakeXp));
+    const xp = Math.max(1, Math.round(D.rarities[D.chars[id].rarity].xp * worth(s, s.biome).xp * D.shakeXp));
     return { id, xp, ...addXp(s, xp) };
   }
   // 바닥 물건을 줍는다. 럭키블럭이면 열린다.
@@ -211,7 +219,7 @@ globalThis.Logic = (() => {
   const moneyBonus = (s) => 1 + secrets(s) * D.secretBonus;
 
   function reward(s, o = s.order) {
-    const c = D.chars[o.id], r = D.rarities[c.rarity], b = D.biomes[c.biome];
+    const c = D.chars[o.id], r = D.rarities[c.rarity], b = worth(s, c.biome);
     const boost = 1 + plan(s, o.id, Math.min(o.n, count(s, o.id)), true).reduce((a, [k, x]) => a + x * (boostOf(k) - 1), 0) / o.n;
     return { boost, money: Math.round(r.value * b.money * o.n * moneyBonus(s) * boost), xp: Math.round(r.xp * b.xp * o.n) };
   }
@@ -268,7 +276,7 @@ globalThis.Logic = (() => {
 
   function luckyPrice(s, n) {
     const p = D.lucky.packs.find((x) => x.n === n);
-    return p ? Math.round(D.lucky.price * D.biomes[s.biome].money * n * (1 - p.off)) : Infinity;
+    return p ? Math.round(D.lucky.price * worth(s, s.biome).money * n * (1 - p.off)) : Infinity;
   }
   const openLucky = (s, n, rng, biome = s.biome) => Array.from({ length: n }, () => add(s, charId(biome, pick(D.lucky.odds, rng))));
   const buyLucky = (s, n, rng) => (pay(s, luckyPrice(s, n)) ? openLucky(s, n, rng) : null);
@@ -296,7 +304,7 @@ globalThis.Logic = (() => {
   function fuse(s, ids, rng = Math.random) {
     if (ids.length !== 4 || !canFuse(s, ids)) return null;
     const rarity = pick(fusionOdds(s, ids), rng);
-    const biome = Math.floor(rng() * D.biomes.length); // 모든 지형에서 랜덤
+    const biome = Math.floor(rng() * D.biomes.length); // 이어진 모든 지형에서 랜덤 (암흑 세계는 빼고)
     ids.forEach((id) => take(s, id, 1, false));
     s.stats.fuse++;
     return add(s, charId(biome, rarity));
@@ -328,7 +336,7 @@ globalThis.Logic = (() => {
   }
 
   function travel(s, i, rng) {
-    if (!D.biomes[i] || D.biomes[i].level > s.level) return false;
+    if (!D.lands[i] || D.lands[i].level > s.level) return false;
     if (i !== s.biome) { // 있던 지형의 손님은 그대로 기다리고, 가는 지형에서 기다리던 손님을 만난다
       if (s.order) s.lines[s.biome] = [s.order, ...s.queue];
       [s.order = null, ...s.queue] = s.lines[i] || [];
@@ -389,6 +397,6 @@ globalThis.Logic = (() => {
     return add(s, char);
   }
 
-  return { newState, restore, pick, charId, count, traits, eventLeft, eventOn, setEvent, joinEvent, lasts, traitIds: TRAITS, aim, strike, snapPick, dropOdds, fish, maxZone, raidRow, raidWin, shake, collect, spawnBlock, newOrder, reward, fillLine, fillLines, deliver, addXp, buyAxe, equipAxe, useSkin,
+  return { newState, restore, pick, charId, worth, count, traits, eventLeft, eventOn, setEvent, joinEvent, lasts, traitIds: TRAITS, aim, strike, snapPick, dropOdds, fish, maxZone, raidRow, raidWin, shake, collect, spawnBlock, newOrder, reward, fillLine, fillLines, deliver, addXp, buyAxe, equipAxe, useSkin,
     luckyPrice, buyLucky, spawnBox, fusionOdds, canFuse, fuse, travel, pickCoin, quest, claimQuest, questsOver, refillLeft, refillQuests, useCode, useGift, countdown, moneyBonus, secrets };
 })();

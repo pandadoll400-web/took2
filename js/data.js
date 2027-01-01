@@ -28,14 +28,18 @@ globalThis.DATA = (() => {
     { id: 'space', name: '우주', level: 43, money: 1000, xp: 25, sky: '#231c4a', ground: '#7a6da8', leaf: '#c86be0', trunk: '#4b3d7c', deco: '#5b4f8c',
       names: ['운석', '로켓', '토성', 'UFO', '별똥별', '블랙홀'] },
   ];
+  // 암흑 세계: 이어진 지형이 아니라 포탈로만 간다. 돈은 내가 연 최고 지형의 money배, 경험치는 최고 지형과 같다(logic.js의 worth)
+  const dark = { id: 'dark', name: '암흑', level: 1, money: 2, xp: 1, sky: '#120a24', ground: '#574884', leaf: '#8a32d6', trunk: '#5a3a86', deco: '#d05cff',
+    names: ['암흑 조각', '눈알 버섯', '그림자 유령', '저주받은 왕관', '무덤 손', '흑화 꿀단지'] };
+  const lands = [...biomes, dark]; // 번호로 지형을 찾을 때는 이걸 쓴다. 암흑 세계는 맨 끝 번호
   const chars = {};
-  biomes.forEach((b, bi) => b.names.forEach((name, r) => {
+  lands.forEach((b, bi) => b.names.forEach((name, r) => {
     const id = b.id + r;
     chars[id] = { id, name, rarity: r, biome: bi };
   }));
 
   return {
-    rarities, biomes, chars,
+    rarities, biomes, lands, chars,
     axes: [
       { name: '낡은 도끼', time: 3.0, price: 0, color: '#a08c74' },
       { name: '돌 도끼', time: 2.4, price: 400, color: '#8b9299' },
@@ -100,7 +104,8 @@ globalThis.DATA = (() => {
     duel: { name: '검사 컷신', text: '황소 탄 검사와 싸우는 컷신이 나오고 꿀과 RIP 특성이 켜져요', wait: 25, gives: ['honey', 'rip'] },
     // 왕관 컷신: 검사 컷신의 다음 이야기. 컷신만 나오고 켜지는 특성은 없다
     crown: { name: '왕관 컷신', text: '검사 컷신 2탄이 접속한 모두에게 나와요 (컷신만)', wait: 43, gives: [] },
-    dark: { name: '암흑 나무 컷신', text: '검사 컷신 3탄이 접속한 모두에게 나와요 (컷신만)', wait: 41, gives: [] },
+    // 처음 틀면 컷신이 끝날 때부터 모두에게 암흑 포탈이 계속 열려 있다
+    dark: { name: '암흑 나무 컷신', text: '검사 컷신 3탄이 모두에게 나오고, 끝나면 암흑 포탈이 열려요', wait: 41, gives: [] },
     // odds: [등급, 확률%]. 지형은 열린 지형 중 랜덤. bite: 찌가 움직일 때까지(초), 세게 던질수록 짧다. hook: 당길 수 있는 시간(초)
     fishing: { odds: [[0, 45], [1, 30], [2, 16], [3, 7], [4, 1.8], [5, 0.2]], bite: [1, 3], hook: 1.2 },
     adminLevel: 1000, // 관리자 계정은 적어도 이 레벨에서 시작한다
