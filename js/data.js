@@ -101,7 +101,7 @@ globalThis.DATA = (() => {
     // odds: [등급, 확률%]. 지형은 열린 지형 중 랜덤. bite: 찌가 움직일 때까지(초), 세게 던질수록 짧다. hook: 당길 수 있는 시간(초)
     fishing: { odds: [[0, 45], [1, 30], [2, 16], [3, 7], [4, 1.8], [5, 0.2]], bite: [1, 3], hook: 1.2 },
     adminLevel: 1000, // 관리자 계정은 적어도 이 레벨에서 시작한다
-    countdown: { text: 'New year AA', at: Date.parse('2027-01-01T10:00:00+09:00'), show: 3600 }, // 화면 위쪽 카운트다운(한국 시간). show: 시작한 뒤 더 보여 줄 시간(초)
+    countdown: { text: 'New year AA', at: Date.parse('2027-01-01T10:00:00+09:00'), show: 0 }, // 화면 위쪽 카운트다운(한국 시간). show: 끝난 뒤 NOW! 글자를 더 보여 줄 시간(초), 0이면 바로 사라진다
     messageMax: 40, // 서버 전체 메세지 글자 수
     eventTime: 600, // 초. time이 따로 있는 특성은 그 시간을 쓴다
     eventBonus: 2,

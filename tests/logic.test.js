@@ -94,7 +94,7 @@ assert(L.useCode(s, '납품').list.length === 3);
 { // 카운트다운
   const at = Date.parse('2027-01-01T01:00:00Z'); // 한국 시간 1월 1일 아침 10시
   assert.strictEqual(L.countdown(at - (15 * 3600 + 3 * 60 + 20) * 1000), 'New year AA in:\n15h 3m 20s');
-  assert(L.countdown(at - 1) === 'New year AA in:\n0h 0m 1s' && L.countdown(at) === 'New year AA NOW!' && L.countdown(at + 3600e3) === '');
+  assert(L.countdown(at - 1) === 'New year AA in:\n0h 0m 1s' && L.countdown(at) === '' && L.countdown(at + 3600e3) === '');
 }
 { // 관리자가 만든 코드
   const g = L.newState(), code = { char: 'ice4', at: 100 };
