@@ -55,6 +55,12 @@ globalThis.Cutscene = (() => {
       sound: [[0.3, 160, 120, 160, 120, 160], [1.45, 400, 900], [2.5, 90, 60], [3.2, 392, 440, 494, 523], [4.4, 440, 494, 523, 587], [6.2, 98, 92], [7, 130, 98, 82], [8.15, 1600, 2400], [8.65, 700, 500, 350], [9.3, 160, 120, 160, 120, 160, 120], [10.5, 160, 120, 160, 120, 160], [11.75, 500, 900], [12.25, 90],
         ...[12.95, ...[0, 1, 2, 3].flatMap((i) => [13.65 + i * 0.75, 14.145 + i * 0.75]), 16.66].map((at, i) => [at, 2300 - (i % 3) * 260, 1500]), ...[0, 1, 2, 3].map((i) => [13.86 + i * 0.75, 700, 380]), [17.8, 500, 900, 500, 900, 500, 900], [19.2, 110, 70], [19.95, 400, 300, 200], [20.95, 80, 60], [21.6, 330, 350, 330, 350], [22, 523, 659, 784, 1047]].sort((a, b) => a[0] - b[0]),
     },
+    // 암흑 나무 편: 꿀단지를 붙잡아 조각을 뽑는다 → 우주 위의 이상한 섬에 심는다 → 암흑 나무 → 장례 → 무덤에서 나온 손
+    dark: {
+      end: 36.2, warm: [0.5, 3, 4.6, 7.2, 8.8, 9.5, 11.5, 13.4, 15, 16.5, 17.6, 18.5, 20, 22, 24.6, 26.5, 28.6, 29.6, 32, 33.6, 34.3], flashes: [9.35, 13, 19.5], title: [[21.5, 23, '암흑 나무']],
+      lines: [[0.4, 1.9, 'honey', '크하하하!'], [2.3, 3.8, 'farmer', '거기 서!!'], [4.5, 5.5, 'farmer', '잡았다!'], [6.5, 7.4, 'farmer', '등에 이건 뭐야?'], [7.7, 9.25, 'honey', '안 돼! 그건 안 돼!!'], [10.9, 12.3, 'farmer', '꿀단지야...'], [13.1, 14.2, 'farmer', '아무도 없는 데에 버리자'], [18.7, 19.4, 'farmer', '어...?'], [20, 21.2, 'farmer', '으아아!'], [25.5, 26.8, 'boss', '꿀단지야, 미안해'], [29.75, 30.45, 'farmer', '잘 가, 꿀단지야']],
+      sound: [[0.3, 330, 311, 294, 277, 330, 311, 294, 277], [1.8, 330, 392, 330, 392, 330, 392], [3.9, 400, 900], [4.45, 120, 70], [5.35, 90, 60], [6.5, 220, 208, 196], ...[7.5, 7.9, 8.3, 8.6, 8.9, 9.15].map((a, i) => [a, 1400 + i * 250, 900 + i * 200]), [9.35, 2600, 1400, 90, 60], [10.6, 392, 349, 330, 294], [12, 262, 247, 220], ...Array.from({ length: 8 }, (_, i) => [13.75 + i * 0.31, 392 + i * 60, 523 + i * 70]), [16.3, 659, 622, 587], [17.75, 110, 60], [18.1, 160, 140, 160, 140], [18.45, 60, 50], [18.85, 60, 50], [19.2, 65, 50], [19.5, 90, 130, 180, 240, 310, 400, 520, 660, 830], [21.5, 70, 55, 1200, 900], ...[23.05, 23.55, 24.05, 24.75].map((a) => [a, 330, 262]), [26.6, 294, 277, 262, 220], [28.35, 120, 90, 120, 90], [29.55, 80, 55], [30.5, 262, 220, 196], [32, 196, 185], [33, 70, 60], [33.36, 75, 60], [33.72, 80, 60], [34.1, 90, 1900, 2400, 70, 50], [34.6, 208, 196, 208, 196, 208], [35.5, 50, 45]].sort((a, b) => a[0] - b[0]),
+    },
     // 왕관 편: 검을 뽑은 검사 → 추격 → 초록 지형의 난투 → 꿀에 미끄러진다 → 왕관 → 고릴라와 섬력일섬 → 미친 박사 → 흑화한 꿀단지
     crown: {
       end: 38.6, warm: [4, 7.2, 7.9, 9.3, 12.3, 14.1, 16, 18.5, 21, 22.9, 23.8, 25.3, 28, 31.5, 32.2, 34.3, 36.2], flashes: [1.5, 6.5, 14.05, 25.15, 27, 34.15], title: [[23.38, 25.1, '섬력일섬!!'], [36.9, 99, '다음 편에 계속...']],
@@ -559,7 +565,7 @@ globalThis.Cutscene = (() => {
     });
 
     /* ---------- 성난 농부 편에만 나오는 것 ---------- */
-    const cast = isRaid ? makeRaid() : kind === 'duel' || kind === 'crown' ? makeDuel() : null;
+    const cast = isRaid ? makeRaid() : ['duel', 'crown', 'dark'].includes(kind) ? makeDuel() : null;
     function makeRaid() {
       // 게임 맵의 나머지 지형 7개를 위로 잇는다
       const DEEP = 660 / 48, zoneZ = (i) => EDGE + 15.7 + (i - 1) * DEEP, crownGeo = new T.LatheGeometry(shape.getPoints(40), 40);
@@ -1042,7 +1048,7 @@ globalThis.Cutscene = (() => {
       }
       /* ---------- 왕관 편(검사 편의 다음 이야기) ---------- */
       function makeCrown() {
-        const mob = makeMob(), third = makeBull('#a5673a', '#5e3417'), hash = (n) => { const q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); }, v = (x, y, z) => new T.Vector3(x, y, z);
+        const mob = kind === 'dark' ? [] : makeMob(), third = makeBull('#a5673a', '#5e3417'), hash = (n) => { const q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); }, v = (x, y, z) => new T.Vector3(x, y, z);
         mob.forEach((f) => f.root.scale.setScalar(1.12));
 
         // 왕관과 2층 받침대
@@ -1064,7 +1070,7 @@ globalThis.Cutscene = (() => {
           const legs = [-1, 1].map((k) => { const l = group(body, k * 0.3, -0.5, 0); add(l, pill(0.19, 0.18), fur, 0, -0.14, 0, 0.022); add(l, ball(0.2, 16), hide2, 0, -0.34, 0.1, 0.018).scale.set(1, 0.55, 1.4); return l; });
           root.scale.setScalar(1.12); return { root, body, head, jaw, maw, arms, legs };
         }
-        const apes = Array.from({ length: 5 }, (_, i) => makeGorilla(i)), RING = 2.55, HUB = 3, apeAt = (i) => { const a = -Math.PI / 2 + i * 1.2566; return [Math.cos(a) * RING, HUB + Math.sin(a) * RING]; };
+        const apes = Array.from({ length: kind === 'dark' ? 0 : 5 }, (_, i) => makeGorilla(i)), RING = 2.55, HUB = 3, apeAt = (i) => { const a = -Math.PI / 2 + i * 1.2566; return [Math.cos(a) * RING, HUB + Math.sin(a) * RING]; };
         const rage = (g, t, k) => { // 가슴을 두드리며 포효
           const beat = Math.sin(t * 19); g.root.rotation.set(0, 0, 0); g.body.rotation.set(-0.1 * k, 0, beat * 0.04 * k); g.body.position.y = 0.95 + Math.abs(Math.sin(t * 9.5)) * 0.07 * k; g.head.rotation.set(-0.25 * k, 0, Math.sin(t * 5) * 0.08); g.maw.scale.set(1, 0.6 + 0.75 * k, 0.8);
           g.arms.forEach((a, i) => { const q = i ? -1 : 1; a.rotation.set(lerp(-0.25, -1.5 + 0.3 * (i ? beat : -beat), k), 0, q * lerp(-0.25, 1.15, k)); a.scale.set(1, lerp(1, 0.78, k), 1); }); g.legs.forEach((l) => l.rotation.set(0, 0, 0));
@@ -1108,6 +1114,172 @@ globalThis.Cutscene = (() => {
         const drip = (p, d, t, n = 7) => { splashMat.color.set(gooDrip); for (let i = 0; i < n; i++) { const q = (t * 1.5 + i / n) % 1, m = drops[i]; m.visible = true; m.position.copy(p).addScaledVector(d, 0.4 + (i % 4) * 0.25); m.position.y = Math.max(0.04, m.position.y - q * q * 1.6); m.scale.set(0.8, 1.3, 0.8); } };
         const stars = (x, y, z, t, k = 1) => dizzy.forEach((m, i) => { const a = t * 6 + i * 1.57; m.visible = k > 0; m.position.set(x + Math.cos(a) * 0.5, y, z + Math.sin(a) * 0.5); m.rotation.y = a; });
         const wide = (f, k) => { f.eyes.forEach((e) => { e.scale.setScalar(1 + 0.45 * k); e.scale.z = 0.5; }); }, hitAt = (times, t) => { let a = 9, n = -1; times.forEach((q, i) => { if (q <= t) { a = t - q; n = i; } }); return [a, n]; };
+
+        /* ---------- 암흑 나무 편(왕관 편의 다음 이야기) ---------- */
+        function makeDark() {
+          const biome = DATA.biomes.find((b) => b.id === 'space'), FAR = -600, ISLE = 9, W = (x, y, z) => v(FAR + x, y, z), at = (x, y, z) => [FAR + x, y, z];
+          const space = group(scene, FAR, 0, 0), isle = group(space, 0, ISLE, 0), rockMat = round('#5b4f8c', '#2a1f4d'), nightRock = round('#3d3166', '#170d2e'), lilac = bright('#d05cff'), glare2 = (parent, color, x, y, z, q) => { const m = new T.Sprite(new T.SpriteMaterial({ map: haloTex, color, blending: T.AdditiveBlending, depthWrite: false })); m.position.set(x, y, z); m.scale.setScalar(q); parent.add(m); return m; };
+
+          // 암흑 조각: 검은 수정 묶음. 원점이 박히는 끝, +y가 바깥
+          const shard = group(scene), dark = matte('#1d0c33', { emissive: '#2c0a52', flatShading: true });
+          [[0, 0.42, 0, 0.2, 2.5, 0], [0.15, 0.3, 0.03, 0.12, 2.3, -0.4], [-0.14, 0.27, 0.05, 0.11, 2.2, 0.45], [0.02, 0.26, 0.14, 0.1, 2.1, 0.1]].forEach(([x, y, z, q, tall, tilt]) => { const m = add(shard, new T.OctahedronGeometry(q, 0), dark, x, y, z, 0.016); m.scale.y = tall; m.rotation.z = tilt; const c = still(add(shard, new T.OctahedronGeometry(q * 0.42, 0), lilac, x * 1.1, y, z + q * 0.55)); c.scale.y = tall * 1.1; c.rotation.z = tilt; const c2 = c.clone(); c2.position.z = z - q * 0.55; shard.add(c2); });
+          const shardGlow = glare2(shard, '#b02cff', 0, 0.42, 0, 1.5), putShard = (p, d, t, size = 1) => { setWeapon(shard, p, d); shard.scale.setScalar(size); shardGlow.scale.setScalar(1.5 + Math.sin(t * 9) * 0.35); };
+
+          // 우주 지형: 게임의 우주 색 땅, 분화구, 별 나무
+          const plain = add(space, new T.CircleGeometry(90, 60), biome.ground); plain.rotation.x = -Math.PI / 2;
+          for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 5 + i * 1.05, x = Math.cos(a) * r, z = Math.sin(a) * r + 6, q = 0.5 + hash(i) * 1.1; if (Math.abs(x) < 2.6 && z > 4) continue; if (i % 3) { const c = add(space, new T.TorusGeometry(q, q * 0.2, 8, 24), biome.deco, x, 0.02, z); c.rotation.x = -Math.PI / 2; c.scale.z = 0.8; const f = add(space, new T.CircleGeometry(q, 24), '#675a94', x, 0.03, z); f.rotation.x = -Math.PI / 2; } else { add(space, tube(0.14, 0.24, 1.3, 12), biome.trunk, x, 0.6, z, 0.03); add(space, ball(0.85 + q * 0.3, 20), round(biome.leaf, '#6a2fa0'), x, 1.9 + q * 0.3, z, 0.03).scale.y = 1.25; } }
+          // 하늘의 행성들
+          const planet = group(space, 7.5, 21, -42); add(planet, ball(6.5, 40), round('#ff9a5c', '#7a2a8c')); for (const [q, w, c] of [[9, 0.55, '#ffd98a'], [10.6, 0.3, '#d08cff']]) { const r = add(planet, new T.TorusGeometry(q, w, 4, 70), c); r.scale.z = 0.12; r.rotation.set(Math.PI / 2 - 0.35, 0.3, 0); }
+          const moon = group(space, -13, 15, -38); add(moon, ball(2.6, 28), round('#9fe8ff', '#3a4fb0')); for (const [x, y] of [[-0.8, 0.9], [0.9, -0.2], [-0.3, -1.1]]) add(moon, ball(0.5, 14), '#6fb0e0', x, y, 2.2).scale.z = 0.3; const moon2 = group(space, 10, 16, 46); add(moon2, ball(4, 30), round('#8dff9a', '#1f6a7a'));
+
+          // 이상한 섬
+          const TREE = [0, -0.9], GRAVE = [0, 2.35]; add(isle, spin([[0, -5.2], [0.5, -4.4], [1.6, -3], [3.2, -1.7], [5.2, -0.7], [6.1, -0.2], [5.9, 0], [0, 0]], 18), round('#4d3f7c', '#150a2c'), 0, 0, 0, 0.05);
+          const top = add(isle, new T.CircleGeometry(5.85, 48), '#574884', 0, 0.012, 0); top.rotation.x = -Math.PI / 2;
+          for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 2.6 + hash(i + 5) * 2.9, f = add(isle, new T.CircleGeometry(0.2 + hash(i) * 0.35, 18), i % 2 ? '#48396f' : '#6b5a9c', Math.cos(a) * r, 0.02 + i * 0.0006, Math.sin(a) * r); f.rotation.x = -Math.PI / 2; }
+          const spire = (x, z, h, bend) => { const g = group(isle, x, 0, z); for (let i = 0; i < 6; i++) { const q = i / 6, m = add(g, new T.DodecahedronGeometry(0.5 * (1 - q * 0.75), 0), nightRock, Math.sin(q * 4) * bend, h * q + 0.15, Math.cos(q * 5) * 0.2, 0.025); m.scale.y = 1.5; m.rotation.set(q * 3, q * 7, 0); } };
+          spire(-3.9, -2.6, 3.4, 0.7); spire(4, -2.9, 2.7, -0.8); spire(-4.9, 0.6, 1.8, 0.5); spire(4.9, 0.4, 2, 0.4);
+          const shrooms = [[-3.1, -0.7, 1], [3.1, -0.9, 1.2], [-3.9, 2, 0.75], [3.9, 2.2, 0.85], [-2.4, -3.2, 1.3]].map(([x, z, q], i) => { const g = group(isle, x, 0, z); g.scale.setScalar(q); add(g, tube(0.09, 0.14, 0.7, 12), '#d8c8ff', 0, 0.35, 0, 0.02); add(g, spin([[0, 0.3], [0.2, 0.27], [0.36, 0.12], [0.4, 0], [0, 0]], 24), i % 2 ? '#26c9a0' : '#e0409a', 0, 0.62, 0, 0.022); const eye = group(g, 0, 0.8, 0.27); add(eye, ball(0.13, 16), '#ffffff', 0, 0, 0, 0.014); still(add(eye, ball(0.065, 12), '#d01c3a', 0, 0, 0.09)); still(add(eye, ball(0.035, 8), '#14060f', 0, 0, 0.125)); return [g, eye]; });
+          const floats = [[-2.6, 3.1, -3.2, 0.5], [2.7, 3.9, -3.4, 0.62], [-4.3, 2.6, 1.4, 0.35], [4.4, 3, 1.5, 0.4], [-1.9, 5.6, -4.5, 0.45]].map(([x, y, z, q]) => { const g = group(isle, x, y, z); add(g, new T.ConeGeometry(q, q * 1.8, 7), rockMat, 0, 0, 0, 0.025); add(g, new T.ConeGeometry(q * 0.95, q * 0.5, 7), '#9a7fe0', 0, -q * 1.1, 0, 0.02).rotation.x = Math.PI; return g; }); // 거꾸로 떠 있는 돌
+          const steps = Array.from({ length: 6 }, (_, i) => { const g = group(space, (i % 2 ? 1 : -1) * 0.75, (i + 1) * 1.32, 22 - (i + 1) * 2.35); add(g, spin([[0, -0.9], [0.5, -0.45], [0.85, -0.1], [0.8, 0], [0, 0]], 9), rockMat, 0, 0, 0, 0.03); return g; });
+          const path = [[0, 0, 22], ...steps.map((g) => g.position.toArray()), [0, ISLE, 5.1]], HOP = 0.31, JUMP = 13.75;
+          const climber = (t) => { const q = (t - JUMP) / HOP; if (q <= 0) return [lerp(0.4, 0, seg(t, 13, JUMP)), 0, lerp(26.2, 22, seg(t, 13, JUMP)), 0]; if (q >= 7) return [0, ISLE, lerp(5.1, 3, seg(t, JUMP + HOP * 7, 17)), 0]; const i = Math.floor(q), k = q - i, A = path[i], B = path[i + 1]; return [lerp(A[0], B[0], k), lerp(A[1], B[1], k) + Math.sin(k * Math.PI) * 0.75, lerp(A[2], B[2], k), 1]; };
+
+          // 암흑 나무: 가지마다 따로 자란다
+          const woodMat = round('#3a2358', '#0d0618'), horn = (pts, r0, r1, n = 26) => { const c = new T.CatmullRomCurve3(pts.map((q) => v(...q))), g = new T.TubeGeometry(c, n, 1, 9), p = g.attributes.position; for (let i = 0; i <= n; i++) { const m = c.getPointAt(i / n), q = lerp(r0, r1, i / n) * (1 + 0.14 * Math.sin(i * 2.1)); for (let j = 0; j <= 9; j++) { const k = i * 10 + j; p.setXYZ(k, m.x + (p.getX(k) - m.x) * q, m.y + (p.getY(k) - m.y) * q, m.z + (p.getZ(k) - m.z) * q); } } g.computeVertexNormals(); return g; };
+          const darkTree = group(isle, TREE[0], 0, TREE[1]), stem = group(darkTree); add(stem, horn([[0, -0.2, 0], [0.18, 0.7, 0.05], [-0.28, 1.6, -0.05], [0.2, 2.6, 0], [-0.05, 3.5, 0]], 0.62, 0.24, 34), woodMat, 0, 0, 0, 0.035);
+          const roots = Array.from({ length: 7 }, (_, i) => { const a = i * 0.9 + 0.3, x = Math.cos(a), z = Math.sin(a), g = group(darkTree); add(g, horn([[x * 0.2, 0.55, z * 0.2], [x * 0.7, 0.2, z * 0.7], [x * 1.2, 0.12, z * 1.2 + 0.1], [x * 1.65, -0.1, z * 1.5]], 0.24, 0.05, 14), woodMat, 0, 0, 0, 0.025); return g; });
+          const LEAF = [round('#6b1fa8', '#1d0836'), round('#4a1680', '#12052a'), round('#9a2fe0', '#330f5c')], tufts = [];
+          const branches = [[0.95, 2.3, 1.7, 3.5], [-1, 2, -1.8, 3.3], [0.6, 3, 1.1, 4.6], [-0.6, 3, -1, 4.5], [0.05, 3.3, 0.1, 5.2], [0.3, 2.5, 0.5, 3.9], [-0.3, 2.6, -0.4, 3.8]].map(([mx, my, x, y], i) => { const z = i > 4 ? (i === 5 ? 1 : -1) : (i % 3 - 1) * 0.35, sy = 1.9 + i * 0.17, g = group(darkTree, 0, sy, 0); add(g, horn([[0, 0, 0], [mx * 0.7, my - sy, z * 0.4], [x, y - sy, z]], 0.19, 0.06, 14), woodMat, 0, 0, 0, 0.025);
+            const tuft = group(g, x, y - sy, z); tufts.push(tuft); for (let k = 0; k < 4; k++) { const a = k * 1.7 + i; add(tuft, new T.IcosahedronGeometry(0.62 - k * 0.07, 1), LEAF[(i + k) % 3], Math.cos(a) * 0.42 * (k ? 1 : 0), 0.12 + (k % 2) * 0.28, Math.sin(a) * 0.42 * (k ? 1 : 0), 0.035); } for (let k = 0; k < 5; k++) { const a = k * 1.26 + i, l = still(add(tuft, new T.OctahedronGeometry(0.085, 0), lilac, Math.cos(a) * 0.72, 0.1 + (k % 3) * 0.24, Math.sin(a) * 0.72)); l.scale.y = 1.7; } return g; });
+          // 줄기의 얼굴 같은 구멍과 매달린 빛
+          const gash = group(stem); for (const k of [-1, 1]) { const e = still(add(gash, ball(0.1, 14), lilac, k * 0.19 - 0.12, 1.75, 0.42)); e.scale.set(1.3, 0.6, 0.5); e.rotation.z = k * 0.5; } const maw2 = still(add(gash, ball(0.17, 14), bright('#7a14c0'), -0.02, 1.25, 0.46)); maw2.scale.set(1, 1.35, 0.5);
+          const treeGlow = glare2(darkTree, '#a020ff', 0, 3.6, -1.4, 9), orbs = [[1.5, 2.7], [-1.6, 2.5], [0.8, 3.1], [-0.7, 3.2]].map(([x, y], i) => { const g = group(darkTree, x, y, 0.55); still(add(g, tube(0.012, 0.012, 0.7, 5), '#1d0836', 0, 0.35, 0)); still(add(g, ball(0.09, 12), bright('#e39cff'))); glare2(g, '#c04cff', 0, 0, 0, 0.8); return g; });
+          const grow = (t, s, flash) => { const g = (a, b) => { const k = seg(t, s + a, s + b); return Math.max(0.001, k < 1 ? back(ease(k)) : 1); }; darkTree.visible = t > s; const k = g(0, 1.7); stem.scale.set(0.35 + 0.65 * k, k, 0.35 + 0.65 * k); roots.forEach((m, i) => m.scale.setScalar(g(0.2 + i * 0.06, 1 + i * 0.06))); branches.forEach((m, i) => { m.scale.setScalar(g(0.95 + i * 0.16, 1.75 + i * 0.16)); tufts[i].scale.setScalar(g(1.5 + i * 0.15, 2.3 + i * 0.15) * (1 + Math.sin(t * 2 + i) * 0.03)); m.rotation.z = Math.sin(t * 1.3 + i) * 0.03; }); orbs.forEach((m, i) => { m.scale.setScalar(g(2.4 + i * 0.1, 2.9 + i * 0.1)); m.rotation.z = Math.sin(t * 1.7 + i) * 0.12; }); gash.visible = t > s + 2.2; gash.scale.y = 1; treeGlow.material.opacity = Math.min(1, 0.45 * seg(t, s + 1, s + 2.6) + Math.sin(t * 3) * 0.05 + flash); treeGlow.scale.setScalar(9 + flash * 4); };
+
+          // 흙더미, 구덩이, 무덤에서 나오는 손
+          const soil = round('#4a3566', '#1d1030'), heap = (x, z, q) => { const g = group(isle, x, 0, z); add(g, ball(q, 24), soil, 0, 0, 0, 0.022).scale.set(1, 0.42, 0.85); for (let i = 0; i < 9; i++) { const a = i * 0.7, m = add(g, new T.DodecahedronGeometry(q * (0.14 + (i % 3) * 0.04), 0), i % 2 ? '#5d4680' : '#35234f', Math.cos(a) * q * 0.95, 0.05, Math.sin(a) * q * 0.82, 0.012); m.rotation.set(i, i * 2, 0); } return g; };
+          const bed = heap(TREE[0], TREE[1], 0.5), mound = heap(...GRAVE, 0.78), pit = add(isle, new T.CircleGeometry(0.68, 36), bright('#07030d'), GRAVE[0], 0.045, GRAVE[1]); pit.rotation.x = -Math.PI / 2; const lip = add(isle, new T.TorusGeometry(0.72, 0.11, 8, 30), soil, GRAVE[0], 0.03, GRAVE[1], 0.014); lip.rotation.x = -Math.PI / 2;
+          const clods = Array.from({ length: 16 }, (_, i) => { const m = add(space, new T.DodecahedronGeometry(0.06 + (i % 3) * 0.025, 0), i % 2 ? '#5d4680' : '#35234f', 0, 0, 0, 0.01); m.rotation.set(i, i * 2, i * 3); return m; });
+          const spray = (x, z, age, q = 1) => clods.forEach((m, i) => { const a = i * 2.4, h = 0.25 + age * (2.2 + (i % 4) * 0.7) * q - 5 * age * age; m.visible = age > 0 && h > 0; m.position.set(x + Math.cos(a) * age * (0.9 + (i % 3) * 0.5) * q, ISLE + h, z + Math.sin(a) * age * (0.9 + (i % 3) * 0.5) * q); m.rotation.x = age * 9 + i; });
+          const claw = group(isle, GRAVE[0], 0, GRAVE[1]), wrist = group(claw, 0, 0.78, 0), fleshy = round('#8a2fc0', '#2c0d4a'); add(claw, pill(0.1, 1), '#25103c', 0, 0.2, 0, 0.022); add(wrist, ball(0.2, 20), fleshy, 0, 0.1, 0, 0.024).scale.z = 0.7;
+          const fingers = [-0.16, -0.055, 0.055, 0.16].map((x, i) => { const g = group(wrist, x, 0.22, 0), l = 0.17 + (i === 1 || i === 2 ? 0.05 : 0); g.base = -x * 2.2; add(g, pill(0.05, l), fleshy, 0, l / 2, 0, 0.016); const e = group(g, 0, l + 0.02, 0); add(e, pill(0.043, 0.12), fleshy, 0, 0.07, 0, 0.016); g.tip = e; return g; }), thumb = group(wrist, 0.18, 0.06, 0.03); thumb.rotation.z = -0.95; add(thumb, pill(0.052, 0.17), fleshy, 0, 0.1, 0, 0.016); const clawGlow = glare2(claw, '#b02cff', 0, 0.7, -0.3, 2.6);
+          scene.add(grave); grave.rotation.set(0, Math.PI, 0);
+          [space, shard].forEach((m) => wipe.push(m)); const inner = [bed, mound, pit, lip, claw, ...clods];
+
+          const puffs = (x, y, z, age, q, n = 14) => { for (let i = 0; i < n; i++) { const a = i * 6.283 / n; puff(i, x + Math.cos(a) * (0.35 + age * 3) * q * 0.6, z + Math.sin(a) * (0.35 + age * 2.4) * q * 0.6, age, q); dust[i].position.y += y; } };
+          const shock = (P, age, size) => { if (age < 0 || age > 0.55) return; hoop.visible = true; hoop.position.copy(P); hoop.scale.setScalar(0.3 + age * size); hoop.material.opacity = 0.9 * (1 - age / 0.55); };
+          const aimAura = (p, size, k, color = '#c030ff') => { aura.visible = k > 0; aura.material.color.set(color); aura.material.opacity = k; aura.position.copy(p); aura.scale.setScalar(size); };
+          // 흑화한 꿀단지의 표정
+          const wicked = (t) => { crosses.forEach((g) => { g.visible = false; }); honey.eyes.forEach((e) => { e.visible = false; }); grin.scale.y = 0.45 + 0.45 * Math.abs(Math.sin(t * 13)); };
+          const walker = (f, x, y, z, turn, t, run) => { const a = t * 12; f.root.visible = true; f.root.position.set(x, y, z); f.root.rotation.set(0, turn, 0); f.hip.position.y = 0.42 + Math.abs(Math.sin(a)) * 0.08 * run; f.hip.rotation.x = 0.08 * run; f.chest.rotation.set(0, 0, 0); f.head.rotation.set(0, 0, 0); f.legs.forEach((l, i) => l.rotation.set(Math.sin(a + i * Math.PI) * 0.8 * run, 0, 0)); f.arms.forEach((m, i) => m.rotation.set((i ? 1 : -1) * Math.sin(a) * 0.6 * run, 0, (i ? 1 : -1) * 0.18)); };
+          // [들어오는 시각, 시작 x, 서는 자리 x, z]. 앞의 둘이 꿀단지를 같이 들고 온다
+          const CROWD = [[24.75, -0.72, -1.55, 2.5], [24.75, 0.72, 1.55, 2.5], [23.05, -0.5, -1.85, 1.3], [23.55, 0.6, 1.85, 1.3], [24.05, -0.2, -1.2, 0.35]], ME = [1.15, 0.3];
+
+          const HZ = -3.9, PX = 1.2, HIT2 = 4.45, POP = 9.35, PUSH = 17.75, SPROUT = 19.5, DROP = 29.55, RISE = 34.1, CUT = 35.5;
+          const hx = (t) => (t < HIT2 ? lerp(11.5, 2.75, t / HIT2) : lerp(2.75, PX, ease(seg(t, HIT2, 5.5)))), fx3 = (t) => hx(t) + lerp(2.5, 1.35, seg(t, 0, 4));
+          const SHOTS3 = [
+            [2.1, (t, k) => [[hx(t) - 3.9, 1.25, -5.1], [hx(t) + 0.8, 1, HZ + 0.1], 0.02]],
+            [4, (t, k) => [[hx(t) + 0.6, lerp(1.5, 1.3, k), -9.1], [hx(t) + 0.7, 1, HZ], 0.02]],
+            [6.3, (t, k) => [[hx(t) + 0.1, 1.2, lerp(-8.3, -8, k)], [hx(t) + 0.25, 0.9, HZ], Math.max(0, 1 - Math.abs(t - HIT2) * 4) * 0.12]],
+            [7.4, (t, k) => [[lerp(0.1, 0.35, ease(k)), lerp(1.9, 1.75, k), lerp(-6.9, -5.9, ease(k))], [0.8, 0.95, HZ], 0.008]],
+            [POP, (t, k) => [[lerp(-0.5, -0.1, k), lerp(1.5, 1.3, k), lerp(-7.9, -7.3, k)], [0.85, 1.25, HZ + 0.3], 0.01 + 0.04 * k]],
+            [10.5, (t, k) => [[lerp(0.1, 0, k), lerp(1, 0.9, k), lerp(-8.4, -8.8, k)], [0.85, 1.5, HZ + 0.3], Math.max(0, 1 - (t - POP) * 2) * 0.12]],
+            [13, (t, k) => [[lerp(0.5, 0.65, k), lerp(1.35, 1.25, k), lerp(-8.1, -7.5, k)], [1, 0.9, HZ], 0.003]],
+            [13.95, (t, k) => [at(lerp(2.2, 1.9, k), 1.2, lerp(32, 31, k)), at(0.55, 3.4, 20), 0.006]],
+            [15.9, (t) => { const c = climber(t); return [at(1.5, c[1] + 2.9, c[2] - 3.7), at(c[0] * 0.5, c[1] + 0.7, c[2] + 0.2), 0.01]; }],
+            [17, (t, k) => [at(lerp(1.8, 1.2, k), ISLE + lerp(2.1, 2.5, k), lerp(9.6, 9.9, k)), at(0, ISLE + lerp(1.1, 1.7, k), -0.5), 0.005]],
+            [SPROUT, (t, k) => [at(lerp(0.9, 0.6, k), ISLE + lerp(1.7, 1.3, k), lerp(4.1, 3.1, k)), at(0, ISLE + lerp(0.85, 0.5, k), TREE[1]), t > 18.4 ? 0.02 : 0.004]],
+            [23, (t, k) => { const q = ease(seg(t, 19.7, 21.9)); return [at(lerp(0.7, 0.3, q), ISLE + lerp(0.7, 1.6, q), lerp(4.2, 9.6, q)), at(0, ISLE + lerp(0.6, 2.75, q), TREE[1]), 0.045 * (1 - seg(t, 21.4, 22.4))]; }],
+            [25.3, (t, k) => [at(lerp(0.95, 0.75, k), ISLE + lerp(1.5, 1.65, k), lerp(-0.9, -1.3, k)), at(0, ISLE + 0.75, 4.2), 0.004]],
+            [27, (t, k) => [at(lerp(-0.7, 0, k), ISLE + lerp(2.7, 2.4, k), lerp(10.4, 9.9, k)), at(0, ISLE + lerp(1.3, 1.5, k), 0.6), 0.003]],
+            [30.5, (t, k) => [at(lerp(-0.7, -0.4, k), ISLE + lerp(2.2, 1.9, k), lerp(7.3, 6.8, k)), at(0, ISLE + 0.75, 2), Math.max(0, 1 - Math.abs(t - DROP - 0.05) * 6) * 0.05]],
+            [32.9, (t, k) => [at(lerp(0.9, 0.8, k), ISLE + lerp(0.8, 0.75, k), lerp(6.3, 6.1, k)), at(-0.4, ISLE + 1, 1.2), 0.002]],
+            [99, (t, k) => { const q = ease(seg(t, 32.9, RISE)), p = ease(seg(t, RISE, CUT)); return [at(lerp(0.75, 0.5, q), ISLE + lerp(0.7, 0.5, q), lerp(6, 5, q) - p * 0.35), at(0, ISLE + lerp(0.7, 0.55, q) + p * 0.12, GRAVE[1]), 0.006 * q + (t > RISE ? 0.09 * Math.max(0, 1 - (t - RISE) * 2.2) : 0)]; }],
+          ];
+
+          return function poseDark(t) {
+            time.value = t; const si = SHOTS3.findIndex((q) => t < q[0]), [pos, look, jolt] = SHOTS3[si][1](t, seg(t, si ? SHOTS3[si - 1][0] : 0, SHOTS3[si][0])), out = t >= 13; eyeAt.set(...pos); used = 0;
+            mood(out ? 1 : 0.92 * (1 - ease(seg(t, POP + 0.1, 10.6)))); if (out) { hemi.intensity *= 1 - 0.3 * seg(t, 30.5, 33.5); scene.fog.color.set('#4a2a80'); }
+            rising.forEach(([g]) => { g.visible = false; }); castle.visible = false; home.visible = false; shafts.forEach((m) => { m.visible = false; }); wipe.forEach((m) => { m.visible = false; }); drops.forEach((m) => { m.visible = false; }); dust.forEach((m) => { m.visible = false; }); inner.forEach((m) => { m.visible = false; }); dust.forEach((m) => { m.material.color.set(out ? '#8f78c8' : '#f3dfb4'); });
+            guests.forEach((f) => { f.root.visible = false; }); honey.root.visible = false; calm(honey); calm(farmer); farmer.chest.rotation.set(0, 0, 0); farmer.hat.visible = true; farmer.hat.position.set(0, 0.5, -0.02); farmer.hat.rotation.set(-0.08, 0, 0); farmer.brows.forEach((b) => { b.rotation.z = Math.PI / 2; }); darken(t < POP + 0.06); aura.material.depthTest = !out; space.visible = out; darkTree.visible = false;
+            const flick = Math.floor(t * 24), mad = (k) => farmer.brows.forEach((b, i) => { b.rotation.z = Math.PI / 2 + (i ? 1 : -1) * 0.45 * k; }), onBack = (y = 0.42, z = -0.36) => { honey.chest.updateWorldMatrix(true, false); return [honey.chest.localToWorld(v(0, y, z)), v(0, 0.12, -1).transformDirection(honey.chest.matrixWorld)]; };
+
+            // 1. 추격하고 붙잡는다
+            if (t < 6.3) {
+              const x = hx(t), hit = t - HIT2, roll = ease(seg(t, HIT2, 5.4)), fight = t > 5.4 ? 1 : 0;
+              honeyAt(x, hit < 0 ? Math.abs(Math.sin(t * 12)) * 0.16 : 0, HZ, -Math.PI / 2, t, 0); honey.root.scale.setScalar(1.25); wicked(t);
+              if (hit < 0) { honey.legs.forEach((l, i) => l.rotation.set(Math.sin(t * 20 + i * Math.PI), 0, 0)); honey.arms.forEach((a, i) => a.rotation.set(-2.7, 0, (i ? 1 : -1) * 0.25)); honey.hip.rotation.x = -0.1; }
+              else { honey.hip.rotation.x = roll * (Math.PI * 2.5); honey.hip.position.y = 0.3 + 0.13 * roll + Math.abs(Math.sin(roll * Math.PI * 2)) * 0.45 * (1 - roll * 0.6); honey.arms.forEach((a, i) => a.rotation.set(-2.4 + Math.sin(t * 24 + i * 2) * 0.5, 0, (i ? 1 : -1) * 0.7)); honey.legs.forEach((l, i) => l.rotation.set(Math.sin(t * 26 + i * 3) * 0.7, 0, 0)); }
+              // 농부: 달리다가 몸을 날린다
+              const dive = seg(t, 3.95, HIT2), up2 = ease(seg(t, 5.55, 6.05)), lie = Math.min(1, dive * 1.4) * (1 - up2); act(farmer, lerp(fx3(t) - 0.1 * roll, PX - 0.1, up2), hit < 0 ? Math.sin(dive * Math.PI) * 0.55 : Math.abs(Math.sin(roll * Math.PI * 2)) * 0.3 * (1 - roll), lerp(HZ, HZ + 0.85, up2), mixTurn(-Math.PI / 2, -Math.PI, up2), t, { run: 1 - seg(t, 3.95, 4.05), talk: 1, speed: 18 }); mad(1);
+              if (lie > 0) { farmer.hip.rotation.x = 1.35 * lie; farmer.hip.position.y = lerp(0.42, 0.3, lie); farmer.arms.forEach((a, i) => a.rotation.set(-2.9 * lie, 0, (i ? 1 : -1) * 0.25)); farmer.head.rotation.x = -0.9 * lie; } if (up2 > 0.5) { farmer.chest.rotation.x = 0.35; farmer.arms.forEach((a, i) => a.rotation.set(-1, 0, (i ? 1 : -1) * 0.2)); }
+              // 왕관: 머리 위에 있다가 튕겨 나가 땅에 떨어진다
+              honey.head.updateWorldMatrix(true, false); king.visible = true; if (hit < 0) { king.position.copy(honey.head.localToWorld(v(0, 0.86, 0))); king.quaternion.copy(honey.head.getWorldQuaternion(qa)); king.scale.setScalar(1.3); } else { const q = seg(t, HIT2, 5.3); king.position.set(lerp(2.5, -0.75, q), lerp(1.5, 0.03, q * q) + Math.sin(q * Math.PI) * 1.3, lerp(HZ, -4.1, q)); king.rotation.set(0, q * 5, q * Math.PI * 4); king.scale.setScalar(lerp(1.3, 1, q)); }
+              const [p, d] = onBack(); putShard(p, d, t); aimAura(v(x, 0.8, HZ + 0.5), 3, 0.7); if (hit < 0) smoke(x + 0.5, 0.35, HZ + 0.1, t, 0.7, 0.8);
+              if (hit < 0) for (let i = 0; i < 20; i++) { const q = ((t * 1.7 + i * 0.137) % 1) * 0.6; puff(i, (i % 2 ? x : fx3(t)) + 0.2 + q * 3, HZ + (i % 3 - 1) * 0.15, q, 1.2); } else { puffs(x, 0, HZ, hit, 2.6, 22); if (t > 5.35) puffs(PX - 0.3, 0, HZ, t - 5.35, 1.8, 16); flare(v(2.5, 0.9, HZ - 0.3), hit, 1.5, 2); }
+            }
+            // 2. 등에 박힌 암흑 조각을 뽑는다
+            if (t >= 6.3 && t < 10.5) {
+              const gone = t - POP, pull = seg(t, 7.5, POP), tug = pull > 0 && gone < 0 ? 0.05 + 0.13 * pull * (0.6 + 0.4 * Math.sin(t * 11)) : 0, rage2 = gone < 0 ? 1 : 0; honeyAt(PX, 0, HZ, -Math.PI / 2, t, 0); honey.root.scale.setScalar(lerp(1.25, 1, seg(t, POP, POP + 0.3))); honey.hip.rotation.x = 1.5 + Math.sin(t * 31) * 0.03 * rage2; honey.hip.position.y = 0.43 + tug * 0.5;
+              honey.arms.forEach((a, i) => a.rotation.set(-1.9 + Math.sin(t * 24 + i * 2) * 0.6 * rage2, 0, (i ? 1 : -1) * 1)); honey.legs.forEach((l, i) => l.rotation.set(Math.sin(t * 26 + i * 3) * 0.7 * rage2, 0, 0)); if (rage2) wicked(t); else { crosses.forEach((g) => { g.visible = true; }); honey.eyes.forEach((e) => { e.visible = false; }); }
+              const [p, d] = onBack(); d.lerp(v(0, 1, 0), 0.7).lerp(v(0.35, 1, 0), 0.5); const popped = back(ease(seg(t, POP, POP + 0.28))), S0 = p.clone().addScaledVector(d, tug); act(farmer, PX + 0.3, gone > 0 ? Math.sin(seg(t, POP, POP + 0.5) * Math.PI) * 0.35 : 0, HZ + 0.85 + 0.25 * popped, Math.PI, t, { talk: 1 }); mad(1);
+              if (gone > 0) { S0.lerp(v(PX + 0.25, 2.25, HZ + 0.95), popped); d.lerp(v(0.1, 1, 0), popped); } putShard(S0, d, t, 1 + 0.25 * popped); const grip = ease(seg(t, 7.05, 7.45)); farmer.chest.rotation.x = gone < 0 ? lerp(0.3, 0.3 - 0.45 * pull + Math.sin(t * 11) * 0.06, grip) : -0.1; farmer.chest.updateWorldMatrix(true, false);
+              if (grip > 0) [0, 1].forEach((i) => reach(farmer, i, S0.clone().addScaledVector(d, 0.3 + i * 0.1).add(v(i ? -0.1 : 0.1, 0, 0.05)))); else farmer.arms.forEach((a, i) => a.rotation.set(-0.9, 0, (i ? 1 : -1) * 0.3)); king.visible = true; king.position.set(-0.75, 0.03, -4.1); king.rotation.set(0, 5, 0); king.scale.setScalar(1);
+              if (rage2) { aura.material.depthTest = false; aimAura(p, 2.2 + pull, 0.3 + 0.2 * pull); smoke(PX - 0.4, 0.5, HZ + 0.2, t, 0.55 + 0.4 * pull, 0.8); if (pull > 0) for (let i = 0; i < 7; i++) { const a = hash(flick + i * 3) * 6.283, q = 0.6 + hash(flick * 2 + i) * (0.7 + pull); zap(S0, v(S0.x + Math.cos(a) * q, S0.y + (hash(flick + i * 7) - 0.35) * 1.5, S0.z - Math.abs(Math.sin(a)) * q * 0.6), 0.014 + 0.016 * pull, 0.32, flick + i * 17, 0.5 + 0.5 * pull); } }
+              else { smoke(PX - 0.4, 0.5 + gone * 1.6, HZ + 0.2, t, Math.max(0, 1 - gone), 1 + gone); aimAura(S0.clone().add(v(0, 0.4, 0.3)), 3.4, 0.8); flare(v(PX - 0.3, 1.1, HZ - 0.2), gone, 2.6, 1); puffs(PX - 0.3, 0, HZ, gone, 2.6, 20); if (gone < 0.45) for (let i = 0; i < 10; i++) { const a = i * 0.628, q = 0.8 + gone * 5; zap(v(PX - 0.3, 1, HZ), v(PX - 0.3 + Math.cos(a) * q, 1.1 + Math.sin(a) * q, HZ - 0.2), 0.05 * (1 - gone * 2), 0.3, flick + i * 11, 1); } }
+            }
+            // 3. 꿀단지가 다시 죽는다
+            if (t >= 10.5 && t < 13) {
+              honeyAt(PX - 0.35, 0, HZ, Math.PI, t, 1); act(farmer, PX + 0.72, 0, HZ + 0.3, Math.PI + 0.45, t, { talk: t > 10.9 && t < 12 ? 1 : 0 }); const sad = ease(seg(t, 10.7, 11.2)); farmer.hip.position.y = lerp(0.42, 0.3, sad); farmer.legs.forEach((l, i) => l.rotation.set(i ? -1.1 * sad : 0.5 * sad, 0, 0)); farmer.head.rotation.set(0.28 * sad, 0.25 * sad, 0); mad(-0.8);
+              const off = ease(seg(t, 11, 11.5)); farmer.arms[1].rotation.set(-2.6 + 1.5 * off, 0, 0.1 - 0.5 * off); farmer.arms[1].updateWorldMatrix(true, false); farmer.head.updateWorldMatrix(true, false); const hold = v(0.02, -0.4, 0.5); farmer.hat.position.set(0, 0.5, -0.02).lerp(hold, off); farmer.hat.rotation.set(-0.08 + 1.45 * off, 0, 0);
+              farmer.arms[0].rotation.set(-0.5, 0, -0.5); inHand(shard, farmer, 0, v(0.35, 1, -0.1)); putShard(shard.position.clone(), v(0.35, 1, -0.1), t, 0.8); king.visible = true; king.position.set(-0.3, 0.03, -4.5); king.rotation.set(0, 5, 0); king.scale.setScalar(1); smoke(PX - 0.35, 0.6, HZ + 0.3, t, 0.3 * (1 - seg(t, 10.5, 11.6)), 0.8);
+            }
+            if (!out) { lens(pos, look, t, jolt, Math.max(t < 2.1 ? 0.3 : 0, t > 3.95 && t < 4.7 ? 0.8 : 0, t > 7.5 && t < POP ? 0.35 * seg(t, 7.5, POP) : 0, t >= POP && t < POP + 0.5 ? 1 - (t - POP) * 2 : 0)); return; }
+
+            /* ---- 우주 지형과 이상한 섬 ---- */
+            planet.rotation.y = t * 0.1; floats.forEach((g, i) => { g.position.y += Math.sin(t * 1.4 + i * 2) * 0.002; g.rotation.y = t * 0.4 + i; }); shrooms.forEach(([g, eye], i) => { g.rotation.z = Math.sin(t * 2 + i) * 0.07; eye.rotation.y = Math.sin(t * 0.9 + i * 2) * 0.6; }); steps.forEach((g, i) => { g.position.y = (i + 1) * 1.32 + Math.sin(t * 2 + i) * 0.04; });
+            const TP = W(TREE[0], ISLE, TREE[1]), GP = W(GRAVE[0], ISLE, GRAVE[1]), burstK = t > RISE ? Math.max(0, 1 - (t - RISE) * 0.9) : 0;
+            if (t >= 17 && t < 99) { bed.visible = t > 18.05; const beat = t < SPROUT ? [18.45, 18.85, 19.2].reduce((a, b) => a + Math.max(0, 1 - Math.abs(t - b - 0.06) * 9), 0) : 0; bed.scale.setScalar(ease(seg(t, 18.05, 18.35)) * (1 + 0.28 * beat)); if (beat) aimAura(TP.clone().add(v(0, 0.3, 0.2)), 2 + beat * 1.6, 0.9 * beat); const crack = seg(t, 18.4, 19.4) * (t < 23 ? 1 : 0.55); for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.25, r = (1 + hash(i) * 0.8) * crack; if (crack > 0 && t < 23) zap(W(Math.cos(a) * 0.35, ISLE + 0.04, TREE[1] + Math.sin(a) * 0.35), W(Math.cos(a) * (0.35 + r), ISLE + 0.04, TREE[1] + Math.sin(a) * (0.35 + r)), 0.018, 0.14, i * 13, (t < 23 ? 0.8 : 0.3) + 0.2 * Math.sin(t * 6 + i)); } }
+            grow(t, SPROUT, burstK * 0.55);
+
+            // 4. 우주 지형 위로 떠 있는 바위를 밟고 올라간다
+            if (t < 17) { const [x, y, z, air] = climber(t), go = t < 16.85 ? 1 : 0; act(farmer, FAR + x, y, z, Math.PI, t, { run: air ? 0.5 : go, speed: 16, talk: t < 14 ? 1 : 0 }); farmer.arms[0].rotation.set(-0.6, 0, -0.6); farmer.arms[1].rotation.set(-2.3, 0, 0.95); if (air) farmer.legs.forEach((l, i) => l.rotation.set(i ? 0.8 : -0.9, 0, 0)); inHand(shard, farmer, 1, v(0.1, 1, 0.05)); putShard(shard.position.clone(), v(0.1, 1, 0.05), t, 0.85); wear(farmer);
+              const q = (t - JUMP) / HOP, i = Math.floor(q); if (i >= 0 && i < 7.99 && q < 8) { const A = path[Math.min(7, i)], age = (q - i) * HOP; for (let k = 0; k < 8; k++) { const a = k * 0.785; puff(k, FAR + A[0] + Math.cos(a) * (0.3 + age * 2), A[2] + Math.sin(a) * (0.3 + age * 2), age, 1.1); dust[k].position.y += A[1]; } } }
+            // 5. 암흑 조각을 심는다
+            if (t >= 17 && t < SPROUT) {
+              const k = ease(seg(t, 17.45, PUSH)), FZ = TREE[1] - 0.72, pat = seg(t, 17.95, 18.1) * (1 - seg(t, 18.4, 18.55)), S0 = W(0, ISLE + lerp(1.25, -0.5, k), TREE[1]), shy = seg(t, 18.6, 18.9); act(farmer, FAR, ISLE, FZ - shy * 0.7, 0, t, { talk: t > 18.6 ? 1 : 0, run: shy > 0 && shy < 1 ? 0.5 : 0 }); wear(farmer); putShard(S0, v(0, 1, 0), t, 0.95); shard.visible = t < 18.4;
+              farmer.chest.rotation.x = 0.75 * k * (1 - shy); if (t < 17.95) [0, 1].forEach((i) => reach(farmer, i, S0.clone().add(v(i ? 0.14 : -0.14, 0.62, -0.1)))); else if (pat) [0, 1].forEach((i) => reach(farmer, i, W(i ? 0.2 : -0.2, ISLE + 0.3 + Math.abs(Math.sin(t * 15 + i * 1.5)) * 0.2, TREE[1] - 0.15))); wear(farmer); wide(farmer, shy); spray(0, TREE[1], t - PUSH, 0.8); puffs(FAR, ISLE, TREE[1], t - PUSH, 1.5, 12); shock(TP.clone().add(v(0, 0.2, 0.3)), t - PUSH, 4);
+            }
+            // 6. 암흑 나무가 자란다
+            if (t >= SPROUT && t < 23) {
+              const s = t - SPROUT; act(farmer, FAR - 1.15, ISLE, lerp(0.7, 2.6, ease(seg(t, 19.6, 20.3))), Math.PI - 0.35, t, { hop: s < 1 ? 1 : 0, up: s < 2.4 ? 0.9 : 0.4, talk: 1 }); wear(farmer); flare(TP.clone().add(v(0, 0.5, 0.4)), s, 2, 1); spray(0, TREE[1], s, 1.5); puffs(FAR, ISLE, TREE[1], s, 3, 22);
+              const k = 1 - seg(t, 21.6, 22.8); for (let i = 0; i < 9 && k > 0; i++) { const a = hash(flick + i * 3) * 6.283, h = Math.min(4.6, s * 2.3) * hash(flick * 2 + i); zap(TP.clone().add(v(Math.cos(a) * 0.3, h, 0.4)), TP.clone().add(v(Math.cos(a) * (1.2 + hash(flick + i) * 1.3), h + (hash(i + flick * 3) - 0.3) * 2, 0.6)), 0.03, 0.4, flick + i * 19, 0.8 * k); } aimAura(TP.clone().add(v(0, Math.min(3.4, s * 1.7), 0.8)), 4.5, 0.55 * k); if (s > 2.1) shock(TP.clone().add(v(0, 3, 1)), s - 2.1, 9);
+              smoke(FAR, ISLE + 0.1, TREE[1] + 0.3, t, 0.7 * k, 1.5);
+            }
+            // 7. 주민들이 하나둘씩 들어와 꿀단지를 묻는다
+            const bow = ease(seg(t, 26.6, 27)) * (1 - seg(t, 30.3, 30.6)), leave = (i) => 30.35 + i * 0.16;
+            if (t >= 23) {
+              pit.visible = lip.visible = t > 25.3 && t < 28.9; const near = (f, i, x, z, away) => { const k = seg(t, leave(i), leave(i) + away); return k > 0 ? [lerp(x, Math.sign(x) * 3.1, k), lerp(z, -4.9, k), Math.atan2(Math.sign(x) * 3.1 - x, -4.9 - z), k < 1 ? 1 : 0] : null; };
+              guests.forEach((f, i) => { const [born, sx, x, z] = CROWD[i], k = seg(t, born, born + (i < 2 ? 1.75 : 1.9)); if (t < born) return; const hopIn = seg(t, born, born + 0.35), face = Math.atan2(GRAVE[0] - x, GRAVE[1] - z + (i > 1 ? 0 : 0.01)), mid = i < 2 ? lerp(sx * 1.05, x, ease(seg(t, 28.5, 28.95))) : lerp(sx, x, ease(k)); let px = mid, pz = lerp(5.2, z, k), turn = mixTurn(Math.PI, face, seg(t, born + 1.7, born + 2)), run = k < 1 ? 1 : 0; const off = near(f, i, mid, z, 1.7); if (off) { [px, pz] = off; turn = mixTurn(face, off[2], seg(t, leave(i), leave(i) + 0.2)); run = off[3]; if (!run) return; }
+                walker(f, FAR + px, ISLE - (1 - hopIn) * 1 + Math.sin(hopIn * Math.PI) * 0.45, pz, turn, t + i * 0.3, run); f.head.rotation.x = 0.42 * (i < 2 ? bow * seg(t, 28.4, 28.7) : bow); });
+              // 둘이 들고 온 꿀단지를 구덩이에 내려놓는다
+              const carry = seg(t, CROWD[0][0], CROWD[0][0] + 1.75), lower = ease(seg(t, 27.3, 28.4)), born = t > CROWD[0][0]; if (born && t < 28.95) { const hopIn = seg(t, CROWD[0][0], CROWD[0][0] + 0.35), hy = ISLE - (1 - hopIn) + Math.sin(hopIn * Math.PI) * 0.45 + lerp(0.62 + Math.abs(Math.sin(t * 12)) * 0.05 * (carry < 1 ? 1 : 0), -1.15, lower), hz = lerp(5.2, GRAVE[1], carry); honeyAt(FAR, hy, hz, 0, t, 1); honey.arms.forEach((a, i) => a.rotation.set(-0.2, 0, (i ? 1 : -1) * 0.25)); if (lower < 0.75) guests.slice(0, 2).forEach((f, i) => { reach(f, 0, W(i ? 0.42 : -0.42, hy + 0.25, hz + (i ? 0.1 : 0.15))); reach(f, 1, W(i ? 0.42 : -0.42, hy + 0.25, hz - (i ? 0.15 : 0.1))); }); else guests.slice(0, 2).forEach(calmArms); } else guests.slice(0, 2).forEach(calmArms);
+              const slow = t >= 30.5 ? seg(t, 30.5, 35.6) : 0; if (t < 30.5) { const mx = t < 25.3 ? 2.7 : ME[0], mz = t < 25.3 ? -0.6 : ME[1]; act(farmer, FAR + mx, ISLE, mz, Math.atan2(-mx, GRAVE[1] - mz), t, { talk: t > 29.7 ? 1 : 0 }); farmer.head.rotation.x = 0.35 * bow; } else { act(farmer, FAR + lerp(-1, -2.6, slow), ISLE, lerp(1.9, -3, slow), Math.atan2(-1.6, -4.9), t, { run: 0.55, speed: 8.5 }); farmer.chest.rotation.x = 0.2; farmer.head.rotation.x = 0.25; } farmer.brows.forEach((b, i) => { b.rotation.z = Math.PI / 2 - (i ? 1 : -1) * 0.35; }); wear(farmer);
+              const cover = ease(seg(t, 28.35, 28.95)); mound.visible = cover > 0; const quake = t > 33 && t < RISE ? seg(t, 33, RISE) : 0; mound.scale.set(cover, cover * (1 + Math.max(0, Math.sin(t * 23)) * 0.35 * quake + (t > RISE ? 0.12 : 0)), cover); mound.position.x = GRAVE[0] + Math.sin(t * 61) * 0.025 * quake; if (t > 28.35 && t < 29.1) { spray(0, GRAVE[1], (t - 28.35) % 0.37, 0.8); puffs(FAR, ISLE, GRAVE[1], t - 28.4, 1.6, 14); }
+              const fall = seg(t, 29.3, DROP); if (fall > 0) { grave.visible = true; grave.scale.setScalar(0.82); grave.position.set(FAR, ISLE + lerp(3.4, 0, fall * fall), GRAVE[1] - 0.95); grave.rotation.z = t > DROP ? Math.sin((t - DROP) * 30) * 0.05 * Math.max(0, 1 - (t - DROP) * 2.5) : 0; if (t > DROP && t < DROP + 0.6) puffs(FAR, ISLE, GRAVE[1] - 0.9, t - DROP, 1.9, 16); }
+            }
+            // 8. 무덤에서 손이 튀어나온다
+            if (t > 33 && t < RISE) { const q = (t - 33) % 0.36; spray(0, GRAVE[1], q, 0.35 + 0.3 * seg(t, 33, RISE)); aimAura(GP.clone().add(v(0, 0.2, 0.3)), 2.2, 0.6 * seg(t, 33, RISE)); }
+            if (t >= RISE) {
+              const s = t - RISE, k = back(ease(seg(t, RISE, RISE + 0.16))), grab = ease(seg(t, RISE + 0.55, RISE + 0.8)); claw.visible = true; claw.position.y = lerp(-1.1, 0.12, k); claw.rotation.set(0.12 * grab, Math.sin(t * 9) * 0.12, Math.sin(t * 15) * 0.05); wrist.rotation.x = 0.35 * grab; fingers.forEach((g, i) => { const c = lerp(0.1 + 0.35 * Math.max(0, Math.sin(t * 17 + i * 1.3)), 0.75, grab * (0.75 + 0.25 * Math.sin(t * 21 + i))); g.rotation.set(c, 0, g.base); g.tip.rotation.x = c * 1.5; }); thumb.rotation.x = 0.4 * grab; clawGlow.material.opacity = 0.6 + 0.3 * Math.sin(t * 20);
+              spray(0, GRAVE[1], s, 1.25); puffs(FAR, ISLE, GRAVE[1], s, 1.9, 16); flare(GP.clone().add(v(0, 0.5, 0.2)), s, 1.3, 2); if (s < 0.9) for (let i = 0; i < 7; i++) { const a = hash(flick + i * 3) * 6.283; zap(GP.clone().add(v(Math.cos(a) * 0.3, 0.1, 0.1)), GP.clone().add(v(Math.cos(a) * 1.3, hash(flick + i) * 1.6, 0.1)), 0.018, 0.3, flick + i * 7, 0.9 - s); }
+              if (t > CUT) { shade.visible = true; shade.material.color.set('#000000'); shade.material.opacity = 1; }
+            }
+            lens(pos, look, t, jolt, Math.max(t > SPROUT && t < 21.6 ? 0.5 : 0, t > RISE && t < RISE + 0.5 ? 0.8 : 0));
+          };
+        }
+        function calmArms(f) { f.arms.forEach((a) => { a.scale.set(1, 1, 1); a.tip.scale.y = 1; }); }
+        if (kind === 'dark') return { pose: makeDark(), boss: guests[2].head };
 
         /* 초록 지형의 자리: 게임 화면처럼 -z 쪽에서 본다(화면 왼쪽이 +x) */
         const MID = [0.9, -2.6], SLIP = 12.05, SLAM = 14.05, DRAW = 23.35, LEG = 0.13, BOOM = 25.15, STOP = [0, 6.3], BREAK = 31.95, EVIL = 34.15, GRAB = 35.95;
@@ -1271,7 +1443,7 @@ globalThis.Cutscene = (() => {
         function act3(f, x, y, z, turn, t, run) { const a = t * 15; f.root.visible = true; f.root.position.set(x, y, z); f.root.rotation.set(0, turn, 0); f.hip.position.y = 0.42 + Math.abs(Math.sin(a)) * 0.09 * run; f.chest.rotation.set(0.15 * run, 0, 0); f.head.rotation.set(-0.1, 0, Math.sin(t * 7) * 0.1); f.legs.forEach((l, i) => l.rotation.set(Math.sin(a + i * Math.PI) * 0.95 * run, 0, 0)); }
         return { pose: poseCrown, boss: knight.head, heads: { doc: [doc.head, 1.05], mob: [mob[0].head, 1.05] } };
       }
-      if (kind === 'crown') return makeCrown();
+      if (kind !== 'duel') return makeCrown();
       // 검사의 기본 자세
       function act2(f, x, y, z, turn, t) { f.root.visible = true; f.root.position.set(CASTLE + x, y, z); f.root.rotation.set(0, turn, 0); f.hip.position.y = 0.42; f.chest.rotation.set(0, 0, 0); f.chest.scale.setScalar(1 + Math.sin(t * 6) * 0.012); f.head.rotation.set(0, 0, 0); }
       return { pose: poseDuel, boss: knight.head };

@@ -834,7 +834,7 @@
   }
 
   // 검사 컷신과 왕관 컷신(SHOWS): 끝나면(건너뛰어도) gives 특성이 같이 켜진다. 같이 켜지는 방식은 스냅과 같다
-  const SHOWS = ['duel', 'crown'];
+  const SHOWS = ['duel', 'crown', 'dark'];
   let dueling = ''; // 지금 나오는 컷신
   async function startDuel(id, on) {
     closeFishing(); if (panel) close(); endFusing?.(); reveals = []; nextReveal(); setShaking(false); stopMoving();
