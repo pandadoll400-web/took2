@@ -74,15 +74,16 @@ globalThis.Logic = (() => {
       const end = int(raw.events && raw.events[id], 0, now + lasts(id), 0);
       if (end > now) s.events[id] = end;
     }
-    const order = (o) => (o && has(D.chars, o.id) && D.chars[o.id].rarity < 5 ? { id: o.id, n: int(o.n, 1, 3, 1), look: int(o.look, 0, 99, 0) } : null);
-    s.order = order(raw.order);
+    // 손님은 그 지형의 캐릭터만 주문한다. 예전 저장에 남은 다른 지형 주문은 버리고 새로 뽑는다
+    const order = (o, biome) => (o && has(D.chars, o.id) && D.chars[o.id].rarity < 5 && D.chars[o.id].biome === biome ? { id: o.id, n: int(o.n, 1, 3, 1), look: int(o.look, 0, 99, 0) } : null);
+    s.order = order(raw.order, s.biome);
     // 바닥 물건: { id: 캐릭터 id 또는 'block', biome, x, y, 특성들? } — 특성은 true 붙음, 1 곧 맞을 캐릭터, false 안 맞을 캐릭터
     if (Array.isArray(raw.ground)) {
       s.ground = raw.ground.filter((g) => g && (g.id === 'block' || has(D.chars, g.id)) && Number.isFinite(g.x) && Number.isFinite(g.y))
         .map((g) => ({ id: g.id, biome: int(g.biome, 0, D.lands.length - 1, 0), x: g.x, y: g.y, ...Object.fromEntries(TRAITS.filter((k) => typeof g[k] === 'boolean' || g[k] === 1).map((k) => [k, g[k]])) }));
     }
-    if (Array.isArray(raw.queue)) s.queue = raw.queue.map(order).filter(Boolean).slice(0, D.line - 1);
-    D.lands.forEach((b, i) => { if (i !== s.biome && Array.isArray(raw.lines?.[i])) s.lines[i] = raw.lines[i].map(order).filter(Boolean).slice(0, D.line); });
+    if (Array.isArray(raw.queue)) s.queue = raw.queue.map((o) => order(o, s.biome)).filter(Boolean).slice(0, D.line - 1);
+    D.lands.forEach((b, i) => { if (i !== s.biome && Array.isArray(raw.lines?.[i])) s.lines[i] = raw.lines[i].map((o) => order(o, i)).filter(Boolean).slice(0, D.line); });
     return s;
   }
 
@@ -194,8 +195,8 @@ globalThis.Logic = (() => {
 
   function makeOrder(s, rng, biome = s.biome, line = [s.order, ...s.queue]) {
     const waiting = line.filter(Boolean).map((o) => o.id);
-    // 절반은 이미 가진 캐릭터를 주문해서 가방에 쌓인 것도 팔 기회를 준다.
-    const owned = Object.keys(s.bag).filter((id) => D.chars[id].rarity < 5 && !waiting.includes(id));
+    // 그 지형의 캐릭터만 주문한다. 절반은 이미 가진 것을 주문해서 가방에 쌓인 것도 팔 기회를 준다.
+    const owned = Object.keys(s.bag).filter((id) => D.chars[id].biome === biome && D.chars[id].rarity < 5 && !waiting.includes(id));
     let id;
     if (owned.length && rng() < 0.5) id = owned[Math.floor(rng() * owned.length)];
     else id = charId(biome, pick(D.rarities.map((r, i) => [i, r.order]), rng));

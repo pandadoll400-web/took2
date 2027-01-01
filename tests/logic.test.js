@@ -162,6 +162,14 @@ assert(L.useCode(s, '납품').list.length === 3);
   }
   Date.now = real;
 }
+// 손님은 서 있는 지형의 캐릭터만 주문한다 (다른 지형 캐릭터를 가지고 있어도, 예전 저장이어도)
+{
+  const t = L.newState(); t.level = 50; for (const id in D.chars) t.bag[id] = 5;
+  const ok = () => assert([[t.biome, [t.order, ...t.queue]], ...Object.entries(t.lines)].every(([i, line]) => line.length === 5 && line.every((o) => D.chars[o.id].biome === Number(i))), '그 지형 캐릭터만');
+  for (let i = 0; i < D.lands.length; i++) { assert(L.travel(t, i)); L.fillLines(t); for (let k = 0; k < 60; k++) L.newOrder(t); ok(); }
+  const o = (id) => ({ id, n: 1, look: 0 }), r = L.restore({ level: 20, biome: 1, order: o('green0'), queue: [o('fire2'), o('sea1')], lines: { 0: [o('ice1'), o('green3')] } });
+  assert(!r.order && r.queue.length === 1 && r.queue[0].id === 'fire2' && r.lines[0].length === 1); L.fillLine(r); L.fillLines(r); assert(r.order.id === 'fire2' && r.queue.length === 4 && r.queue.every((x) => D.chars[x.id].biome === 1));
+}
 for (const bad of [null, 5, {}, { money: 'x', level: -3, biome: 99, bag: { nope: 3, green0: NaN }, order: { id: 'constructor' }, skins: 1, axe: 4 }])
   assert.deepStrictEqual(L.restore(bad), L.newState());
 const full = L.restore(JSON.parse(JSON.stringify(s))); assert.deepStrictEqual(full, s);
