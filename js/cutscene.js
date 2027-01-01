@@ -409,13 +409,11 @@ globalThis.Cutscene = (() => {
       fragmentShader: 'varying float a; void main(){ float d = length(gl_PointCoord - .5); gl_FragColor = vec4(1., .95, .6, max(0., a) * smoothstep(.5, .05, d)); }' })));
 
     /* ---------- 등장인물 ---------- */
-    // 안경 쓴 손님 다섯 명이 퓨즈 머신 앞에 줄 서 있다
+    // 농부를 닮은 손님 다섯 명이 퓨즈 머신 앞에 줄 서 있다
+    const shade = (col, k) => '#' + new T.Color(col).multiplyScalar(k).getHexString();
     const guests = ['#7cc7ff', '#c9a0ff', '#8fe08a', '#ff9fc4', '#ffd45e'].map((col, i) => {
-      const f = person(col, col, 0.42), { head } = f;
+      const f = i % 2 ? makeFarmer(col, col, '#d9a53f', '#f0c45c', '#c9472f') : makeFarmer(col, col, shade(col, 0.5), shade(col, 0.7), shade(col, 0.35));
       f.root.position.set(0.95 + i * 0.8, 0, -1.8); f.root.rotation.y = Math.PI;
-      for (const k of [-1, 1]) { const g = add(head, new T.TorusGeometry(0.135, 0.028, 10, 26), '#1c1c28', k * 0.165, 0.38, 0.4); const w = add(head, ball(0.128, 18), '#ffffff', k * 0.165, 0.38, 0.375); w.scale.z = 0.3; add(head, ball(0.045, 10), '#111111', k * 0.165, 0.37, 0.42); g.castShadow = false; }
-      const smile = add(head, new T.TorusGeometry(0.075, 0.017, 8, 16, Math.PI), '#7a3a1a', 0, 0.19, 0.385); smile.rotation.z = Math.PI;
-      if (i === 2) { add(head, spin([[0, 0], [0.34, 0], [0.34, 0.05], [0, 0.05]], 28), '#6fbf6b', 0, 0.68, 0); add(head, ball(0.25, 20), '#6fbf6b', 0, 0.72, 0); } else for (const k of [-1, 1]) { const h = add(head, pill(0.026, 0.17), '#5e2f0c', k * 0.05, 0.82, 0); h.rotation.z = -0.5 * k - 0.15; }
       return f;
     });
     function makeHoney() {

@@ -137,12 +137,12 @@ globalThis.Art = (() => {
   const wingCoin = () => wrap('0 0 120 76', `<g stroke="#9a5a12">${p('M42 40Q34 14 2 14q4 10 12 13-4 6 6 11 0 8 24 10zM78 40q8-26 40-26-4 10-12 13 4 6-6 11 0 8-24 10z', '#fff3dc')}${p('M40 36L20 25M40 42l-14-4M80 36l20-11M80 42l14-4', 'none', 'stroke-width="2"')}</g>${coinArt()}`, '인피니티 코인');
   const cash = () => soft('0 0 40 40', p('M14 11q-13 12-10 21 2 6 16 6t16-6q3-9-10-21z', '#f2b632') + p('M12 4q4 3 8 0 4 3 8 0l-3 7H15z', '#d18d18') + r(13, 10, 14, 4, 2, '#8a5312') + line('M24 20q-8-4-8 0 0 3 4 4t4 4q0 4-9 1M20 16.5v16', '#7a4a08', 2.4));
 
+  const farmHat = (brim, top, band) => e(40, 21, 25, 7, brim) + p('M25 20Q24 3 40 3t15 17q-15 6-30 0z', top) + p('M25 17q15 6 30 0v4q-15 6-30 0z', band);
   const hats = {
-    farmer: e(40, 21, 25, 7, '#8a4a16') + p('M25 20Q24 3 40 3t15 17q-15 6-30 0z', '#a35a1e') + p('M25 17q15 6 30 0v4q-15 6-30 0z', '#5e2f0c'),
+    farmer: farmHat('#8a4a16', '#a35a1e', '#5e2f0c'),
     cowboy: p('M10 13q12 10 30 10t30-10q-2 17-30 17T10 13z', '#5e3417') + p('M24 23Q23 3 33 4q7 5 14 0 10-1 9 19-16 6-32 0z', '#8a5228'),
     wizard: e(40, 22, 27, 7, '#3b2780') + p('M25 20L46-12l10 32q-15 6-31 0z', '#6a4bc4') + star(42, 9, 5, 6, 2.6, '#ffd93b'),
     astro: '',
-    guest: '',
   };
   const eyes = c(34, 33, 2.8, '#111') + c(46, 33, 2.8, '#111');
   const bodyArt = (fill, head, arm = '#ffdc94') => shadow(40, 101, 24, 7)
@@ -193,11 +193,12 @@ globalThis.Art = (() => {
   const angry = () => soft('0 -14 80 126', bodyArt('#7d3b26', angryHead + line('M12 8l-7-7M10 18H1M68 8l7-7M70 18h9', '#fff', 3.5)) + line('M70 98V2M60 4v14q0 6 10 6t10-6V4M70 2v20', '#4b2c18', 4.5) + line('M60 4v14q0 6 10 6t10-6V4M70 2v20', '#d5dde6', 2.5), '성난 농부');
   const angryFace = () => soft('0 0 100 100', e(50, 50, 48, 48, '#3a0d0d', 'opacity=".55"') + `<g transform="translate(-22 -4) scale(1.8 1.75)">${angryHead}</g>`, '성난 농부');
 
-  // 안경 쓴 동그란 손님. 지형마다 옷차림이 다르다. cloth: 옷 색, skin: 피부, arm: 소매, extra: 옷 위 장식, hats: 머리(번갈아 나온다)
+  // 손님은 농부와 얼굴, 몸이 같고 지형마다 옷차림이 다르다. cloth: 옷 색, skin: 피부, arm: 소매, extra: 옷 위 장식, hats: 머리(번갈아 나온다)
+  // hats와 mask는 반지름 25인 머리에 맞춰 그렸다. guest가 농부 머리 크기로 줄인다. own: 농부 크기로 그린 모자
   const bobble = (k) => c(40, -2, 6, '#fff') + p('M17 24Q17 2 40 2t23 22z', k) + r(14, 19, 52, 9, 4.5, '#fff');
   const flameHair = p('M18 22Q12 4 24-4q0 7 6 9Q31-8 43-13q-2 9 6 15 5-3 5-9 14 10 8 29-22-12-44 0z', '#ff7a1f') + p('M27 16q0-8 6-11 2 4 5 4 1-7 6-10 0 7 5 10 4 3 3 8-13-5-25-1z', '#ffd84a');
   const LOOKS = {
-    green: { cloth: ['#ff9f6b', '#7cc7ff', '#c9a0ff', '#8fe08a', '#ff9fc4', '#ffd45e'], hats: [(k) => e(40, 11, 19, 6, k) + p('M27 10Q27-5 40-5t13 15z', mix(k, '#000000', .25)), () => line('M34 10q-2-8 4-11M42 9q2-8 8-8', '#5e2f0c', 4), () => e(40, 13, 30, 7, '#d9a53f') + p('M25 12Q25-5 40-5t15 17q-15 5-30 0z', '#f0c45c') + line('M26 8q14 6 28 0', '#c9472f', 4)] },
+    green: { cloth: ['#ff9f6b', '#7cc7ff', '#c9a0ff', '#8fe08a', '#ff9fc4', '#ffd45e'], own: true, hats: [(k) => farmHat(mix(k, '#000000', .5), mix(k, '#000000', .3), mix(k, '#000000', .65)), () => farmHat('#d9a53f', '#f0c45c', '#c9472f'), () => farmHat('#6b7a3a', '#8b9c4c', '#4a5626')] },
     fire: { skin: 'skin-fire', arm: '#c4452a', cloth: ['#c4342a', '#e0561f', '#a82a3a'], extra: line('M25 66h30M25 77h30', '#ffd84a', 4), hats: [() => p('M14 21Q16-3 40-3t26 24q6 1 8 5-34-9-68 0 2-4 8-5z', '#d92f24') + p('M36-5h8v20h-8z', '#ffd84a') + p('M33 5h14v8q-7 7-14 0z', '#fff3cf'), () => flameHair] },
     rot: { skin: 'skin-rot', arm: '#9cc46a', cloth: ['#6b5a7a', '#5d6b4a', '#7a5a48'], extra: p('M24 80l5 8 5-7 6 8 5-8 5 7 6-8v7H24z', '#4a4f35') + r(28, 60, 10, 9, 2, '#a88f5a') + line('M30 62l6 5M36 62l-6 5', '#3d3a2a', 1.6), hats: [() => line('M20 19l38-6', '#f3ecd8', 7) + line('M20 25l36-7', '#ddd2b6', 3), () => e(40, 13, 25, 7, '#5d3a78') + p('M20 12Q21-9 40-9t20 21q-20 6-40 0z', '#8a56ad') + c(31, 2, 4, '#e8d8f4') + c(47, -2, 3, '#e8d8f4') + c(50, 8, 3, '#e8d8f4'), () => line('M26 14l-6-9M40 9V-3M53 14l7-8', '#4b5a2c', 4)] },
     bolt: { arm: '#ffd21f', cloth: ['#ffd21f', '#ffbe1a', '#ffe04a'], extra: p('M42 56l-9 14h6l-3 12 12-16h-7l4-10z', '#3a3f8f'), hats: [() => p('M13 36Q9 6 40 4t27 32q-6-18-27-18T13 36z', '#ffd21f') + p('M20 21q20-11 40 0', 'none', 'stroke="#d99a0c" stroke-width="3"'), () => p('M17 24L10 6l12 5 1-16 11 10 7-15 7 15 11-9 0 15 12-4-8 17q-23-13-46 0z', '#6a63e0')] },
@@ -209,9 +210,9 @@ globalThis.Art = (() => {
   };
   function guest(look, biome = 'green') {
     const k = LOOKS[biome], pick = (list) => list[look % list.length], col = pick(k.cloth);
-    const g = (x) => c(x, 34, 8.5, '#fff', 'stroke="#1c1c28" stroke-width="3"') + c(x, 35, 2.8, '#111');
-    return soft('0 -14 80 126', bodyArt(col, (k.extra || '') + c(40, 34, 25, `url(#${k.skins ? pick(k.skins) : k.skin || 'skin'})`) + g(30) + g(50) + line('M38.5 33h3', '#1c1c28', 3) + (k.mask || line('M34 49q6 5 12 0', '#7a3a1a', 2.6))
-      + k.hats[Math.floor(look / 3) % k.hats.length](col), k.arm), '손님');
+    const hat = (k.mask || '') + k.hats[Math.floor(look / 3) % k.hats.length](col);
+    return soft('0 -14 80 126', bodyArt(col, (k.extra || '') + c(40, 34, 18, `url(#${k.skins ? pick(k.skins) : k.skin || 'skin'})`) + eyes
+      + (k.own ? hat : `<g transform="translate(40 34) scale(.72) translate(-40 -34)">${hat}</g>`), k.arm), '손님');
   }
 
   function tree(b) {
@@ -412,7 +413,6 @@ globalThis.Art = (() => {
     shop: r(6, 17, 28, 19, 2.500, '#fff1d6') + r(10, 23, 8.500, 13, 1.500, '#a8602e') + r(22, 23, 9, 7.500, 1.500, '#7fe0ff') + p('M5 17L8.500 5h23L35 17q0 4-3.750 4t-3.750-4q0 4-3.750 4T20 17q0 4-3.750 4t-3.750-4q0 4-3.750 4T5 17z', '#fff') + p('M5 17L8.500 5h5.800l-1.800 12q0 4-3.750 4T5 17zM20 17V5h5.800l1.700 12q0 4-3.750 4T20 17z', '#ff4d5e') + c(16.300, 30, .9, '#ffd84a'),
     quest: p('M9 5h19q3 0 3 3v25q0 4-4 4H12q-4 0-4-4V6z', '#fff3d2') + p('M8 31h17v2q0 4 3 4H12q-4 0-4-4z', '#e3c48a') + p('M13 13l2.200 2.200L19 11M13 21.500l2.200 2.200L19 19.500', 'none', 'stroke="#22b356" stroke-width="2.800"') + p('M22 14h5M22 22h5', 'none', 'stroke="#a88a58" stroke-width="2.400"') + c(30, 8, 6, '#ff4d5e') + p('M30 4.800v3.600M30 11v.1', 'none', 'stroke="#fff" stroke-width="2.200"'),
     trade: p('M5 15L15 4v6h17q3 0 3 3v2q0 3-3 3H15v6z', '#3fd0ff') + p('M35 27L25 16v6H8q-3 0-3 3v2q0 3 3 3h17v7z', '#ffb52e') + p('M9 14l4-4.500M17 13h13', 'none', 'stroke="#d5f6ff" stroke-width="2"') + p('M10 25h14', 'none', 'stroke="#fff0c0" stroke-width="2"'),
-    guild: p('M20 3l14 4.500v11Q34 31 20 37.500 6 31 6 18.500v-11z', '#2fc46a') + p('M20 3l14 4.500v11Q34 31 20 37.500z', '#158a48', 'stroke="none"') + p('M20 3l14 4.500v11Q34 31 20 37.500 6 31 6 18.500v-11z') + p('M20 10l2.900 6 6.600.8-4.900 4.500 1.300 6.500L20 24.600l-5.900 3.200 1.300-6.500-4.900-4.500 6.600-.8z', '#ffe14a', 'stroke-width="1.800"') + p('M10 10.500l4-1.300', 'none', 'stroke="#b6ffd2" stroke-width="2.200"'),
     code: p('M4 15h32v6q-4 0-4 3.500t4 3.500v6H4v-6q4 0 4-3.500T4 21z', '#ff8a2e', 'transform="rotate(-14 20 24)"') + p('M11 19h18v11H11z', '#ffd84a', 'transform="rotate(-14 20 24)" stroke-width="1.600"') + p('M17 24.500h6M20 21.500v6', 'none', 'transform="rotate(-14 20 24)" stroke="#c4560a" stroke-width="2.600"') + p('M30 2.500l1.500 4 4 1.500-4 1.500-1.500 4-1.500-4-4-1.500 4-1.500z', '#fff', 'stroke-width="1.400"'),
     warp: c(20, 20, 16.500, '#4a2fd0') + c(20, 20, 12, '#6f5cff', 'stroke="none"') + p('M20 20q6-7 9.500 0 0 9-11.500 8Q7.500 25 9.500 14.500 15 5.500 26 9', 'none', 'stroke="#7fe6ff" stroke-width="4"') + p('M20 20q-5.500 6.500-8.500 0', 'none', 'stroke="#d8c8ff" stroke-width="3.400"') + c(20, 20, 3.200, '#fff', 'stroke="none"') + c(31, 31, 1.500, '#fff', 'stroke="none"') + c(8.500, 29.500, 1.200, '#fff', 'stroke="none"'),
     user: c(20, 13, 8, '#aab4c8') + p('M5 36q0-14 15-14t15 14z', '#aab4c8'),

@@ -149,7 +149,7 @@ nav button { --a: #ffb45e; --b: #d9701f; --d: #7a3208; flex: 0 1 62px; min-width
 nav button::before { content: ''; position: absolute; inset: 2px 3px 54%; border-radius: 10px 10px 50% 50% / 10px 10px 9px 9px; background: linear-gradient(#fffc, #fff2); pointer-events: none; }
 nav button span { display: block; position: relative; width: 37px; height: 37px; margin: 1px auto 0; filter: drop-shadow(0 2px 1px #0007); transition: transform .32s cubic-bezier(.3, 2.8, .5, 1); }
 nav .shop { --a: #ff8a94; --b: #dc2f48; --d: #6d0c20; } nav .quest { --a: #ffe07a; --b: #e39a12; --d: #744406; } nav .trade { --a: #6fe3e6; --b: #158f9f; --d: #06444f; }
-nav .guild { --a: #8cea8a; --b: #24a04a; --d: #0a4c20; } nav .code { --a: #ff9be0; --b: #c93a9c; --d: #5f0f49; } nav .warp { --a: #a99bff; --b: #5a3fe0; --d: #24127a; }
+nav .code { --a: #ff9be0; --b: #c93a9c; --d: #5f0f49; } nav .warp { --a: #a99bff; --b: #5a3fe0; --d: #24127a; }
 nav button:hover { filter: brightness(1.1); } nav button:hover span { transform: translateY(-3px) scale(1.08); }
 nav button:active { transform: translateY(5px) scale(.97); box-shadow: 0 0 0 var(--d), 0 1px 0 1px #1a1008, 0 3px 5px #000a, inset 0 3px 8px #0007; transition-duration: .05s; } nav button:active span { transform: scale(.86); transition-duration: .05s; }
 .btn:active:not(:disabled) { transform: translateY(2px) scale(.97); }

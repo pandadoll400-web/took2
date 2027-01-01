@@ -178,7 +178,7 @@
     els.me = make('thing person');
     els.pet = make('thing pet', Art.milk());
     els.order = make('order');
-    $('nav').innerHTML = [['bag', '인벤토리'], ['shop', '상점'], ['quest', '퀘스트'], ['trade', '거래'], ['guild', '길드'], ['code', '코드'], ['warp', '워프']]
+    $('nav').innerHTML = [['bag', '인벤토리'], ['shop', '상점'], ['quest', '퀘스트'], ['trade', '거래'], ['code', '코드'], ['warp', '워프']]
       .map(([id, n]) => `<button class="${id}" data-open="${id}"><span>${Art.icon(id)}</span>${n}</button>`).join('');
     $('cashIcon').innerHTML = Art.cash();
     $('userIcon').innerHTML = Art.icon('user');
@@ -1099,20 +1099,24 @@
   function endRide() { clearTimeout(rideT); rideT = 0; $('rift').hidden = true; }
 
   /* ---------- 보스전 ---------- */
-  let brawl = null; // 지금 하는 보스전
+  let brawl = null, opening = false; // 지금 하는 보스전, 보스전을 여는 중
+  const fighting = () => !!brawl || opening || !!asking; // 스냅이 와도 데려가지 않는다
   // test: 테스트 버튼으로 싸울 때. 기록과 용액이 바뀌지 않는다
   async function startFight(id, test = false) {
-    if (brawl || cutting || rideT || snap || fishing) return;
+    if (brawl || opening || cutting || rideT || snap || fishing) return;
     if (log) { toast('통나무 대회가 끝난 뒤에 할 수 있어요'); beep(180); return; }
     if (!canSnap()) { toast('지금은 보스전을 할 수 없어요'); beep(180); return; }
     if (deal || s.trade) { toast('거래가 끝난 뒤에 할 수 있어요'); beep(180); return; }
     if (panel) close(); setShaking(false); stopMoving(); $('guide').hidden = true;
     const mine = s;
+    opening = true;
     try {
       brawl = await Boss.start($('boss'), { id, axe: s.axe, skin: s.skin, lite, freed: s.freed, beep, end(next) { brawl = null; if (inLab) renderLab(); refresh(); if (test && next) trial(next); },
         win() { if (test) return { test, to: id === 'kraken' ? 'dragon' : '' }; const r = L.bossWin(mine, id); save(); Cloud.soon(); return r; } });
+      opening = false;
       await brawl.ready;
     } catch (err) { console.warn('보스전을 못 열었어요:', err.message); toast('이 기기에서는 3D 보스전을 열 수 없어요'); }
+    opening = false;
   }
   function endFight() { brawl?.stop(); asking?.(false); }
   // 노란 용액을 처음 얻으면 고릴라가 탈출한다. 연구소에서 한가할 때 한 번만 나온다
@@ -1250,7 +1254,6 @@
   const btn = (text, act, ok = true, cls = '') => `<button class="btn ${cls}" data-act="${act}" ${ok ? '' : 'disabled'}>${text}</button>`;
   const bagIds = () => Object.keys(s.bag).sort((a, b) => D.chars[b].rarity - D.chars[a].rarity || D.chars[b].biome - D.chars[a].biome);
   const skinCard = (k, button) => `<div class="card ${s.skin === k.id ? 'on' : ''}"><span class="pic">${Art.farmer(k.id)}</span>${k.name}${button}</div>`;
-  const soon = (icon, title, text) => `<div class="center"><div class="big">${Art.icon(icon)}</div><h3>${title}</h3><p>${text}</p></div>`;
 
   const traitTag = (id) => {
     const n = L.traits(s, id), on = TRAITS.filter((k) => n[k]);
@@ -1596,7 +1599,6 @@
         <p>${fmt(q.now)}/${fmt(q.need)} · 보상 ${fmt(q.money)}원</p></div>${btn(q.got ? '완료 ✓' : '받기', 'claim:' + id, q.done)}</div>`;
     }).join('')],
     trade: ['거래', tradePanel],
-    guild: ['길드', () => soon('guild', '준비 중이에요', '로그인이 연결되면 친구들과 길드를 만들 수 있어요.')],
     rank: ['레벨 TOP 10', () => `<div class="row"><div><h3>나</h3><p>이 기기 기록</p></div><h3>LV. ${s.level}</h3></div><p class="center">전체 순위는 준비 중이에요.</p>`],
     code: ['코드', () => `<p style="margin-bottom:8px">코드를 입력하면 선물을 받아요</p><input id="codeInput" maxlength="20" autocomplete="off" aria-label="코드" placeholder="코드 입력">${btn(codeWait ? '잠시만요...' : '받기', 'code', !codeWait, 'wide')}${soldOut ? '<p class="soldout" role="alert">SOLD OUT!</p>' : ''}`],
     login: ['로그인', signPanel],
@@ -1855,7 +1857,7 @@
     const old = served, minis = [];
     served = data.events || {}; known = true;
     const now = served.snap, play = !first && now?.on !== old.snap?.on; // 스냅이 새로 켜지거나 취소됐다
-    const group = play && now?.end && Math.abs(Date.now() - now.on) < RECENT ? now.on : 0, show = group && canSnap();
+    const group = play && now?.end && Math.abs(Date.now() - now.on) < RECENT ? now.on : 0, show = group && canSnap() && !fighting();
     if (play && !now?.end && snap?.stage < 2) { endSnap(); toast('스냅이 취소됐어요'); }
     const film = first ? null : SHOWS.find((id) => served[id]?.on !== old[id]?.on), fight = served[film], news = !!film; // 검사, 왕관 컷신도 같은 방식
     const pair = news && fight?.end && Math.abs(Date.now() - fight.on) < RECENT ? fight.on : 0, showDuel = pair && canSnap() && !snap && !fishing;
@@ -1876,7 +1878,7 @@
     minis.forEach(startMini);
     if (showDuel) startDuel(film, pair); else if (pair) endDuel(pair);
     if (show) startSnap(group);
-    else if (group) { grantSnap(group); banner('TITAN FORGE SNAP!'); beep(520, 660, 780, 1040); }
+    else if (group) { grantSnap(group); if (fighting()) toast('타이탄 포지 스냅! 특성이 켜졌어요'); else banner('TITAN FORGE SNAP!'); beep(520, 660, 780, 1040); }
     const note = data.message;
     if (note && note.id !== messageId) {
       messageId = note.id;
