@@ -38,7 +38,7 @@ globalThis.Cloud = (() => {
 
   let hooks, fb = null, connecting = null;
   let user = Save.who(), attached = false, kicked = false, busy = false, pushing = null, soonT, tickT = false;
-  let stopSave = null, stopLive = null;
+  let stopSave = null, stopLive = null, stopCalls = null, starts = 0, sentUp = 0;
 
   const limit = (work, ms = 12000) => Promise.race([work, new Promise((_, no) => { setTimeout(() => no(new Error('시간 초과')), ms); })]);
   // Firebase 파일은 한 번만 불러온다. 실패하면 다음에 다시 해 본다.
@@ -52,6 +52,8 @@ globalThis.Cloud = (() => {
     return connecting;
   }
   const saveRef = (uid) => fb.doc(fb.db, 'saves', uid), liveRef = () => fb.doc(fb.db, 'server', 'live'), codeRef = (code) => fb.doc(fb.db, 'codes', code);
+  // 거래에서는 사람을 이메일 앞부분으로 구분한다. 규칙이 로그인 정보에서 바로 확인할 수 있다
+  const keyOf = (name) => toEmail(name).split('@')[0], tradeRef = (id) => fb.doc(fb.db, 'trades', id), callRef = (key) => fb.doc(fb.db, 'calls', key);
 
   /* ---------- 계정 저장 ---------- */
   // 이 접속이 계정을 차지한다. 먼저 켠 쪽은 watch에서 알아채고 멈춘다.
@@ -76,13 +78,13 @@ globalThis.Cloud = (() => {
     push();
     return !mine;
   }
-  function detach() { attached = false; stopSave?.(); stopSave = null; }
+  function detach() { attached = false; stopSave?.(); stopCalls?.(); stopSave = stopCalls = null; }
   function kick() { if (kicked) return; kicked = true; detach(); hooks.kicked(); }
 
   function push() {
     if (pushing) return pushing;
     if (!attached || kicked || busy || !Save.meta().dirty || !Save.text()) return Promise.resolve();
-    const { uid } = user, text = Save.text();
+    const { uid } = user, text = Save.text(), n = ++starts;
     Save.note({ by: session });
     pushing = limit(fb.runTransaction(fb.db, async (tx) => {
       const d = await tx.get(saveRef(uid));
@@ -90,7 +92,7 @@ globalThis.Cloud = (() => {
       const rev = (d.exists() ? d.data().rev : 0) + 1;
       tx.set(saveRef(uid), { data: text, rev, by: session, device: session, at: fb.serverTimestamp() });
       return rev;
-    })).then((rev) => { if (user?.uid !== uid) return; if (rev) { Save.synced(text, rev); hooks.saved(); } else kick(); })
+    })).then((rev) => { if (user?.uid !== uid) return; if (rev) { sentUp = n; Save.synced(text, rev); hooks.saved(); } else kick(); })
       .catch((err) => console.warn('서버 저장을 다음에 다시 해요:', err.message))
       .finally(() => { pushing = null; });
     return pushing;
@@ -104,6 +106,13 @@ globalThis.Cloud = (() => {
       if (d.metadata.fromCache || d.metadata.hasPendingWrites) return;
       hooks.live(d.exists() ? d.data() : {}, first); first = false;
     }, (err) => { stopLive = null; console.warn('서버 상태를 못 읽었어요:', err.message); });
+  }
+  // 나에게 온 거래 신청
+  function watchCalls() {
+    if (stopCalls || !attached) return;
+    stopCalls = fb.onSnapshot(callRef(keyOf(user.name)), { includeMetadataChanges: true }, (d) => {
+      if (!d.metadata.fromCache && d.exists()) hooks.call(d.data());
+    }, (err) => { stopCalls = null; console.warn('거래 신청을 못 읽었어요:', err.message); });
   }
   const tell = async (data) => { await connect(); await limit(fb.runTransaction(fb.db, async (tx) => { tx.set(liveRef(), data, { merge: true }); })); };
 
@@ -120,6 +129,7 @@ globalThis.Cloud = (() => {
       }
       watchLive();
       if (user && !attached) { if (await attach()) { hooks.swap(Save.load()); hooks.notice('계정에 있던 최신 기록을 불러왔어요'); } } else push();
+      watchCalls();
     } catch (err) { console.warn('Firebase 연결을 다음에 다시 해요:', err.message); } finally { tickT = false; }
   }
   async function idle() { while (tickT) await new Promise((r) => { setTimeout(r, 50); }); await pushing; }
@@ -144,7 +154,7 @@ globalThis.Cloud = (() => {
         }
         console.warn('서버 저장은 다음에 다시 해요:', err.message);
       }
-      hooks.swap(Save.load());
+      hooks.swap(Save.load()); watchCalls();
     } finally { busy = false; }
     push();
   }
@@ -193,6 +203,41 @@ globalThis.Cloud = (() => {
     async endCode(code) {
       await connect();
       await limit(fb.runTransaction(fb.db, async (tx) => { tx.update(codeRef(code), { live: false }); }));
+    },
+    /* 거래: trades/{id} = { who: [신청한 사람, 받은 사람], state: ask → open → done 또는 off, give0/give1: 올린 물건(JSON), ok0/ok1: 수락, n: 바뀔 때마다 +1 } */
+    keyOf, nameOf: (key) => toName(key + DOMAIN),
+    // 지금 기록이 서버에 정말 저장될 때까지 기다린다. 실패하면 false
+    async sure() {
+      const need = starts + 1;
+      for (let i = 0; i < 3; i++) {
+        await push();
+        if (sentUp >= need || (attached && !Save.meta().dirty)) return true;
+        if (!attached || kicked || busy) return false;
+      }
+      return false;
+    },
+    async callTrade(name) {
+      await connect();
+      const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''), me = keyOf(user.name), to = keyOf(name);
+      await limit(fb.runTransaction(fb.db, async (tx) => {
+        tx.set(tradeRef(id), { who: [me, to], state: 'ask', give0: '[]', give1: '[]', ok0: false, ok1: false, n: 0 });
+        tx.set(callRef(to), { from: me, trade: id, at: Date.now() });
+      }));
+      return id;
+    },
+    async readTrade(id) { await connect(); const d = await limit(fb.getDoc(tradeRef(id))); return d.exists() ? d.data() : null; },
+    watchTrade: (id, cb) => fb.onSnapshot(tradeRef(id), { includeMetadataChanges: true }, (d) => { if (!d.metadata.fromCache && !d.metadata.hasPendingWrites && d.exists()) cb(d.data()); },
+      (err) => { console.warn('거래를 못 읽었어요:', err.message); cb(null); }),
+    // edit(지금 거래)가 돌려준 것만 바꾼다. null이면 안 바꾼다. 결과: { trade: 마지막 모습, changed }
+    async editTrade(id, edit) {
+      await connect();
+      return limit(fb.runTransaction(fb.db, async (tx) => {
+        const d = await tx.get(tradeRef(id)), now = d.data(), change = now && edit(now);
+        if (!change) return { trade: now || null, changed: false };
+        const next = { ...change, n: now.n + 1 };
+        tx.update(tradeRef(id), next);
+        return { trade: { ...now, ...next }, changed: true };
+      }));
     },
     sendMessage: (text) => tell({ message: { id: Date.now(), text } }),
     // 스냅(과 검사 컷신): wait(ms) 뒤에 대장장이가 내려친다. 같이 켜지는 특성은 on이 스냅과 같다

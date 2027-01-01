@@ -10,7 +10,7 @@ globalThis.Logic = (() => {
   function newState() {
     return {
       money: 0, xp: 0, level: 1, biome: 0, bag: {}, seen: {},
-      axe: 0, bestAxe: 0, skins: ['farmer'], skin: 'farmer',
+      axe: 0, axes: [0], skins: ['farmer'], skin: 'farmer',
       boxSpawned: false, coins: 0, stats: { shake: 0, deliver: 0, fuse: 0, coin: 0 },
       quests: { shake: 0, deliver: 0, fuse: 0, coin: 0 }, // 1 = 보상을 받았다
       questFrom: { shake: 0, deliver: 0, fuse: 0, coin: 0 }, questDay: 0, // 이번 퀘스트가 시작될 때의 stats, 다 깬 날(0이면 아직)
@@ -19,6 +19,7 @@ globalThis.Logic = (() => {
       // 가방 속 캐릭터에 붙은 특성 개수. { id: { m: 메테오, r: 무지개, mr: 둘 다 } }, 합은 bag 이하
       traits: {}, fuseSkip: false,
       raidWon: 0, // 이미 상을 받은 성난 농부 판의 번호. 새로고침해서 또 받는 것을 막는다
+      trade: null, noTrade: false, // 수락한 거래에 맡겨 둔 물건 { id: 거래 번호, give: 물건들 }, 거래 신청을 안 받는지
     };
   }
 
@@ -44,8 +45,10 @@ globalThis.Logic = (() => {
       }
       if (n || (raw.seen && raw.seen[id])) s.seen[id] = true;
     }
-    s.bestAxe = int(raw.bestAxe, 0, D.axes.length - 1, 0);
-    s.axe = int(raw.axe, 0, s.bestAxe, 0);
+    // 예전 저장은 가장 좋은 도끼 번호(bestAxe)만 있다. 그 아래 도끼는 다 가지고 있었다
+    const old = int(raw.bestAxe, 0, D.axes.length - 1, 0);
+    s.axes = D.axes.map((_, i) => i).filter((i) => !i || (Array.isArray(raw.axes) ? raw.axes.includes(i) : i <= old));
+    s.axe = s.axes.includes(raw.axe) ? raw.axe : 0;
     s.skins = D.skins.filter((k) => k.price === 0 || (Array.isArray(raw.skins) && raw.skins.includes(k.id))).map((k) => k.id);
     if (s.skins.includes(raw.skin)) s.skin = raw.skin;
     s.boxSpawned = raw.boxSpawned === true;
@@ -63,6 +66,9 @@ globalThis.Logic = (() => {
     s.sound = raw.sound !== false;
     s.fuseSkip = raw.fuseSkip === true;
     s.raidWon = int(raw.raidWon, 0, Number.MAX_SAFE_INTEGER, 0);
+    s.noTrade = raw.noTrade === true;
+    const give = raw.trade && typeof raw.trade.id === 'string' && checkOffer(raw.trade.give);
+    if (give) s.trade = { id: raw.trade.id, give };
     const now = Date.now();
     for (const id in D.events) {
       const end = int(raw.events && raw.events[id], 0, now + lasts(id), 0);
@@ -250,14 +256,17 @@ globalThis.Logic = (() => {
     return true;
   }
 
-  function buyAxe(s) {
-    const next = D.axes[s.bestAxe + 1];
-    if (!next || !pay(s, next.price)) return false;
-    s.axe = ++s.bestAxe;
+  const bestAxe = (s) => s.axes[s.axes.length - 1];
+  // 살 수 있는 도끼: 가장 좋은 도끼의 다음 것. 거래로 줘서 중간에 빠진 것도 다시 살 수 있다
+  const axeShop = (s) => D.axes.map((_, i) => i).filter((i) => i <= bestAxe(s) + 1 && !s.axes.includes(i)).reverse();
+  function buyAxe(s, i = bestAxe(s) + 1) {
+    if (!axeShop(s).includes(i) || !pay(s, D.axes[i].price)) return false;
+    gainAxe(s, i);
     return true;
   }
+  function gainAxe(s, i) { s.axes = [...s.axes, i].sort((a, b) => a - b); s.axe = Math.max(s.axe, i); }
   function equipAxe(s, i) {
-    if (!(i >= 0 && i <= s.bestAxe)) return false;
+    if (!s.axes.includes(i)) return false;
     s.axe = i;
     return true;
   }
@@ -397,6 +406,66 @@ globalThis.Logic = (() => {
     return add(s, char);
   }
 
-  return { newState, restore, pick, charId, worth, count, traits, eventLeft, eventOn, setEvent, joinEvent, lasts, traitIds: TRAITS, aim, strike, snapPick, dropOdds, fish, maxZone, raidRow, raidWin, shake, collect, spawnBlock, newOrder, reward, fillLine, fillLines, deliver, addXp, buyAxe, equipAxe, useSkin,
+  /* ---------- 거래 ----------
+     물건: ['char', 캐릭터 id, 특성 묶음, 개수] | ['axe', 번호] | ['skin', id] | ['coin', 개수] */
+  // 서버나 저장에서 온 물건 목록을 검사한다. 이상하면 null
+  function checkOffer(raw) {
+    if (!Array.isArray(raw) || raw.length > D.trade.slots) return null;
+    const many = (n) => Number.isInteger(n) && n > 0 && n <= 1e9, used = new Set(), out = [];
+    for (const x of raw) {
+      if (!Array.isArray(x)) return null;
+      const [type, a, k, n] = x;
+      let item = null;
+      if (type === 'char' && typeof a === 'string' && has(D.chars, a) && (k === '' || KINDS.includes(k)) && many(n)) item = [type, a, k, n];
+      if (type === 'axe' && Number.isInteger(a) && a > 0 && D.axes[a]) item = [type, a];
+      if (type === 'skin' && D.skins.some((q) => q.id === a && q.price)) item = [type, a];
+      if (type === 'coin' && many(a)) item = [type, a];
+      const key = type === 'coin' ? type : [type, a, k].join();
+      if (!item || used.has(key)) return null;
+      used.add(key); out.push(item);
+    }
+    return out;
+  }
+  const owns = (s, [type, a, k, n]) => (type === 'char' ? ofKind(s, a, k) >= n : type === 'axe' ? s.axes.includes(a) : type === 'skin' ? s.skins.includes(a) : s.coins >= a);
+  const hasOffer = (s, give) => give.every((x) => owns(s, x));
+  // 이미 있어서 받을 수 없는 도끼나 스킨의 이름
+  function cantReceive(s, get) {
+    const x = get.find(([type, a]) => (type === 'axe' && s.axes.includes(a)) || (type === 'skin' && s.skins.includes(a)));
+    return x ? (x[0] === 'axe' ? D.axes[x[1]] : D.skins.find((k) => k.id === x[1])).name : '';
+  }
+  // 올린 물건을 빼서 맡긴다. 받기만 할 때도(빈 목록) 거래 번호는 남겨서 꼭 마무리되게 한다
+  function lockTrade(s, id, give) {
+    if (s.trade || !hasOffer(s, give)) return false;
+    for (const [type, a, k, n] of give) {
+      if (type === 'char') {
+        if (k && !(s.traits[a][k] -= n)) delete s.traits[a][k];
+        if (s.traits[a] && !Object.keys(s.traits[a]).length) delete s.traits[a];
+        if (!(s.bag[a] -= n)) delete s.bag[a];
+      }
+      if (type === 'axe') { s.axes = s.axes.filter((i) => i !== a); if (s.axe === a) s.axe = bestAxe(s); }
+      if (type === 'skin') { s.skins = s.skins.filter((i) => i !== a); if (s.skin === a) s.skin = 'farmer'; }
+      if (type === 'coin') s.coins -= a;
+    }
+    s.trade = { id, give };
+    return true;
+  }
+  // 맡긴 것을 비우면서 물건을 받는다. 거래가 끝났으면 상대 물건, 취소면 맡겼던 내 물건
+  function endTrade(s, get) {
+    if (!s.trade) return false;
+    s.trade = null;
+    for (const [type, a, k, n] of get) {
+      if (type === 'char') {
+        s.bag[a] = count(s, a) + n; s.seen[a] = true;
+        if (k) (s.traits[a] = s.traits[a] || {})[k] = (s.traits[a][k] || 0) + n;
+      }
+      // 그사이에 같은 것이 생겼으면 상점 값만큼 받는다
+      if (type === 'axe') { if (s.axes.includes(a)) s.money += D.axes[a].price; else gainAxe(s, a); }
+      if (type === 'skin') { if (s.skins.includes(a)) s.coins += D.skins.find((q) => q.id === a).price; else s.skins = D.skins.map((q) => q.id).filter((q) => q === a || s.skins.includes(q)); }
+      if (type === 'coin') s.coins += a;
+    }
+    return true;
+  }
+
+  return { bestAxe, axeShop, ofKind, checkOffer, owns, hasOffer, cantReceive, lockTrade, endTrade, newState, restore, pick, charId, worth, count, traits, eventLeft, eventOn, setEvent, joinEvent, lasts, traitIds: TRAITS, aim, strike, snapPick, dropOdds, fish, maxZone, raidRow, raidWin, shake, collect, spawnBlock, newOrder, reward, fillLine, fillLines, deliver, addXp, buyAxe, equipAxe, useSkin,
     luckyPrice, buyLucky, spawnBox, fusionOdds, canFuse, fuse, travel, pickCoin, quest, claimQuest, questsOver, refillLeft, refillQuests, useCode, useGift, countdown, moneyBonus, secrets };
 })();

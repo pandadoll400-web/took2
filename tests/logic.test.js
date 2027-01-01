@@ -185,6 +185,42 @@ const full = L.restore(JSON.parse(JSON.stringify(s))); assert.deepStrictEqual(fu
   }
   assert.strictEqual(L.restore({ level: 50, biome: 7 }).biome, 7); assert(!L.travel(L.newState(), 9) && !L.travel(L.newState(), 7));
 }
+{ // 거래: 어떤 순서로 맡기고 끝내도 물건의 합이 그대로다
+  const rnd = (n) => Math.floor(Math.random() * n), ids = Object.keys(D.chars), all = (list) => {
+    const sum = {}, add = (k, n) => { sum[k] = (sum[k] || 0) + n; if (!sum[k]) delete sum[k]; };
+    for (const p of list) {
+      for (const id in p.bag) { add(id, L.ofKind(p, id, '')); for (const k in p.traits[id]) add(id + k, p.traits[id][k]); }
+      p.axes.forEach((i) => i && add('axe' + i, 1)); p.skins.forEach((i) => i !== 'farmer' && add('skin' + i, 1)); add('coin', p.coins);
+      for (const [t, a, k, n] of p.trade?.give || []) add(t === 'char' ? a + k : t === 'coin' ? 'coin' : t + a, t === 'char' ? n : t === 'coin' ? a : 1);
+    }
+    return sum;
+  };
+  const make = (axes, skins) => { const p = L.newState(); p.coins = 50; p.axes = axes; p.axe = axes[axes.length - 1]; p.skins = ['farmer', ...skins]; p.skin = p.skins[p.skins.length - 1]; for (let i = 0; i < 6; i++) { const id = ids[rnd(54)]; p.bag[id] = 5; p.traits[id] = { m: 1, mr: 2 }; p.seen[id] = true; } return p; };
+  const offer = (p) => {
+    const out = []; for (const id of Object.keys(p.bag).slice(0, 3)) for (const k of ['', 'm', 'mr']) { const n = L.ofKind(p, id, k); if (n && rnd(2) && out.length < 5) out.push(['char', id, k, 1 + rnd(n)]); }
+    if (rnd(2) && p.axes.length > 1) out.push(['axe', p.axes[1 + rnd(p.axes.length - 1)]]); if (rnd(2) && p.skins.length > 1) out.push(['skin', p.skins[1]]); if (rnd(2) && p.coins) out.push(['coin', 1 + rnd(p.coins)]);
+    return out;
+  };
+  const copy = (p) => L.restore(JSON.parse(JSON.stringify(p))); // 새로고침
+  for (let run = 0; run < 40; run++) {
+    let pair = [make([0, 1, 2], ['cowboy']), make([0, 3, 4], ['wizard'])]; const before = all(pair);
+    for (let i = 0; i < 60; i++) {
+      const give = pair.map(offer), can = !L.cantReceive(pair[0], give[1]) && !L.cantReceive(pair[1], give[0]);
+      assert(give.every((g) => L.checkOffer(JSON.parse(JSON.stringify(g)))));
+      pair.forEach((p, k) => assert(L.lockTrade(p, 'x' + i, give[k]) && !L.lockTrade(p, 'y', give[k])));
+      assert.deepStrictEqual(all(pair), before); if (rnd(2)) { const was = JSON.parse(JSON.stringify(pair)); pair = pair.map(copy); assert.deepStrictEqual(pair, was, '맡긴 채 새로고침'); }
+      const done = can && rnd(3); pair.forEach((p, k) => assert(L.endTrade(p, done ? give[1 - k] : give[k]) && !L.endTrade(p, give[1 - k])));
+      assert.deepStrictEqual(all(pair), before); for (const p of pair) { assert(p.axes.includes(p.axe) && p.skins.includes(p.skin) && !p.trade); for (const id in p.bag) assert(L.ofKind(p, id, '') >= 0); }
+    }
+  }
+  const t = L.newState(); t.coins = 5; t.bag.ice4 = 2;
+  for (const bad of [[['char', 'ice4', '', 3]], [['coin', 6]], [['axe', 1]], [['skin', 'astro']]]) assert(L.checkOffer(bad) && !L.lockTrade(t, 'a', bad) && !t.trade && t.bag.ice4 === 2);
+  for (const bad of [null, {}, 'x', [1], [['char', 'constructor', '', 1]], [['char', 'ice4', 'zz', 1]], [['char', 'ice4', '', 0.5]], [['char', 'ice4', '', -1]], [['char', ['ice4'], '', 1]], [['axe', 0]], [['axe', 9]], [['axe', '1']], [['skin', 'farmer']], [['coin', 0]], [['coin', 1], ['coin', 2]], [['char', 'ice4', '', 1], ['char', 'ice4', '', 1]], Array(9).fill(['coin', 1])]) assert.strictEqual(L.checkOffer(bad), null, JSON.stringify(bad));
+  assert.deepStrictEqual(L.restore({ bestAxe: 3, axe: 2 }).axes, [0, 1, 2, 3], '예전 저장의 도끼'); assert(L.restore({ bestAxe: 3, axe: 2 }).axe === 2 && L.restore({ axes: [4, 'x'], axe: 1 }).axe === 0);
+  t.axes = [0, 1, 3]; t.axe = 3; t.money = 1e9; assert.deepStrictEqual(L.axeShop(t), [4, 2]); assert(L.buyAxe(t, 2) && t.axe === 3 && !L.buyAxe(t, 2) && L.buyAxe(t) && t.axe === 4 && !L.axeShop(t).length && !L.buyAxe(t));
+  t.trade = { id: 'q', give: [] }; const m = t.money; L.endTrade(t, [['axe', 4]]); assert(t.money === m + D.axes[4].price && t.axes.length === 5, '그사이 생긴 도끼는 돈으로');
+  assert(L.lockTrade(t, 'z', []) && copy(t).trade.id === 'z', '받기만 하는 거래도 남는다');
+}
 console.log('모든 검사 통과');
 
 if (process.argv.includes('--sim')) { // 봇 9번 중간값: 지형 해제 시각(분). --fuse면 남는 싼 캐릭터를 퓨즈에 넣는다

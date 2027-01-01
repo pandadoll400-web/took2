@@ -27,6 +27,65 @@ service cloud.firestore {
           || (request.resource.data.message.text is string && request.resource.data.message.text.size() <= 40));
     }
 
+    // 거래. 사람은 이메일 앞부분으로 구분한다
+    function signed() { return request.auth != null && request.auth.token.email is string; }
+    function me() { return request.auth.token.email.split('@')[0]; }
+
+    // 거래 신청: 받는 사람만 읽고, 보내는 사람은 자기 이름으로만 쓴다
+    match /calls/{to} {
+      allow get: if signed() && me() == to;
+      allow create, update: if signed() && me() != to
+        && request.resource.data.keys().hasOnly(['from', 'trade', 'at'])
+        && request.resource.data.from == me()
+        && request.resource.data.trade is string && request.resource.data.trade.size() == 24
+        && request.resource.data.at is int;
+    }
+
+    // 거래 한 번: 두 사람만 보고, 자기 물건과 자기 수락만 바꾼다
+    match /trades/{id} {
+      function fields() { return ['who', 'state', 'give0', 'give1', 'ok0', 'ok1', 'n']; }
+      function sameGive() { return request.resource.data.give0 == resource.data.give0 && request.resource.data.give1 == resource.data.give1; }
+      function sameOk() { return request.resource.data.ok0 == resource.data.ok0 && request.resource.data.ok1 == resource.data.ok1; }
+      // 취소
+      function cancels() { return request.resource.data.state == 'off' && sameGive() && sameOk(); }
+      // 신청을 받는다
+      function answers() {
+        return resource.data.state == 'ask' && request.resource.data.state == 'open' && me() == resource.data.who[1] && sameGive() && sameOk();
+      }
+      // 내 물건을 바꾼다: 둘의 수락이 풀린다
+      function offers() {
+        return resource.data.state == 'open' && request.resource.data.state == 'open'
+          && request.resource.data.ok0 == false && request.resource.data.ok1 == false
+          && ((me() == resource.data.who[0] && request.resource.data.give1 == resource.data.give1)
+            || (me() == resource.data.who[1] && request.resource.data.give0 == resource.data.give0));
+      }
+      // 내 수락을 바꾼다: 둘 다 수락이면 끝난다
+      function accepts() {
+        return resource.data.state == 'open' && sameGive()
+          && ((me() == resource.data.who[0] && request.resource.data.ok1 == resource.data.ok1)
+            || (me() == resource.data.who[1] && request.resource.data.ok0 == resource.data.ok0))
+          && ((request.resource.data.state == 'done' && request.resource.data.ok0 && request.resource.data.ok1)
+            || (request.resource.data.state == 'open' && !(request.resource.data.ok0 && request.resource.data.ok1)));
+      }
+
+      allow get: if signed() && me() in resource.data.who;
+      allow create: if signed()
+        && request.resource.data.keys().hasOnly(fields()) && request.resource.data.keys().hasAll(fields())
+        && request.resource.data.who is list && request.resource.data.who.size() == 2
+        && request.resource.data.who[0] == me() && request.resource.data.who[1] is string && request.resource.data.who[1] != me()
+        && request.resource.data.state == 'ask' && request.resource.data.n == 0
+        && request.resource.data.give0 == '[]' && request.resource.data.give1 == '[]'
+        && request.resource.data.ok0 == false && request.resource.data.ok1 == false;
+      allow update: if signed() && me() in resource.data.who
+        && resource.data.state in ['ask', 'open']
+        && request.resource.data.keys().hasOnly(fields()) && request.resource.data.keys().hasAll(fields())
+        && request.resource.data.who == resource.data.who && request.resource.data.n == resource.data.n + 1
+        && request.resource.data.give0 is string && request.resource.data.give0.size() < 1500
+        && request.resource.data.give1 is string && request.resource.data.give1.size() < 1500
+        && request.resource.data.ok0 is bool && request.resource.data.ok1 is bool
+        && (cancels() || answers() || offers() || accepts());
+    }
+
     // 관리자가 만든 코드: 코드를 아는 사람은 하나씩 읽고, 목록 보기와 만들기와 닫기는 관리자만
     match /codes/{code} {
       allow get: if true;

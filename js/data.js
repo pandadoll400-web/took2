@@ -110,6 +110,8 @@ globalThis.DATA = (() => {
     fishing: { odds: [[0, 45], [1, 30], [2, 16], [3, 7], [4, 1.8], [5, 0.2]], bite: [1, 3], hook: 1.2 },
     adminLevel: 1000, // 관리자 계정은 적어도 이 레벨에서 시작한다
     countdown: { text: 'New year AA', at: Date.parse('2027-01-01T10:00:00+09:00'), show: 0 }, // 화면 위쪽 카운트다운(한국 시간). show: 끝난 뒤 NOW! 글자를 더 보여 줄 시간(초), 0이면 바로 사라진다
+    // 거래. slots: 한 사람이 올릴 수 있는 칸, ring: 신청을 기다리는 시간, lock: 물건이 바뀐 뒤 수락을 못 누르는 시간, idle: 아무 일도 없으면 취소되는 시간(초)
+    trade: { slots: 8, ring: 30, lock: 3, idle: 180 },
     messageMax: 40, // 서버 전체 메세지 글자 수
     eventTime: 600, // 초. time이 따로 있는 특성은 그 시간을 쓴다
     eventBonus: 2,

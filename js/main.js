@@ -1105,9 +1105,206 @@
     try { await work; } catch (err) { console.warn(err.code || err.message); toast(Cloud.explain(err)); beep(180); }
   }
 
+  /* ---------- 거래 ----------
+     순서: 신청(call) → 상대 화면에 팝업(ring) → 둘 다 거래 창(open) → 둘 다 수락하면 done.
+     수락할 때 내 물건을 저장의 trade 칸에 맡기고 서버에 저장한 뒤에만 서버에 수락을 쓴다. 그래서 언제 꺼져도 settle이 나머지를 끝낸다 */
+  let deal = null; // { id, stage, me: 내 번호(0|1), name: 상대, mine: 올린 물건, trade: 서버의 거래, free: 수락할 수 있는 시각, moved: 마지막으로 바뀐 시각, busy: 수락하는 중, stop }
+  let tradeName = '', dealTab = 'char', got = null, settling = false, settleAt = 0, lastCall = '';
+  const theirs = () => 'give' + (1 - deal.me), myOk = () => !!deal?.trade?.['ok' + deal.me];
+  const readOffer = (text) => { try { return L.checkOffer(JSON.parse(text)); } catch { return null; } };
+  const calmNow = () => canSnap() && !snap && !fishing && !rideT; // 거래할 수 있는 때
+  function freeDeal() { const d = deal; deal = null; clearTimeout(d?.sendT); d?.stop?.(); $('ring').hidden = true; return d; }
+  // 거래를 그만둔다. 맡긴 물건이 있으면 settle이 서버를 확인하고 돌려준다
+  function dropDeal(text) {
+    const d = freeDeal();
+    if (!d) return;
+    if (text) toast(text);
+    if (s.trade) settle();
+    else if (d.id) Cloud.editTrade(d.id, (t) => (['ask', 'open'].includes(t.state) ? { state: 'off' } : null)).catch((err) => console.warn('거래 취소를 못 알렸어요:', err.message));
+    refresh();
+  }
+  // 맡긴 물건을 마무리한다: 거래가 끝났으면 상대 물건을 받고, 아니면 취소하고 돌려받는다
+  async function settle() {
+    const mine = s, lock = s.trade;
+    if (!lock || settling) return;
+    settling = true; settleAt = Date.now() + 5000; // 실패하면 5초 뒤에 다시
+    try {
+      const { trade } = await Cloud.editTrade(lock.id, (t) => (['ask', 'open'].includes(t.state) ? { state: 'off' } : null));
+      if (s === mine && s.trade === lock && !Cloud.frozen()) finish(trade);
+    } catch (err) { console.warn('거래 마무리를 다시 해 볼게요:', err.code || err.message); } finally { settling = false; }
+  }
+  function finish(trade) {
+    const side = trade?.who.indexOf(Cloud.keyOf(Cloud.user().name)), items = trade?.state === 'done' ? readOffer(trade['give' + (1 - side)]) || [] : null;
+    L.endTrade(s, items || s.trade.give);
+    renderFarmer(); save(); Cloud.push(); Cloud.soon();
+    if (items) {
+      got = { name: Cloud.nameOf(trade.who[1 - side]), items };
+      if (calmNow() && (!panel || panel === 'trade')) open('trade'); else toast(`${got.name}님과 거래 완료!`);
+      beep(520, 660, 780, 1040, 1320);
+    }
+    refresh();
+  }
+  const newDeal = (stage, side, name, id) => ({ id, stage, me: side, name, mine: [], trade: null, n: -1, free: 0, moved: Date.now(), busy: false, stop: null });
+  async function askTrade() {
+    const name = Cloud.cleanName(tradeName);
+    if (deal || s.trade) return;
+    if (!name) { toast('아이디는 한글, 영어, 숫자로 2~8자예요'); beep(180); return; }
+    if (name === Cloud.user().name) { toast('나하고는 거래할 수 없어요'); beep(180); return; }
+    document.activeElement?.blur();
+    const d = deal = newDeal('call', 0, name, null); got = null; refresh();
+    try {
+      const id = await Cloud.callTrade(name);
+      if (deal !== d) { Cloud.editTrade(id, (t) => (t.state === 'ask' ? { state: 'off' } : null)).catch(() => {}); return; }
+      d.id = id; d.stop = Cloud.watchTrade(id, (t) => onDeal(d, t));
+    } catch (err) { console.warn(err.code || err.message); if (deal === d) freeDeal(); toast(Cloud.explain(err)); beep(180); refresh(); }
+  }
+  // 나에게 신청이 왔다. 바쁘면 바로 거절한다
+  async function onCall({ from, trade: id, at }) {
+    if (typeof id !== 'string' || Math.abs(Date.now() - at) > RECENT || lastCall === id) return;
+    lastCall = id;
+    try {
+      const t = await Cloud.readTrade(id);
+      if (!t || t.state !== 'ask' || t.who[0] !== from) return;
+      if (deal || s.trade || s.noTrade || !calmNow()) { await Cloud.editTrade(id, (x) => (x.state === 'ask' ? { state: 'off' } : null)); return; }
+      const d = deal = newDeal('ring', 1, Cloud.nameOf(from), id);
+      $('ring').innerHTML = `<span class="pic">${Art.icon('trade')}</span><div><b>${d.name}</b>님이 거래를 신청했어요</div>${btn('거절', 'ringNo', true, 'red')}${btn('받기', 'ringYes')}`;
+      $('ring').hidden = false; beep(660, 880, 660, 880);
+      d.stop = Cloud.watchTrade(id, (x) => onDeal(d, x));
+    } catch (err) { console.warn('거래 신청을 못 열었어요:', err.code || err.message); }
+  }
+  async function answer(yes) {
+    const d = deal;
+    if (d?.stage !== 'ring' || d.busy) return;
+    if (!yes) { dropDeal(); return; }
+    d.busy = true; $('ring').hidden = true;
+    try {
+      const { trade } = await Cloud.editTrade(d.id, (t) => (t.state === 'ask' ? { state: 'open' } : null));
+      d.busy = false; onDeal(d, trade);
+    } catch (err) { console.warn(err.code || err.message); if (deal === d) dropDeal(Cloud.explain(err)); }
+  }
+  // 서버의 거래가 바뀌었다
+  function onDeal(d, t) {
+    if (deal !== d) return;
+    if (!t) { dropDeal('거래가 끊겼어요'); return; }
+    if (t.n < d.n) return; // 늦게 온 옛 소식
+    if (!d.trade || t.give0 !== d.trade.give0 || t.give1 !== d.trade.give1) d.free = Date.now() + D.trade.lock * 1000;
+    if (t.n > d.n) d.moved = Date.now();
+    d.trade = t; d.n = t.n;
+    if (d.busy) return; // 수락이 끝나면 다시 불린다
+    if (t.state === 'done' || t.state === 'off') {
+      const wasOpen = d.stage === 'open', ring = d.stage === 'ring'; freeDeal();
+      if (s.trade?.id === d.id) finish(t);
+      if (t.state === 'off' && !ring) { toast(wasOpen ? '거래가 취소됐어요' : `${d.name}님이 바쁘거나 거절했어요`); beep(300, 220); }
+      refresh(); return;
+    }
+    if (t.state === 'open' && d.stage !== 'open') { d.stage = 'open'; dealTab = 'char'; $('ring').hidden = true; open('trade'); beep(520, 780); }
+    if (s.trade && !t['ok' + d.me]) { L.endTrade(s, s.trade.give); renderFarmer(); save(); } // 상대가 물건을 바꿔서 수락이 풀렸다
+    refresh();
+  }
+  function putItem(key) {
+    if (!deal || deal.stage !== 'open' || deal.busy || myOk()) return;
+    const [type, a, k = '', more] = JSON.parse(decodeURIComponent(key)), old = deal.mine.find((x) => x[0] === type && (type === 'coin' || (x[1] === a && (type !== 'char' || x[2] === k))));
+    if (!old && deal.mine.length >= D.trade.slots) { toast(`한 번에 ${D.trade.slots}칸까지 올릴 수 있어요`); beep(180); return; }
+    const next = type === 'char' ? [type, a, k, (old?.[3] || 0) + more] : type === 'coin' ? [type, (old?.[1] || 0) + a] : [type, a];
+    if (!L.owns(s, next)) return;
+    if (old) deal.mine[deal.mine.indexOf(old)] = next; else deal.mine.push(next);
+    sendOffer(); beep(440, 560);
+  }
+  // 연달아 누르는 것은 모아서 한 번만 보낸다
+  function sendOffer() {
+    const d = deal; d.unsent = true; clearTimeout(d.sendT);
+    d.sendT = setTimeout(async () => {
+      const text = JSON.stringify(d.mine);
+      try {
+        const { trade } = await Cloud.editTrade(d.id, (t) => (t.state === 'open' && t['give' + d.me] !== text ? { ['give' + d.me]: text, ok0: false, ok1: false } : null));
+        if (JSON.stringify(d.mine) === text) d.unsent = false;
+        onDeal(d, trade);
+      } catch (err) { console.warn(err.code || err.message); if (deal === d) dropDeal(Cloud.explain(err)); }
+    }, 400);
+  }
+  // 지금 수락을 못 누르는 까닭. 누를 수 있으면 ''
+  function whyNot() {
+    const t = deal.trade, get = readOffer(t[theirs()]);
+    if (!get) return '상대 물건이 이상해요';
+    if (!deal.mine.length && !get.length) return '물건을 올려 주세요';
+    const have = L.cantReceive(s, get);
+    if (have) return `${have}: 이미 있어서 못 받아요`;
+    if (!L.hasOffer(s, deal.mine)) return '올린 물건이 모자라요. 다시 올려 주세요';
+    return deal.unsent ? '올리는 중...' : '';
+  }
+  async function accept() {
+    const d = deal, mine = s;
+    if (d?.stage !== 'open' || d.busy || s.trade || whyNot() || Date.now() < d.free) return;
+    const give = JSON.stringify(d.mine), get = d.trade[theirs()], key = 'ok' + d.me, other = 'ok' + (1 - d.me);
+    d.busy = true;
+    let end = null;
+    try {
+      L.lockTrade(s, d.id, JSON.parse(give)); renderFarmer(); save(); refresh();
+      const safe = await Cloud.sure(); // 맡긴 것이 서버에 저장된 다음에만 수락한다
+      if (s !== mine) return;
+      if (!safe) { d.busy = false; if (s.trade) L.endTrade(s, s.trade.give); renderFarmer(); save(); if (deal === d) dropDeal('서버에 저장을 못 해서 거래를 멈췄어요'); return; }
+      end = await Cloud.editTrade(d.id, (t) => (t.state === 'open' && t['give' + d.me] === give && t[theirs2(d)] === get ? { [key]: true, state: t[other] ? 'done' : 'open' } : null));
+    } catch (err) { console.warn(err.code || err.message); }
+    d.busy = false;
+    if (s !== mine) return;
+    if (deal !== d) { settle(); return; } // 그사이 창을 닫았다
+    if (!end) { dropDeal('서버에 연결하지 못했어요. 물건은 안전해요'); return; }
+    onDeal(d, end.trade.n >= d.n ? end.trade : d.trade);
+  }
+  const theirs2 = (d) => 'give' + (1 - d.me);
+  async function undoOk() {
+    const d = deal;
+    if (!d || d.busy) return;
+    try { const { trade } = await Cloud.editTrade(d.id, (t) => (t.state === 'open' && t['ok' + d.me] ? { ['ok' + d.me]: false } : null)); onDeal(d, trade); } catch (err) { console.warn(err.code || err.message); toast(Cloud.explain(err)); }
+  }
+  let dealText = '';
+  function tickDeal() {
+    if (s.trade && !deal && Cloud.user() && Cloud.online() && !Cloud.frozen() && Date.now() > settleAt) settle();
+    if (!deal) return;
+    const idle = (Date.now() - deal.moved) / 1000;
+    if (!deal.busy) {
+      if (!calmNow()) { dropDeal('거래가 취소됐어요'); return; }
+      if (deal.stage !== 'open' && idle > D.trade.ring) { dropDeal(deal.stage === 'call' ? `${deal.name}님이 안 받아요. 접속 중인지 확인해 보세요` : ''); return; }
+      if (deal.stage === 'open' && idle > D.trade.idle) { dropDeal('오래 아무 일도 없어서 거래가 취소됐어요'); return; }
+    }
+    const text = String(Math.max(0, Math.ceil((deal.free - Date.now()) / 1000)));
+    if (text !== dealText) { dealText = text; if (panel === 'trade') refresh(); }
+  }
+  setInterval(tickDeal, 250);
+  const itemCard = ([type, a, k, n], attrs = '', tag = 'div', count = n) => {
+    if (type === 'char') return card(a, `${k ? `<span class="hot many">${TRAITS.filter((id) => k.includes(D.events[id].mark)).map((id) => `<i>${Art.event(id)}</i>`).join('')}</span>` : ''}<b class="n">x${fmt(count)}</b>`, attrs, tag);
+    const [art, name, kind] = type === 'axe' ? [Art.axe(a), D.axes[a].name, '도끼'] : type === 'skin' ? [Art.farmer(a), D.skins.find((q) => q.id === a).name, '스킨'] : [Art.wingCoin(), `코인 ${fmt(a)}개`, '재화'];
+    return `<${tag} class="card" ${attrs}><span class="pic">${art}</span>${name}<small>${kind}</small></${tag}>`;
+  };
+  const putCard = (item, left) => itemCard(item, `data-act="put:${encodeURIComponent(JSON.stringify(item))}"`, 'button', left);
+  function tradePanel() {
+    if (got) return `<div class="center"><h2 class="won">거래 완료!</h2><p>${got.items.length ? `${got.name}님에게 받은 것` : `${got.name}님에게 선물했어요`}</p></div><div class="grid">${got.items.map((x) => itemCard(x)).join('')}</div>${btn('좋아요!', 'gotTrade', true, 'wide')}`;
+    const icon = `<div class="big">${Art.icon('trade')}</div>`;
+    if (!Cloud.user()) return `<div class="center">${icon}<h3>로그인이 필요해요</h3><p>로그인하면 다른 사람과 캐릭터, 도끼, 스킨, 코인을 바꿀 수 있어요.</p><button class="btn wide" data-open="login">로그인</button></div>`;
+    if (deal?.stage === 'call') return `<div class="center">${icon}<h3>${deal.name}님을 부르는 중...</h3><p>상대가 받으면 거래 창이 열려요</p>${btn('취소', 'dropTrade', true, 'red wide')}</div>`;
+    if (deal?.stage !== 'open') return `<div class="center">${icon}${s.trade ? '<h3>지난 거래를 마무리하는 중...</h3><p>맡긴 물건은 안전해요</p>' : '<p>거래할 사람의 아이디를 쓰세요. 둘 다 접속해 있어야 해요.</p>'}</div>
+      <div class="send"><input id="tradeInput" maxlength="8" autocomplete="off" autocapitalize="none" aria-label="상대 아이디" placeholder="상대 아이디">${btn('신청', 'askTrade', !s.trade)}</div>
+      <div class="row"><div><h3>거래 신청 받기</h3><p>꺼 두면 신청이 안 와요</p></div>${btn(s.noTrade ? '꺼짐' : '켜짐', 'noTrade', true, s.noTrade ? 'alt' : '')}</div>`;
+    const t = deal.trade, mineOk = myOk() || deal.busy, get = readOffer(t[theirs()]) || [], wait = Math.ceil((deal.free - Date.now()) / 1000), why = mineOk ? '' : whyNot();
+    const side = (name, ok, cards) => `<div class="side ${ok ? 'ok' : ''}"><h3>${name}<em>${ok ? '수락 ✓' : ''}</em></h3><div class="grid">${cards.join('')}${'<div class="card slot"></div>'.repeat(Math.max(0, 4 - cards.length))}</div></div>`;
+    const left = ([type, a, k]) => { const x = deal.mine.find((q) => q[0] === type && q[1] === a && (type !== 'char' || q[2] === k)); return (x?.[3] || 0); };
+    const lists = {
+      char: () => bagIds().flatMap((id) => [...Object.keys(s.traits[id] || {}).sort((a, b) => b.length - a.length), ''].filter((k) => L.ofKind(s, id, k) > 0).map((k) => [['char', id, k, 1], L.ofKind(s, id, k) - left(['char', id, k])])).filter((x) => x[1] > 0).map(([item, n]) => putCard(item, n)),
+      axe: () => s.axes.filter((i) => i && !deal.mine.some((x) => x[0] === 'axe' && x[1] === i)).map((i) => putCard(['axe', i])),
+      skin: () => s.skins.filter((id) => D.skins.find((k) => k.id === id).price && !deal.mine.some((x) => x[0] === 'skin' && x[1] === id)).map((id) => putCard(['skin', id])),
+      coin: () => { const rest = s.coins - (deal.mine.find((x) => x[0] === 'coin')?.[1] || 0); return [...new Set([1, 10, 100, rest])].filter((n) => n > 0 && n <= rest).map((n) => putCard(['coin', n])); },
+    };
+    const cards = mineOk ? [] : lists[dealTab]();
+    return `<div class="deal">${side('나', mineOk, deal.mine.map((x, i) => itemCard(x, mineOk ? 'disabled' : `data-act="unput:${i}" aria-label="내리기"`, 'button')))}${side(deal.name, t['ok' + (1 - deal.me)], get.map((x) => itemCard(x)))}</div>
+      ${why ? `<p class="why">${why}</p>` : ''}
+      <div class="btns">${btn('거래 취소', 'dropTrade', !deal.busy, 'red')}${deal.busy ? btn('수락하는 중...', 'okTrade', false) : myOk() ? btn('수락 풀기', 'okTrade', true, 'alt') : btn(wait > 0 && !why ? `수락 (${wait})` : '수락', 'okTrade', !why && wait <= 0)}</div>
+      ${mineOk ? '<p class="center">상대가 수락하면 바로 교환돼요</p>' : `<div class="picks">${[['char', '캐릭터'], ['axe', '도끼'], ['skin', '스킨'], ['coin', '코인']].map(([id, n]) => `<button class="${dealTab === id ? 'on' : ''}" data-act="tradeTab:${id}">${n}</button>`).join('')}</div>
+      ${cards.length ? `<div class="grid">${cards.join('')}</div>` : '<p class="center">줄 수 있는 것이 없어요</p>'}`}`;
+  }
+
   const panels = {
     bag: ['인벤토리', () => {
-      if (tab === 'axes') return `<div class="grid two">${D.axes.slice(0, s.bestAxe + 1).map((a, i) =>
+      if (tab === 'axes') return `<div class="grid two">${s.axes.map((i) => [D.axes[i], i]).map(([a, i]) =>
         `<div class="card ${s.axe === i ? 'on' : ''}"><span class="pic">${Art.axe(i)}</span>${a.name} (${a.time}초)${btn(s.axe === i ? '사용 중' : '들기', 'equip:' + i, s.axe !== i)}</div>`).join('')}</div>`;
       if (tab === 'skins') return `<div class="grid two">${D.skins.filter((k) => s.skins.includes(k.id)).map((k) =>
         skinCard(k, btn(s.skin === k.id ? '입는 중' : '입기', 'skin:' + k.id, s.skin !== k.id))).join('')}</div>
@@ -1124,12 +1321,13 @@
         const own = s.skins.includes(k.id);
         return skinCard(k, btn(own ? '보유 중' : coinPrice(k.price), 'skin:' + k.id, !own && s.coins >= k.price));
       }).join('')}</div>`;
-      const next = D.axes[s.bestAxe + 1], b = D.lands[s.biome];
+      const best = L.bestAxe(s), axes = L.axeShop(s), b = D.lands[s.biome];
       return `<div class="row" style="display:block"><div style="display:flex;gap:12px;align-items:center"><span style="width:74px;height:70px">${Art.lucky()}</span><div><h3>해적 럭키블럭</h3><p>${landName(s.biome)} 캐릭터가 나와요</p></div></div>
         <div class="grid odds">${D.lucky.odds.map(([r, p]) => `<div class="card ${s.seen[b.id + r] ? '' : 'dark'}" style="--c:${D.rarities[r].color}"><span class="pic">${Art.char(b.id + r)}</span>${p}%<small>${D.rarities[r].name}</small></div>`).join('')}</div>
         <div class="btns">${D.lucky.packs.map((p) => btn(`${p.n}개${p.off ? ` (-${p.off * 100}%)` : ''}<br>${fmt(L.luckyPrice(s, p.n))}원`, 'lucky:' + p.n, s.money >= L.luckyPrice(s, p.n))).join('')}</div></div>
-      <div class="row"><span class="pic">${Art.axe(next ? s.bestAxe + 1 : s.bestAxe)}</span><div><h3>${next ? next.name : '도끼 완성!'}</h3>
-        <p>${next ? `흔드는 시간 ${D.axes[s.bestAxe].time}초 → ${next.time}초` : '가장 좋은 도끼를 가지고 있어요'}</p></div>${next ? btn(fmt(next.price) + '원', 'axe', s.money >= next.price) : ''}</div>
+      ${axes.length ? axes.map((i) => `<div class="row"><span class="pic">${Art.axe(i)}</span><div><h3>${D.axes[i].name}</h3>
+        <p>흔드는 시간 ${i > best ? `${D.axes[best].time}초 → ` : ''}${D.axes[i].time}초</p></div>${btn(fmt(D.axes[i].price) + '원', 'axe:' + i, s.money >= D.axes[i].price)}</div>`).join('')
+    : `<div class="row"><span class="pic">${Art.axe(best)}</span><div><h3>도끼 완성!</h3><p>모든 도끼를 가지고 있어요</p></div></div>`}
       <div class="row"><span class="pic">${Art.milk()}</span><div><h3>해적 우유</h3><p>농부를 따라다녀요. 계정당 1번만!</p></div>${btn(s.boxSpawned ? '스폰 완료' : '스폰', 'box', !s.boxSpawned)}</div>`;
     }, [['normal', '일반'], ['season', D.season]]],
     coin: ['인피니티 코인', () => `<div class="center"><div class="big">${Art.wingCoin()}</div>
@@ -1142,7 +1340,7 @@
       return `<div class="row"><div><h3>${q.name}</h3><div class="meter"><i style="width:${Math.min(100, q.now / q.need * 100)}%"></i></div>
         <p>${fmt(q.now)}/${fmt(q.need)} · 보상 ${fmt(q.money)}원${q.coins ? ` + 코인 ${q.coins}` : ''}</p></div>${btn(q.got ? '완료 ✓' : '받기', 'claim:' + id, q.done)}</div>`;
     }).join('')],
-    trade: ['거래', () => soon('trade', '준비 중이에요', '로그인이 연결되면 다른 사람과 캐릭터를 바꿀 수 있어요.')],
+    trade: ['거래', tradePanel],
     guild: ['길드', () => soon('guild', '준비 중이에요', '로그인이 연결되면 친구들과 길드를 만들 수 있어요.')],
     rank: ['레벨 TOP 10', () => `<div class="row"><div><h3>나</h3><p>이 기기 기록</p></div><h3>LV. ${s.level}</h3></div><p class="center">전체 순위는 준비 중이에요.</p>`],
     code: ['코드', () => `<p style="margin-bottom:8px">코드를 입력하면 선물을 받아요</p><input id="codeInput" maxlength="20" autocomplete="off" aria-label="코드" placeholder="코드 입력">${btn(codeWait ? '잠시만요...' : '받기', 'code', !codeWait, 'wide')}${soldOut ? '<p class="soldout" role="alert">SOLD OUT!</p>' : ''}`],
@@ -1187,9 +1385,11 @@
     if ($('codeInput')) $('codeInput').value = codeText;
     if ($('pwInput')) $('pwInput').value = sign.pw;
     if ($('giftInput')) $('giftInput').value = gift.code;
+    if ($('tradeInput')) $('tradeInput').value = tradeName;
   }
   function open(name, wantedTab) {
     soldOut = false;
+    if (name !== 'trade') { if (deal && deal.stage !== 'ring') dropDeal('거래를 취소했어요'); got = null; }
     if (name === 'login') Object.assign(sign, { name: Cloud.user()?.name || '', pw: '', error: '' });
     panel = name; openedAt = performance.now(); stopMoving();
     tab = wantedTab || (panels[name][2] ? panels[name][2][0][0] : '');
@@ -1200,6 +1400,7 @@
     $('close').focus({ preventScroll: true });
   }
   function close() {
+    if (panel === 'trade') { if (deal && deal.stage !== 'ring') dropDeal('거래를 취소했어요'); got = null; }
     panel = null; $('overlay').hidden = true; document.activeElement?.blur();
     if (!welcome) return;
     welcome = false; Save.see('login'); // 처음 한 번만 뜬다
@@ -1213,7 +1414,7 @@
       if (!L.spawnBlock(s, dropSpot())) return;
       close(); toast('해적 럭키블럭이 나타났어요! 가서 여세요'); beep(330, 440, 660, 880);
     },
-    axe() { if (L.buyAxe(s)) { renderFarmer(); toast(`${D.axes[s.axe].name} 구매!`); beep(520, 780); } },
+    axe(i) { if (L.buyAxe(s, +i)) { renderFarmer(); toast(`${D.axes[i].name} 구매!`); beep(520, 780); } },
     equip(i) { if (L.equipAxe(s, +i)) renderFarmer(); },
     box() { if (L.spawnBox(s)) { pet.x = me.x - 34; pet.y = me.y; toast('해적 우유가 나타났어요!'); beep(440, 660, 880); } },
     skin(id) { if (L.useSkin(s, id)) { renderFarmer(); toast(`${D.skins.find((k) => k.id === id).name} 스킨을 입었어요`); beep(520, 780); } },
@@ -1245,6 +1446,16 @@
       const gives = id === 'dark' ? ['portal'] : D[id].gives;
       tell(duelOn(id) ? Cloud.endSnap(gives.filter((k) => served[k]?.on === served[id].on), id) : Cloud.sendSnap(gives.filter((k) => k !== 'portal' || !served.portal?.end), D[id].wait * 1000, D.eventTime * 1000, id));
     },
+    askTrade() { askTrade(); },
+    dropTrade() { dropDeal('거래를 취소했어요'); },
+    ringYes() { answer(true); },
+    ringNo() { answer(false); },
+    tradeTab(id) { dealTab = id; },
+    put(key) { putItem(key); },
+    unput(i) { if (!deal || deal.busy || myOk()) return; deal.mine.splice(+i, 1); sendOffer(); beep(330); },
+    okTrade() { if (myOk()) undoOk(); else accept(); },
+    gotTrade() { got = null; close(); },
+    noTrade() { s.noTrade = !s.noTrade; beep(660); },
     guest() { close(); toast('게스트예요. 저장하려면 로그인하세요'); },
     guide() { close(); guide = { step: -1 }; },
     skipGuide() { endGuide(); },
@@ -1357,6 +1568,7 @@
   /* ---------- 계정과 서버 ---------- */
   // 다른 기록으로 바꾼다: 로그인, 로그아웃, 초기화
   function swapState(raw) {
+    dropDeal(); got = null;
     setShaking(false); endRide(); endSnap(); closeFishing(); endRaid(); close();
     endFusing?.(); reveals = []; nextReveal();
     s = crown(L.restore(raw)); L.fillLine(s);
@@ -1411,12 +1623,12 @@
   const IMPORTANT = ['lucky', 'spawn', 'axe', 'box', 'skin', 'claim', 'fuse', 'code', 'reset'];
 
   /* ---------- 입력 ---------- */
-  $('game').addEventListener('input', (ev) => { if (ev.target.id === 'codeInput') { codeText = ev.target.value; soldOut = false; document.querySelector('.soldout')?.remove(); } if (ev.target.id === 'giftInput') gift.code = ev.target.value; if (ev.target.id === 'giftChar') { gift.char = ev.target.value; ev.target.blur(); renderPanel(); } if (ev.target.id === 'messageInput') messageText = ev.target.value; if (ev.target.id === 'nameInput') sign.name = ev.target.value; if (ev.target.id === 'pwInput') sign.pw = ev.target.value; });
+  $('game').addEventListener('input', (ev) => { if (ev.target.id === 'codeInput') { codeText = ev.target.value; soldOut = false; document.querySelector('.soldout')?.remove(); } if (ev.target.id === 'giftInput') gift.code = ev.target.value; if (ev.target.id === 'tradeInput') tradeName = ev.target.value; if (ev.target.id === 'giftChar') { gift.char = ev.target.value; ev.target.blur(); renderPanel(); } if (ev.target.id === 'messageInput') messageText = ev.target.value; if (ev.target.id === 'nameInput') sign.name = ev.target.value; if (ev.target.id === 'pwInput') sign.pw = ev.target.value; });
   $('fish').addEventListener('pointerdown', (ev) => { if (!ev.target.closest('button')) pressFish(); });
   addEventListener('pointerup', releaseFish); addEventListener('pointercancel', releaseFish);
   $('game').addEventListener('click', (ev) => {
     const el = ev.target.closest('[data-act],[data-open],[data-go]');
-    if (!el || el.disabled) { if (ev.target.id === 'overlay' && !welcome && performance.now() - openedAt > 400) close(); return; }
+    if (!el || el.disabled) { if (ev.target.id === 'overlay' && !welcome && !deal && performance.now() - openedAt > 400) close(); return; }
     if (el.dataset.go) { goTo(el.dataset.go); return; }
     if (el.dataset.open) { open(...el.dataset.open.split(':')); return; }
     const [name, arg] = el.dataset.act.split(':');
@@ -1457,6 +1669,7 @@
     if (cutting) { if (ev.code === 'Escape') $('cut').querySelector('.skip')?.click(); return; }
     if (ev.code === 'Escape') { if (endFusing) endFusing(); else if (!$('reveal').hidden) nextReveal(); else if (panel) close(); else closeFishing(); return; }
     if (ev.code === 'Enter' && ev.target.id === 'messageInput' && !ev.isComposing) { actions.send(); return; }
+    if (ev.code === 'Enter' && ev.target.id === 'tradeInput' && !ev.isComposing) { askTrade(); return; }
     if (ev.code === 'Enter' && ev.target.id === 'nameInput' && !ev.isComposing) { $('pwInput').focus(); return; }
     if (ev.code === 'Enter' && ev.target.id === 'pwInput') { enter(false); return; }
     if (fishing) { if (ev.code === 'Space') { ev.preventDefault(); if (!ev.repeat) pressFish(); } return; }
@@ -1483,9 +1696,9 @@
   emoji.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;-webkit-text-stroke:0'; setTimeout(() => emoji.remove(), 1500);
   requestAnimationFrame(frame);
   Cloud.start({
-    live: onLive, notice: toast,
+    live: onLive, notice: toast, call: onCall,
     saved() { if (panel === 'login') refresh(); },
     swap(raw) { swapState(raw); joinServed(); refresh(); save(); },
-    kicked() { stopMoving(); setShaking(false); $('kicked').hidden = false; },
+    kicked() { freeDeal(); stopMoving(); setShaking(false); $('kicked').hidden = false; },
   });
 })();
