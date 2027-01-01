@@ -61,6 +61,13 @@ globalThis.Cutscene = (() => {
       lines: [[0.4, 1.9, 'honey', '크하하하!'], [2.3, 3.8, 'farmer', '거기 서!!'], [4.5, 5.5, 'farmer', '잡았다!'], [6.5, 7.4, 'farmer', '등에 이건 뭐야?'], [7.7, 9.25, 'honey', '안 돼! 그건 안 돼!!'], [10.9, 12.3, 'farmer', '꿀단지야...'], [13.1, 14.2, 'farmer', '아무도 없는 데에 버리자'], [18.7, 19.4, 'farmer', '어...?'], [20, 21.2, 'farmer', '으아아!'], [25.5, 26.8, 'boss', '꿀단지야, 미안해'], [29.75, 30.45, 'farmer', '잘 가, 꿀단지야']],
       sound: [[0.3, 330, 311, 294, 277, 330, 311, 294, 277], [1.8, 330, 392, 330, 392, 330, 392], [3.9, 400, 900], [4.45, 120, 70], [5.35, 90, 60], [6.5, 220, 208, 196], ...[7.5, 7.9, 8.3, 8.6, 8.9, 9.15].map((a, i) => [a, 1400 + i * 250, 900 + i * 200]), [9.35, 2600, 1400, 90, 60], [10.6, 392, 349, 330, 294], [12, 262, 247, 220], ...Array.from({ length: 8 }, (_, i) => [13.75 + i * 0.31, 392 + i * 60, 523 + i * 70]), [16.3, 659, 622, 587], [17.75, 110, 60], [18.1, 160, 140, 160, 140], [18.45, 60, 50], [18.85, 60, 50], [19.2, 65, 50], [19.5, 90, 130, 180, 240, 310, 400, 520, 660, 830], [21.5, 70, 55, 1200, 900], ...[23.05, 23.55, 24.05, 24.75].map((a) => [a, 330, 262]), [26.6, 294, 277, 262, 220], [28.35, 120, 90, 120, 90], [29.55, 80, 55], [30.5, 262, 220, 196], [32, 196, 185], [33, 70, 60], [33.36, 75, 60], [33.72, 80, 60], [34.1, 90, 1900, 2400, 70, 50], [34.6, 208, 196, 208, 196, 208], [35.5, 50, 45]].sort((a, b) => a[0] - b[0]),
     },
+    // 연구소 편: 무덤의 손 → 외계인 → 바닥이 무너진다 → 미친 박사의 연구소 → 색소 다섯 병 → 케이지 → 안 잠긴 자물쇠
+    lab: {
+      end: 42.4, warm: [0.5, 3.4, 4.5, 6, 8, 9.6, 10.6, 11.5, 12.6, 13.2, 13.7, 16, 18.5, 20.5, 22.4, 23.3, 23.95, 25.45, 26.95, 28.45, 29.95, 31, 33, 35.5, 37.5, 39], flashes: [3.35, 13.55, 17.5], title: [[40.2, 99, '연구소 OPEN!', '암흑 세계 바닥의 구멍으로 내려가자']],
+      lines: [[5.4, 6.9, 'alien', '여기가 지구인가?'], [7.45, 8.7, 'alien', '으악! 손이다!!'], [9.3, 9.85, 'alien', '어어...?!'], [9.9, 10.4, 'alien', '아야...'], [11.1, 12.6, 'alien', '으아아아아!!'], [14.9, 16, 'doc', '크크크... 이게 누구야?'], [16.1, 17.3, 'doc', '딱 좋은 재료로군!'], [18.2, 19.6, 'alien', '내 색깔!!'], [19.8, 21.4, 'doc', '크하하하하!'], [33.35, 34.6, 'doc', '♪ 다 잠갔다~ 퇴근~']],
+      sound: [[0.3, 90, 0, 84, 0, 90], [1.2, 440, 494, 440, 494, 440, 494], [2.4, 300, 340, 380, 430, 480], [3.35, 660, 880, 1320, 1760], [3.7, 900, 850, 900, 850, 900, 850, 900, 850], [5.3, 700, 500, 400, 300], [7.35, 1500, 1900], [7.9, 330, 392, 330, 392, 330, 392], [9.25, 200, 140], [9.55, 500, 900], [9.85, 90, 60], [10.1, 160, 150, 140, 130], [10.35, 70, 50, 45], [11, 900, 840, 780, 720, 660, 600, 540, 480, 420, 360, 300, 260], [13.5, 2200, 90, 55, 45], [14.9, 131, 124, 131, 117], [16.1, 131, 124, 117, 110], [17.4, 300, 90], [17.55, 1800, 2400, 1700, 2500, 1600],
+        ...[0, 1, 2, 3, 4].map((i) => [17.95 + i * 0.68, 392 + i * 98, 523 + i * 131, 784 + i * 131]), [21.7, 784, 988, 1175, 1319, 1568], ...[0, 1, 2, 3, 4].flatMap((i) => [[23.4 + i * 1.5, 500, 420, 360], [23.88 + i * 1.5, 1200, 110 - i * 8, 70, 55]]), ...[4, 3, 2, 1].map((i) => [30.95 + (4 - i) * 0.72, 2100, 1500]), [33.4, 523, 587, 659, 523, 659, 784], [35, 1200, 0, 0, 1180], [37.05, 98, 92], [37.5, 110, 104, 98], [38.35, 620, 640, 600, 660, 590, 680, 580, 700], [39.2, 82, 78]].sort((a, b) => a[0] - b[0]),
+    },
     // 왕관 편: 검을 뽑은 검사 → 추격 → 초록 지형의 난투 → 꿀에 미끄러진다 → 왕관 → 고릴라와 섬력일섬 → 미친 박사 → 흑화한 꿀단지
     crown: {
       end: 38.6, warm: [4, 7.2, 7.9, 9.3, 12.3, 14.1, 16, 18.5, 21, 22.9, 23.8, 25.3, 28, 31.5, 32.2, 34.3, 36.2], flashes: [1.5, 6.5, 14.05, 25.15, 27, 34.15], title: [[23.38, 25.1, '섬력일섬!!'], [36.9, 99, '다음 편에 계속...']],
@@ -70,8 +77,8 @@ globalThis.Cutscene = (() => {
     },
   };
 
-  function build(canvas, kind) {
-    const CAMERA = SCRIPTS[kind].camera, isRaid = kind === 'raid';
+  // 컷신과 보스전이 같이 쓰는 도구: 재질, 도형, 빛, 사람
+  function makeKit(canvas) {
     const T = THREE;
     if (T.ColorManagement) T.ColorManagement.legacyMode = false;
     const gl = new T.WebGLRenderer({ canvas, antialias: true });
@@ -157,11 +164,61 @@ globalThis.Cutscene = (() => {
       return x;
     };
     const words = (g, s, x, y, size, color, edge) => { g.font = `900 ${size}px 'Malgun Gothic', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; if (edge) { g.lineWidth = size * 0.2; g.strokeStyle = edge; g.strokeText(s, x, y); } g.fillStyle = color; g.fillText(s, x, y); };
+    const flat = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m; };
+    const label = (parent, tex, w, h, x, y, z) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), matte('#ffffff', { map: tex, transparent: true, side: T.DoubleSide })); m.position.set(x, y, z); m.rotation.y = Math.PI; parent.add(m); return m; };
+    const haloTex = paint(64, 64, (g) => { const f = g.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, 'rgba(255,220,130,.85)'); f.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); });
+    const bright = (color, extra) => new T.MeshBasicMaterial({ color, ...extra });
+    const still = (m) => { m.castShadow = false; return m; };
+    const blackGloss = (parent, q, x, y, z) => { const e = add(parent, ball(q, 14), '#17121f', x, y, z, 0); const w = new T.Mesh(ball(q * 0.36, 8), new T.MeshBasicMaterial({ color: '#ffffff' })); w.position.set(q * 0.3, q * 0.42, q * 0.72); e.add(w); e.scale.z = 0.6; return e; };
+    const limb = (parent, x, y, z, q, len, color, tip, tipQ, edge = 0) => { // 어깨나 골반을 축으로 도는 팔다리
+      const g = group(parent, x, y, z); add(g, pill(q, len), color, 0, -len / 2, 0, edge); const end = add(g, ball(tipQ, 16), tip, 0, -len - q * 0.4, 0, edge); g.tip = end; g.len = len + q * 0.4; return g;
+    };
+    // 게임 속 농부와 손님: 둥근 머리, 위아래로 색이 바뀌는 몸, 크림색 팔, 남색 다리
+    const skin = round('#fff3cf', '#f0b850');
+    function person(topColor, lowColor, headR) {
+      const root = group(scene), hip = group(root, 0, 0.42, 0);
+      const legs = [-1, 1].map((k) => { const l = limb(hip, k * 0.13, 0.04, 0, 0.085, 0.28, '#2a3348', '#2a3348', 0.1); l.tip.scale.set(1, 0.7, 1.4); l.tip.position.z = 0.04; return l; });
+      const chest = group(hip);
+      add(chest, fade2(pill(0.25, 0.32), topColor, lowColor), painted, 0, 0.3, 0).scale.set(1.08, 1, 0.88);
+      const arms = [-1, 1].map((k) => limb(chest, k * 0.33, 0.5, 0, 0.075, 0.27, '#ffdc94', '#ffdc94', 0.095));
+      const head = group(chest, 0, 0.6, 0);
+      add(head, ball(headR, 34), skin, 0, headR * 0.86, 0);
+      return { root, hip, chest, head, arms, legs };
+    }
+    function makeFarmer(shirt = '#d9503f', pants = '#2f4a80', hatLow = '#8a4a16', hatTop = '#a35a1e', band = '#5e2f0c') {
+      const f = person(shirt, pants, 0.35), { head } = f;
+      f.eyes = [-1, 1].map((k) => { const e = add(head, ball(0.05, 14), '#111111', k * 0.115, 0.31, 0.325); e.scale.z = 0.5; return e; });
+      f.brows = [-1, 1].map((k) => { const b = add(head, pill(0.014, 0.07), '#5e2f0c', k * 0.115, 0.4, 0.315); b.rotation.z = Math.PI / 2; return b; });
+      f.mouth = add(head, ball(0.055, 14), '#8c2433', 0, 0.17, 0.322); f.mouth.scale.set(1, 0.4, 0.4);
+      f.hat = group(head, 0, 0.5, -0.02); f.hat.rotation.x = -0.08;
+      add(f.hat, spin([[0, 0], [0.32, 0], [0.5, 0.01], [0.56, 0.05], [0.55, 0.08], [0.48, 0.055], [0.3, 0.05], [0, 0.05]], 36), hatLow);
+      add(f.hat, spin([[0.31, 0], [0.305, 0.12], [0.27, 0.25], [0.16, 0.31], [0, 0.32]], 32), hatTop, 0, 0.03, 0); add(f.hat, tube(0.316, 0.32, 0.08, 32), band, 0, 0.09, 0);
+      return f;
+    }
+    function bolts(n) { // zap을 부를 때마다 번개 한 줄. clear로 모두 지우고 다시 그린다
+      const hash = (x) => { const q = Math.sin(x * 127.1) * 43758.5453; return q - Math.floor(q); };
+      // 번개: 카메라를 보는 들쭉날쭉한 띠
+      const STEP = 16, makeBolt = (color) => { const geo = new T.BufferGeometry(), idx = []; geo.setAttribute('position', new T.BufferAttribute(new Float32Array((STEP + 1) * 6), 3)); for (let i = 0; i < STEP; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); geo.setIndex(idx); const m = new T.Mesh(geo, bright(color, { transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false })); m.renderOrder = 10; m.frustumCulled = false; scene.add(m); return m; };
+      const list = Array.from({ length: n }, (_, i) => makeBolt(i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffd400' : '#58b8ff')), eye = new T.Vector3(), side = new T.Vector3(), w1 = new T.Vector3(); let used = 0;
+      const zap = (A, B, width, jag, seed, k) => { if (used >= list.length || k <= 0) return; const m = list[used++]; m.visible = true; m.material.opacity = Math.min(1, k); const pos = m.geometry.attributes.position; w1.subVectors(B, A); side.subVectors(eye, A).cross(w1).normalize();
+        for (let i = 0; i <= STEP; i++) { const q = i / STEP, bend = Math.sin(q * Math.PI) ** 0.5 * jag, w = width * Math.sin(Math.PI * (0.06 + q * 0.9)), r1 = (hash(seed + i * 3.1) - 0.5) * 2 * bend, r2 = (hash(seed + i * 7.7) - 0.5) * bend, x = lerp(A.x, B.x, q) + side.x * r1, y = lerp(A.y, B.y, q) + side.y * r1 + r2, z = lerp(A.z, B.z, q) + side.z * r1; pos.setXYZ(i * 2, x + side.x * w, y + side.y * w, z + side.z * w); pos.setXYZ(i * 2 + 1, x - side.x * w, y - side.y * w, z - side.z * w); } pos.needsUpdate = true; };
+      return { list, eye, zap, clear() { used = 0; list.forEach((m) => { m.visible = false; }); } };
+    }
+    return { T, gl, scene, camera, time, matte, round, fade2, painted, add, group, box, spin, ball, tube, pill, rnd, hemi, sun, royal, sky, clouds, drawn, paint, words, flat, label, bright, still, haloTex, limb, person, makeFarmer, blackGloss, bolts, seg, ease, lerp, back,
+      size(w, h) { gl.setSize(w, h, false); camera.aspect = w / h; camera.fov = Math.min(74, Math.max(42, 2 * Math.atan(0.36 / (w / h)) * 180 / Math.PI)); camera.updateProjectionMatrix(); },
+      free() {
+        scene.traverse((x) => { x.geometry?.dispose(); [].concat(x.material || []).forEach((m) => m.dispose()); });
+        drawn.forEach((x) => x.dispose()); gl.dispose(); gl.forceContextLoss();
+      },
+    };
+  }
+
+  function build(canvas, kind) {
+    const CAMERA = SCRIPTS[kind].camera, isRaid = kind === 'raid', kit = makeKit(canvas);
+    const { T, gl, scene, camera, time, matte, round, fade2, painted, add, group, box, spin, ball, tube, pill, rnd, hemi, sun, royal, sky, clouds, drawn, paint, words, flat, label, bright, still, haloTex, limb, person, makeFarmer, blackGloss } = kit;
     const wingTex = paint(480, 304, () => {}), wing = new Image(); // 날개 코인은 게임 그림을 그대로 쓴다
     wing.onload = () => { wingTex.image.getContext('2d').drawImage(wing, 0, 0, 480, 304); wingTex.needsUpdate = true; };
     wing.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="304" viewBox="0 0 120 76">${Art.defs()}${Art.wingCoin()}</svg>`);
-    const flat = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m; };
-    const label = (parent, tex, w, h, x, y, z) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), matte('#ffffff', { map: tex, transparent: true, side: T.DoubleSide })); m.position.set(x, y, z); m.rotation.y = Math.PI; parent.add(m); return m; };
 
     /* ---------- 초록 지형: 게임 맵과 같은 자리. 게임 화면은 -z 쪽에서 본 모습 ---------- */
     const EDGE = -5.5, TILE = 64 / 48; // 초록이 끝나는 줄, 무늬 한 칸
@@ -267,7 +324,6 @@ globalThis.Cutscene = (() => {
       return g;
     };
     const glow = new T.MeshBasicMaterial({ color: '#ffe59a' });
-    const haloTex = paint(64, 64, (g) => { const f = g.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, 'rgba(255,220,130,.85)'); f.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); });
     const halo = (g, y, q) => { const m = new T.Sprite(new T.SpriteMaterial({ map: haloTex, blending: T.AdditiveBlending, depthWrite: false })); m.position.y = y; m.scale.setScalar(q); g.add(m); };
     const crest = paint(200, 340, (g) => { g.fillStyle = '#b3202d'; g.beginPath(); g.moveTo(0, 0); g.lineTo(200, 0); g.lineTo(200, 270); g.lineTo(100, 336); g.lineTo(0, 270); g.fill(); g.strokeStyle = GOLD; g.lineWidth = 14; g.stroke(); g.beginPath(); g.arc(100, 130, 58, 0, 7); g.fillStyle = '#ffcf33'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#8a4a06'; g.stroke(); words(g, '∞', 100, 126, 104, '#8a4a06'); });
     for (let i = 0; i < 4; i++) for (const k of [-1, 1]) {
@@ -330,32 +386,6 @@ globalThis.Cutscene = (() => {
       fragmentShader: 'varying float a; void main(){ float d = length(gl_PointCoord - .5); gl_FragColor = vec4(1., .95, .6, max(0., a) * smoothstep(.5, .05, d)); }' })));
 
     /* ---------- 등장인물 ---------- */
-    const blackGloss = (parent, q, x, y, z) => { const e = add(parent, ball(q, 14), '#17121f', x, y, z, 0); const w = new T.Mesh(ball(q * 0.36, 8), new T.MeshBasicMaterial({ color: '#ffffff' })); w.position.set(q * 0.3, q * 0.42, q * 0.72); e.add(w); e.scale.z = 0.6; return e; };
-    const limb = (parent, x, y, z, q, len, color, tip, tipQ, edge = 0) => { // 어깨나 골반을 축으로 도는 팔다리
-      const g = group(parent, x, y, z); add(g, pill(q, len), color, 0, -len / 2, 0, edge); const end = add(g, ball(tipQ, 16), tip, 0, -len - q * 0.4, 0, edge); g.tip = end; g.len = len + q * 0.4; return g;
-    };
-    // 게임 속 농부와 손님: 둥근 머리, 위아래로 색이 바뀌는 몸, 크림색 팔, 남색 다리
-    const skin = round('#fff3cf', '#f0b850');
-    function person(topColor, lowColor, headR) {
-      const root = group(scene), hip = group(root, 0, 0.42, 0);
-      const legs = [-1, 1].map((k) => { const l = limb(hip, k * 0.13, 0.04, 0, 0.085, 0.28, '#2a3348', '#2a3348', 0.1); l.tip.scale.set(1, 0.7, 1.4); l.tip.position.z = 0.04; return l; });
-      const chest = group(hip);
-      add(chest, fade2(pill(0.25, 0.32), topColor, lowColor), painted, 0, 0.3, 0).scale.set(1.08, 1, 0.88);
-      const arms = [-1, 1].map((k) => limb(chest, k * 0.33, 0.5, 0, 0.075, 0.27, '#ffdc94', '#ffdc94', 0.095));
-      const head = group(chest, 0, 0.6, 0);
-      add(head, ball(headR, 34), skin, 0, headR * 0.86, 0);
-      return { root, hip, chest, head, arms, legs };
-    }
-    function makeFarmer(shirt = '#d9503f', pants = '#2f4a80', hatLow = '#8a4a16', hatTop = '#a35a1e', band = '#5e2f0c') {
-      const f = person(shirt, pants, 0.35), { head } = f;
-      f.eyes = [-1, 1].map((k) => { const e = add(head, ball(0.05, 14), '#111111', k * 0.115, 0.31, 0.325); e.scale.z = 0.5; return e; });
-      f.brows = [-1, 1].map((k) => { const b = add(head, pill(0.014, 0.07), '#5e2f0c', k * 0.115, 0.4, 0.315); b.rotation.z = Math.PI / 2; return b; });
-      f.mouth = add(head, ball(0.055, 14), '#8c2433', 0, 0.17, 0.322); f.mouth.scale.set(1, 0.4, 0.4);
-      f.hat = group(head, 0, 0.5, -0.02); f.hat.rotation.x = -0.08;
-      add(f.hat, spin([[0, 0], [0.32, 0], [0.5, 0.01], [0.56, 0.05], [0.55, 0.08], [0.48, 0.055], [0.3, 0.05], [0, 0.05]], 36), hatLow);
-      add(f.hat, spin([[0.31, 0], [0.305, 0.12], [0.27, 0.25], [0.16, 0.31], [0, 0.32]], 32), hatTop, 0, 0.03, 0); add(f.hat, tube(0.316, 0.32, 0.08, 32), band, 0, 0.09, 0);
-      return f;
-    }
     // 안경 쓴 손님 다섯 명이 퓨즈 머신 앞에 줄 서 있다
     const guests = ['#7cc7ff', '#c9a0ff', '#8fe08a', '#ff9fc4', '#ffd45e'].map((col, i) => {
       const f = person(col, col, 0.42), { head } = f;
@@ -565,7 +595,7 @@ globalThis.Cutscene = (() => {
     });
 
     /* ---------- 성난 농부 편에만 나오는 것 ---------- */
-    const cast = isRaid ? makeRaid() : ['duel', 'crown', 'dark'].includes(kind) ? makeDuel() : null;
+    const cast = isRaid ? makeRaid() : ['duel', 'crown', 'dark', 'lab'].includes(kind) ? makeDuel() : null;
     function makeRaid() {
       // 게임 맵의 나머지 지형 7개를 위로 잇는다
       const DEEP = 660 / 48, zoneZ = (i) => EDGE + 15.7 + (i - 1) * DEEP, crownGeo = new T.LatheGeometry(shape.getPoints(40), 40);
@@ -712,8 +742,6 @@ globalThis.Cutscene = (() => {
     function makeDuel() {
       const place3 = (x, y, z) => new T.Vector3(CASTLE + x, y, z), UP = new T.Vector3(0, 1, 0), DOWN = new T.Vector3(0, -1, 0);
       const castle = group(scene, CASTLE, 0, 0), stone = matte('#5a35b0'), GLASS = new T.PlaneGeometry(1, 1.67), glassMat = new T.MeshBasicMaterial({ map: lit, transparent: true, fog: false });
-      const bright = (color, extra) => new T.MeshBasicMaterial({ color, ...extra });
-      const still = (m) => { m.castShadow = false; return m; };
 
       /* 성: 1층(z -5~17), 계단(z -5~-13), 2층(y 4, z -13~-30) */
       const TOP = 4, ground = (z) => TOP * seg(z, -5, -13);
@@ -1048,7 +1076,7 @@ globalThis.Cutscene = (() => {
       }
       /* ---------- 왕관 편(검사 편의 다음 이야기) ---------- */
       function makeCrown() {
-        const mob = kind === 'dark' ? [] : makeMob(), third = makeBull('#a5673a', '#5e3417'), hash = (n) => { const q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); }, v = (x, y, z) => new T.Vector3(x, y, z);
+        const isle3 = kind === 'dark' || kind === 'lab', mob = isle3 ? [] : makeMob(), third = makeBull('#a5673a', '#5e3417'), hash = (n) => { const q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); }, v = (x, y, z) => new T.Vector3(x, y, z);
         mob.forEach((f) => f.root.scale.setScalar(1.12));
 
         // 왕관과 2층 받침대
@@ -1058,31 +1086,14 @@ globalThis.Cutscene = (() => {
         const stand = group(castle, 0, TOP, -20.4); add(stand, box(1.1, 0.2, 1.1), gold, 0, 0.1, 0, 0.014); add(stand, tube(0.3, 0.36, 0.8, 24), marble, 0, 0.55, 0); add(stand, box(0.8, 0.14, 0.8), gold, 0, 0.98, 0, 0.014); const pad = add(stand, pill(0.16, 0.34), '#b3202d', 0, 1.1, 0, 0.012); pad.rotation.z = Math.PI / 2; pad.scale.set(1, 1, 1.9); const beams = group(stand); halo(beams, 1.35, 2.3);
         const wear = (f, y = 0.72, tilt = 0) => { f.head.updateWorldMatrix(true, false); king.visible = true; king.position.copy(f.head.localToWorld(w1.set(0, y, -0.02))); f.head.getWorldQuaternion(king.quaternion); king.rotateX(-0.08 + tilt); king.scale.setScalar(1); };
 
-        // 흉악한 고릴라
-        function makeGorilla(i) {
-          const root = group(scene), body = group(root, 0, 0.95, 0), fur = round(['#3a3644', '#433a3a', '#2f3542'][i % 3], '#15121c'), furS = ['#3a3644', '#433a3a', '#2f3542'][i % 3], hide2 = round('#857c8c', '#514a5c');
-          add(body, ball(0.62, 28), fur, 0, 0.1, 0, 0.03).scale.set(1.18, 1.08, 0.88); add(body, ball(0.5, 24), fur, 0, -0.36, -0.02, 0.026).scale.set(1.05, 0.8, 0.9); for (const k of [-1, 1]) add(body, ball(0.27, 20), hide2, k * 0.23, 0.2, 0.4).scale.set(1, 0.85, 0.55); add(body, ball(0.3, 18), hide2, 0, -0.2, 0.34).scale.set(1, 0.9, 0.5);
-          const head = group(body, 0, 0.72, 0.26); add(head, ball(0.38, 26), fur, 0, 0.05, 0, 0.026); add(head, ball(0.24, 20), fur, 0, 0.35, -0.08, 0.022).scale.set(0.9, 1, 1.1); const jaw = group(head, 0, -0.1, 0.2); add(jaw, ball(0.27, 22), hide2, 0, 0, 0, 0.02).scale.set(1.1, 0.78, 0.85);
-          const maw = add(jaw, ball(0.17, 18), '#3a0d16', 0, -0.05, 0.17); maw.castShadow = false; for (const k of [-1, 1]) { add(jaw, ball(0.03, 8), '#17121f', k * 0.07, 0.11, 0.2); add(jaw, new T.ConeGeometry(0.035, 0.13, 10), '#fff6df', k * 0.09, -0.02, 0.3, 0.008).rotation.x = Math.PI; add(jaw, new T.ConeGeometry(0.03, 0.1, 10), '#fff6df', k * 0.06, -0.13, 0.29, 0.008); }
-          for (const k of [-1, 1]) { const e = still(add(head, ball(0.07, 14), bright('#ff2f1c'), k * 0.15, 0.1, 0.33)); e.scale.z = 0.5; still(add(head, ball(0.026, 8), bright('#fff3a0'), k * 0.15, 0.1, 0.37)); const b = add(head, pill(0.055, 0.2), furS, k * 0.15, 0.2, 0.33, 0.014); b.rotation.z = Math.PI / 2 + k * 0.45; add(head, ball(0.1, 14), hide2, k * 0.38, 0.06, 0, 0.014).scale.x = 0.5; }
-          if (i % 2 === 0) { const scar = add(head, pill(0.014, 0.26), '#e0596a', 0.17, 0.12, 0.385); scar.rotation.z = 0.35; }
-          const arms = [-1, 1].map((k) => { const a = group(body, k * 0.7, 0.38, 0.05); add(a, ball(0.27, 18), fur, 0, 0, 0, 0.024); add(a, pill(0.19, 0.62), fur, 0, -0.42, 0, 0.024); a.fist = add(a, ball(0.25, 18), hide2, 0, -0.92, 0.03, 0.02); return a; });
-          const legs = [-1, 1].map((k) => { const l = group(body, k * 0.3, -0.5, 0); add(l, pill(0.19, 0.18), fur, 0, -0.14, 0, 0.022); add(l, ball(0.2, 16), hide2, 0, -0.34, 0.1, 0.018).scale.set(1, 0.55, 1.4); return l; });
-          root.scale.setScalar(1.12); return { root, body, head, jaw, maw, arms, legs };
-        }
-        const apes = Array.from({ length: kind === 'dark' ? 0 : 5 }, (_, i) => makeGorilla(i)), RING = 2.55, HUB = 3, apeAt = (i) => { const a = -Math.PI / 2 + i * 1.2566; return [Math.cos(a) * RING, HUB + Math.sin(a) * RING]; };
+        const apes = Array.from({ length: isle3 ? 0 : 5 }, (_, i) => Lab.gorilla(kit, i)), RING = 2.55, HUB = 3, apeAt = (i) => { const a = -Math.PI / 2 + i * 1.2566; return [Math.cos(a) * RING, HUB + Math.sin(a) * RING]; };
         const rage = (g, t, k) => { // 가슴을 두드리며 포효
           const beat = Math.sin(t * 19); g.root.rotation.set(0, 0, 0); g.body.rotation.set(-0.1 * k, 0, beat * 0.04 * k); g.body.position.y = 0.95 + Math.abs(Math.sin(t * 9.5)) * 0.07 * k; g.head.rotation.set(-0.25 * k, 0, Math.sin(t * 5) * 0.08); g.maw.scale.set(1, 0.6 + 0.75 * k, 0.8);
           g.arms.forEach((a, i) => { const q = i ? -1 : 1; a.rotation.set(lerp(-0.25, -1.5 + 0.3 * (i ? beat : -beat), k), 0, q * lerp(-0.25, 1.15, k)); a.scale.set(1, lerp(1, 0.78, k), 1); }); g.legs.forEach((l) => l.rotation.set(0, 0, 0));
         };
 
         // 미친 박사와 물약
-        const doc = person('#ffffff', '#c8d3e8', 0.36);
-        {
-          const { chest, head } = doc; add(chest, spin([[0.4, -0.2], [0.42, -0.2], [0.33, 0.1], [0.28, 0.34]], 26), '#f4f8ff', 0, 0, 0, 0.014); add(chest, box(0.09, 0.3, 0.04), '#d9304a', 0, 0.36, 0.25, 0.008); for (const y of [0.05, 0.2]) add(chest, ball(0.025, 8), '#3b4256', 0.12, y, 0.31);
-          for (const k of [-1, 1]) { add(head, new T.TorusGeometry(0.125, 0.035, 10, 26), '#4a3a2c', k * 0.14, 0.36, 0.33, 0.008); const lens2 = still(add(head, ball(0.118, 18), bright('#8dff5a'), k * 0.14, 0.36, 0.335)); lens2.scale.z = 0.35; add(head, ball(0.035, 10), '#17121f', k * 0.14 + 0.02 * k, 0.34 + 0.03 * k, 0.36); for (let i = 0; i < 4; i++) { const h = add(head, new T.ConeGeometry(0.11, 0.42, 10), '#f6f8ff', k * (0.33 + (i % 2) * 0.05), 0.26 + i * 0.13, -0.05 - (i % 2) * 0.06, 0.014); h.rotation.z = -k * (1.75 - i * 0.38); } const b = add(head, pill(0.03, 0.15), '#f6f8ff', k * 0.15, 0.53, 0.32, 0.01); b.rotation.z = Math.PI / 2 + k * 0.5; }
-          doc.grin = add(head, ball(0.12, 16), '#5a1020', 0, 0.13, 0.28); doc.grin.scale.set(1.25, 0.55, 0.5); const teeth = add(head, box(0.2, 0.035, 0.03), '#ffffff', 0, 0.155, 0.335); teeth.castShadow = false;
-        }
+        const doc = Lab.doctor(kit);
         const flask = group(scene), potion = '#c02bff'; add(flask, spin([[0, 0], [0.19, 0.01], [0.21, 0.07], [0.07, 0.33], [0.07, 0.48], [0.095, 0.5]], 26), matte('#dff4ff', { transparent: true, opacity: 0.45, side: T.DoubleSide })); const brew = still(add(flask, spin([[0, 0.02], [0.175, 0.025], [0.19, 0.07], [0.11, 0.24], [0, 0.24]], 24), bright(potion))); const brewGlow = new T.Sprite(new T.SpriteMaterial({ map: haloTex, color: potion, blending: T.AdditiveBlending, depthWrite: false })); brewGlow.position.y = 0.15; brewGlow.scale.setScalar(1.1); flask.add(brewGlow);
 
         // 흑화한 꿀단지: 재질을 통째로 바꾸고 빨간 눈과 송곳니를 켠다
@@ -1097,11 +1108,7 @@ globalThis.Cutscene = (() => {
         // 검사 투구의 X 눈
         const koEyes = [-1, 1].map((k) => { const g = group(knight.head, k * 0.12, 0.325, 0.44); for (const q of [-1, 1]) still(add(g, pill(0.014, 0.1), bright('#ffe14a'))).rotation.z = q * 0.785; return g; });
 
-        // 번개: 카메라를 보는 들쭉날쭉한 띠
-        const STEP = 16, makeBolt = (color) => { const geo = new T.BufferGeometry(), idx = []; geo.setAttribute('position', new T.BufferAttribute(new Float32Array((STEP + 1) * 6), 3)); for (let i = 0; i < STEP; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); geo.setIndex(idx); const m = new T.Mesh(geo, bright(color, { transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false })); m.renderOrder = 10; m.frustumCulled = false; scene.add(m); return m; };
-        const bolts = Array.from({ length: 30 }, (_, i) => makeBolt(i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffd400' : '#58b8ff')), eyeAt = v(0, 0, 0), side = v(0, 0, 0); let used = 0;
-        const zap = (A, B, width, jag, seed, k) => { if (used >= bolts.length || k <= 0) return; const m = bolts[used++]; m.visible = true; m.material.opacity = Math.min(1, k); const pos = m.geometry.attributes.position; w1.subVectors(B, A); side.subVectors(eyeAt, A).cross(w1).normalize();
-          for (let i = 0; i <= STEP; i++) { const q = i / STEP, bend = Math.sin(q * Math.PI) ** 0.5 * jag, w = width * Math.sin(Math.PI * (0.06 + q * 0.9)), r1 = (hash(seed + i * 3.1) - 0.5) * 2 * bend, r2 = (hash(seed + i * 7.7) - 0.5) * bend, x = lerp(A.x, B.x, q) + side.x * r1, y = lerp(A.y, B.y, q) + side.y * r1 + r2, z = lerp(A.z, B.z, q) + side.z * r1; pos.setXYZ(i * 2, x + side.x * w, y + side.y * w, z + side.z * w); pos.setXYZ(i * 2 + 1, x - side.x * w, y - side.y * w, z - side.z * w); } pos.needsUpdate = true; };
+        const { list: bolts, eye: eyeAt, zap, clear: noBolts } = kit.bolts(30);
         const shade = new T.Mesh(new T.PlaneGeometry(40, 40), bright('#000000', { transparent: true, depthTest: false, depthWrite: false, fog: false })); shade.renderOrder = 8; shade.position.z = -1.01; camera.add(shade);
 
         const gooDrip = '#ffc21e', wipe = [...hide, ...mob.map((f) => f.root), third.root, king, stand, ...apes.map((g) => g.root), doc.root, flask, aura, ...fume, ...koEyes, ...bolts, shade];
@@ -1169,6 +1176,19 @@ globalThis.Cutscene = (() => {
           const puffs = (x, y, z, age, q, n = 14) => { for (let i = 0; i < n; i++) { const a = i * 6.283 / n; puff(i, x + Math.cos(a) * (0.35 + age * 3) * q * 0.6, z + Math.sin(a) * (0.35 + age * 2.4) * q * 0.6, age, q); dust[i].position.y += y; } };
           const shock = (P, age, size) => { if (age < 0 || age > 0.55) return; hoop.visible = true; hoop.position.copy(P); hoop.scale.setScalar(0.3 + age * size); hoop.material.opacity = 0.9 * (1 - age / 0.55); };
           const aimAura = (p, size, k, color = '#c030ff') => { aura.visible = k > 0; aura.material.color.set(color); aura.material.opacity = k; aura.position.copy(p); aura.scale.setScalar(size); };
+          // 4탄(연구소)은 이 섬에서 시작한다. 이야기는 lab.js의 film에 있다
+          if (kind === 'lab') return Lab.film(Object.assign(kit, { toneMint: new T.Color('#5dffd0') }), {
+            ISLE, GRAVE, W, isle, doc, zap, puff, dust, flare, aimAura, smoke, shade, lens, reach, act, shockRing: shock,
+            hand(t, { stretch, sway, bend, wave: hello, grab }) {
+              claw.visible = true; claw.position.y = stretch; claw.rotation.set(0, Math.sin(t * 5) * 0.1 * sway, Math.sin(t * 9) * 0.04 * sway + Math.sin(t * 11) * 0.3 * hello); wrist.rotation.set(bend, 0, Math.sin(t * 11 - 0.6) * 0.35 * hello); thumb.rotation.x = 0.4 * grab; clawGlow.material.opacity = 0.5 + 0.2 * Math.sin(t * 7);
+              fingers.forEach((g, i) => { const c = lerp(0.12 + 0.3 * Math.max(0, Math.sin(t * 8 + i * 1.3)) * sway, 0.8, grab); g.rotation.set(c, 0, g.base); g.tip.rotation.x = c * 1.4; });
+            },
+            reset(t, pos, out) { // 앞 이야기의 것을 모두 숨기고, 섬이 보이는 장면이면 밤하늘과 나무를 켠다
+              time.value = t; eyeAt.set(...pos); noBolts(); mood(1); hemi.intensity *= 0.72; scene.fog.color.set('#4a2a80'); for (const g of [castle, home]) g.visible = false; rising.forEach(([g]) => { g.visible = false; }); for (const list of [shafts, wipe, drops, dust, inner]) list.forEach((m) => { m.visible = false; }); dust.forEach((m) => { m.material.color.set(out ? '#8f78c8' : '#cfd9e0'); });
+              [...guests, honey, farmer].forEach((f) => { f.root.visible = false; }); aura.material.depthTest = false; space.visible = out; if (!out) return; mound.visible = grave.visible = true; mound.scale.setScalar(1); grave.scale.setScalar(0.82); grave.position.set(FAR, ISLE, GRAVE[1] - 0.95); grave.rotation.z = 0; grow(t + 40, 19.5, 0);
+              planet.rotation.y = t * 0.1; floats.forEach((g, i) => { g.rotation.y = t * 0.4 + i; }); shrooms.forEach(([g, eye], i) => { g.rotation.z = Math.sin(t * 2 + i) * 0.07; eye.rotation.y = Math.sin(t * 0.9 + i * 2) * 0.6; });
+            },
+          });
           // 흑화한 꿀단지의 표정
           const wicked = (t) => { crosses.forEach((g) => { g.visible = false; }); honey.eyes.forEach((e) => { e.visible = false; }); grin.scale.y = 0.45 + 0.45 * Math.abs(Math.sin(t * 13)); };
           const walker = (f, x, y, z, turn, t, run) => { const a = t * 12; f.root.visible = true; f.root.position.set(x, y, z); f.root.rotation.set(0, turn, 0); f.hip.position.y = 0.42 + Math.abs(Math.sin(a)) * 0.08 * run; f.hip.rotation.x = 0.08 * run; f.chest.rotation.set(0, 0, 0); f.head.rotation.set(0, 0, 0); f.legs.forEach((l, i) => l.rotation.set(Math.sin(a + i * Math.PI) * 0.8 * run, 0, 0)); f.arms.forEach((m, i) => m.rotation.set((i ? 1 : -1) * Math.sin(a) * 0.6 * run, 0, (i ? 1 : -1) * 0.18)); };
@@ -1198,7 +1218,7 @@ globalThis.Cutscene = (() => {
           ];
 
           return function poseDark(t) {
-            time.value = t; const si = SHOTS3.findIndex((q) => t < q[0]), [pos, look, jolt] = SHOTS3[si][1](t, seg(t, si ? SHOTS3[si - 1][0] : 0, SHOTS3[si][0])), out = t >= 13; eyeAt.set(...pos); used = 0;
+            time.value = t; const si = SHOTS3.findIndex((q) => t < q[0]), [pos, look, jolt] = SHOTS3[si][1](t, seg(t, si ? SHOTS3[si - 1][0] : 0, SHOTS3[si][0])), out = t >= 13; eyeAt.set(...pos); noBolts();
             mood(out ? 1 : 0.92 * (1 - ease(seg(t, POP + 0.1, 10.6)))); if (out) { hemi.intensity *= 1 - 0.3 * seg(t, 30.5, 33.5); scene.fog.color.set('#4a2a80'); }
             rising.forEach(([g]) => { g.visible = false; }); castle.visible = false; home.visible = false; shafts.forEach((m) => { m.visible = false; }); wipe.forEach((m) => { m.visible = false; }); drops.forEach((m) => { m.visible = false; }); dust.forEach((m) => { m.visible = false; }); inner.forEach((m) => { m.visible = false; }); dust.forEach((m) => { m.material.color.set(out ? '#8f78c8' : '#f3dfb4'); });
             guests.forEach((f) => { f.root.visible = false; }); honey.root.visible = false; calm(honey); calm(farmer); farmer.chest.rotation.set(0, 0, 0); farmer.hat.visible = true; farmer.hat.position.set(0, 0.5, -0.02); farmer.hat.rotation.set(-0.08, 0, 0); farmer.brows.forEach((b) => { b.rotation.z = Math.PI / 2; }); darken(t < POP + 0.06); aura.material.depthTest = !out; space.visible = out; darkTree.visible = false;
@@ -1279,7 +1299,7 @@ globalThis.Cutscene = (() => {
           };
         }
         function calmArms(f) { f.arms.forEach((a) => { a.scale.set(1, 1, 1); a.tip.scale.y = 1; }); }
-        if (kind === 'dark') return { pose: makeDark(), boss: guests[2].head };
+        if (isle3) { const dark = makeDark(); return kind === 'lab' ? dark : { pose: dark, boss: guests[2].head }; }
 
         /* 초록 지형의 자리: 게임 화면처럼 -z 쪽에서 본다(화면 왼쪽이 +x) */
         const MID = [0.9, -2.6], SLIP = 12.05, SLAM = 14.05, DRAW = 23.35, LEG = 0.13, BOOM = 25.15, STOP = [0, 6.3], BREAK = 31.95, EVIL = 34.15, GRAB = 35.95;
@@ -1314,7 +1334,7 @@ globalThis.Cutscene = (() => {
         ];
 
         function poseCrown(t) {
-          time.value = t; const si = SHOTS2.findIndex((q) => t < q[0]), [pos, look, jolt] = SHOTS2[si][1](t, seg(t, si ? SHOTS2[si - 1][0] : 0, SHOTS2[si][0])); eyeAt.set(...pos); used = 0;
+          time.value = t; const si = SHOTS2.findIndex((q) => t < q[0]), [pos, look, jolt] = SHOTS2[si][1](t, seg(t, si ? SHOTS2[si - 1][0] : 0, SHOTS2[si][0])); eyeAt.set(...pos); noBolts();
           const inCastle = t < 3 || (t >= 15 && t < 27), black = t >= 22 && t < 26.3 ? seg(t, 22, 22.5) * (1 - seg(t, 25.6, 26.3)) : 0;
           mood(inCastle || t < 6.5 ? 1 : t >= 33 ? 0.92 * ease(seg(t, 33.3, EVIL)) : 0); hemi.intensity *= 1 - 0.72 * black; sun.intensity = 0.62 * (1 - 0.8 * black);
           const hallOut = (t >= 3 && t < 6.5) || (t >= 27 && t < 30); rising.forEach(([g]) => { g.visible = hallOut; g.position.y = 0; }); ring[4].visible = false; shafts.forEach((m) => { m.visible = false; }); castle.visible = inCastle; home.visible = t < 6.5 || t >= 15;
@@ -1452,14 +1472,11 @@ globalThis.Cutscene = (() => {
     const headOf = { farmer: [farmer.head, 1.05], honey: [honey.chest, 1.15], boss: cast ? [cast.boss, 1.05] : null, ...cast?.heads };
     return {
       pose: cast ? cast.pose : pose,
-      size(w, h) { gl.setSize(w, h, false); camera.aspect = w / h; camera.fov = Math.min(74, Math.max(42, 2 * Math.atan(0.36 / (w / h)) * 180 / Math.PI)); camera.updateProjectionMatrix(); },
+      size: kit.size,
       ratio: (q) => gl.setPixelRatio(q),
       draw: () => gl.render(scene, camera),
       where(who) { const [obj, y] = headOf[who]; const p = obj.localToWorld(new T.Vector3(0, y, 0)).project(camera); return [(p.x + 1) / 2, (1 - p.y) / 2]; },
-      free() {
-        scene.traverse((x) => { x.geometry?.dispose(); [].concat(x.material || []).forEach((m) => m.dispose()); });
-        drawn.forEach((x) => x.dispose()); gl.dispose(); gl.forceContextLoss();
-      },
+      free: kit.free,
     };
   }
 
@@ -1517,5 +1534,7 @@ globalThis.Cutscene = (() => {
       box.hidden = true; box.innerHTML = '';
     }
   }
-  return { play };
+  // 보스전처럼 직접 그리는 쪽에서 쓴다
+  const open = async (canvas) => { await loadLib(); return makeKit(canvas); };
+  return { play, open };
 })();

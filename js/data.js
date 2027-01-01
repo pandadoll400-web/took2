@@ -106,6 +106,29 @@ globalThis.DATA = (() => {
     crown: { name: '왕관 컷신', text: '검사 컷신 2탄이 접속한 모두에게 나와요 (컷신만)', wait: 43, gives: [] },
     // 처음 틀면 컷신이 끝날 때부터 모두에게 암흑 포탈이 계속 열려 있다
     dark: { name: '암흑 나무 컷신', text: '검사 컷신 3탄이 모두에게 나오고, 끝나면 암흑 포탈이 열려요', wait: 41, gives: [] },
+    // 처음 틀면 컷신이 끝날 때부터 모두에게 암흑 세계 바닥의 구멍(연구소)이 계속 열려 있다
+    lab: { name: '연구소 컷신', text: '4탄이 모두에게 나오고, 끝나면 암흑 세계에 연구소로 가는 구멍이 열려요', wait: 47, gives: [] },
+    // 연구소의 케이지 다섯 개(왼쪽부터). open인 것만 싸울 수 있다. color: 마신 색소의 색, need: 용액 1개를 받으려면 잡아야 하는 횟수
+    boss: {
+      need: 30,
+      beasts: [
+        { id: 'monkey', name: '원숭이', color: '#ffd62e', open: true },
+        { id: 'kraken', name: '크라켄', color: '#2ec8ff' },
+        { id: 'dragon', name: '드래곤', color: '#ff4a3a' },
+        { id: 'spider', name: '거미', color: '#c04bff' },
+        { id: 'gorilla', name: '고릴라', color: '#5dff5a' },
+      ],
+      // 나: 체력, 걷는 속도, 기본 공격력, 도끼 한 단계마다 더 세지는 비율, 치명타 확률, 맞은 뒤 무적(초), 한 번 때릴 때 차는 게이지, 섬력일섬의 세기
+      hp: 100, speed: 5.8, power: 20, axe: 0.07, crit: 0.15, safe: 1.1, charge: 5, ult: 11, intro: 1.6,
+      // 원숭이. wind: 빨간 표시가 나온 뒤 때릴 때까지(초), rest: 때린 뒤 쉬는 시간. 체력이 절반이면 모든 시간이 rage배로 짧아진다
+      monkey: {
+        hp: 2200, rage: 0.8, walk: 2.5, gap: [0.7, 1.2], dizzy: 1.7,
+        slam: { wind: 1, rest: 0.6, r: 1.8, dmg: 17 },
+        throw: { wind: 0.85, rest: 0.55, n: 5, gap: 0.36, speed: 11, dmg: 12 },
+        leap: { wind: 0.45, air: 0.65, late: 0.4, rest: 0.8, r: 1.7, wave: 3.3, dmg: 24, waveDmg: 14 },
+        roll: { wind: 0.8, w: 1.9, len: 10, speed: 13, dmg: 20 },
+      },
+    },
     // odds: [등급, 확률%]. 지형은 열린 지형 중 랜덤. bite: 찌가 움직일 때까지(초), 세게 던질수록 짧다. hook: 당길 수 있는 시간(초)
     fishing: { odds: [[0, 45], [1, 30], [2, 16], [3, 7], [4, 1.8], [5, 0.2]], bite: [1, 3], hook: 1.2 },
     adminLevel: 1000, // 관리자 계정은 적어도 이 레벨에서 시작한다

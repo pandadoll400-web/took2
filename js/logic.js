@@ -19,6 +19,7 @@ globalThis.Logic = (() => {
       // 가방 속 캐릭터에 붙은 특성 개수. { id: { m: 메테오, r: 무지개, mr: 둘 다 } }, 합은 bag 이하
       traits: {}, fuseSkip: false,
       raidWon: 0, // 이미 상을 받은 성난 농부 판의 번호. 새로고침해서 또 받는 것을 막는다
+      boss: {}, vials: 0, // 보스마다 잡은 횟수 { monkey: 12 }, 30번마다 얻는 용액
       trade: null, noTrade: false, // 수락한 거래에 맡겨 둔 물건 { id: 거래 번호, give: 물건들 }, 거래 신청을 안 받는지
     };
   }
@@ -66,6 +67,8 @@ globalThis.Logic = (() => {
     s.sound = raw.sound !== false;
     s.fuseSkip = raw.fuseSkip === true;
     s.raidWon = int(raw.raidWon, 0, Number.MAX_SAFE_INTEGER, 0);
+    for (const b of D.boss.beasts) { const n = int(raw.boss && raw.boss[b.id], 0, 1e9, 0); if (n) s.boss[b.id] = n; }
+    s.vials = int(raw.vials, 0, 1e9, 0);
     s.noTrade = raw.noTrade === true;
     const give = raw.trade && typeof raw.trade.id === 'string' && checkOffer(raw.trade.give);
     if (give) s.trade = { id: raw.trade.id, give };
@@ -467,6 +470,13 @@ globalThis.Logic = (() => {
     return true;
   }
 
-  return { bestAxe, axeShop, ofKind, checkOffer, owns, hasOffer, cantReceive, lockTrade, endTrade, newState, restore, pick, charId, worth, count, traits, eventLeft, eventOn, setEvent, joinEvent, lasts, traitIds: TRAITS, aim, strike, snapPick, dropOdds, fish, maxZone, raidRow, raidWin, shake, collect, spawnBlock, newOrder, reward, fillLine, fillLines, deliver, addXp, buyAxe, equipAxe, useSkin,
+  // 보스를 한 번 잡았다. n: 이번 용액까지 잡은 횟수(1~30), got: 이번에 용액을 얻었나
+  function bossWin(s, id) {
+    const all = s.boss[id] = (s.boss[id] || 0) + 1, need = D.boss.need, got = all % need === 0;
+    if (got) s.vials++;
+    return { n: got ? need : all % need, need, got, vials: s.vials };
+  }
+
+  return { bossWin, bestAxe, axeShop, ofKind, checkOffer, owns, hasOffer, cantReceive, lockTrade, endTrade, newState, restore, pick, charId, worth, count, traits, eventLeft, eventOn, setEvent, joinEvent, lasts, traitIds: TRAITS, aim, strike, snapPick, dropOdds, fish, maxZone, raidRow, raidWin, shake, collect, spawnBlock, newOrder, reward, fillLine, fillLines, deliver, addXp, buyAxe, equipAxe, useSkin,
     luckyPrice, buyLucky, spawnBox, fusionOdds, canFuse, fuse, travel, pickCoin, quest, claimQuest, questsOver, refillLeft, refillQuests, useCode, useGift, countdown, moneyBonus, secrets };
 })();

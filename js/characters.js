@@ -389,8 +389,32 @@ globalThis.Art = (() => {
   // 흔들리는 나뭇잎만 따로 움직이게 나무를 두 장으로 나눈다
   const treeParts = (b) => { const [trunk, leaves] = tree(b).split('<g class="leaves">'); return trunk + '</svg><div class="leaves">' + soft('-10 0 240 310', '<g>' + leaves.replace(/<\/svg>$/, '')) + '</div>'; };
   // 팔다리를 흔드는 자세. k는 -1에서 1
+  // 암흑 세계 바닥의 구멍. 안에서 연구소 불빛이 올라온다
+  const hole = () => soft('0 0 104 68', `<defs><radialGradient id="pit" cy=".75"><stop stop-color="#3ff0c8"/><stop offset=".4" stop-color="#12695f"/><stop offset="1" stop-color="#05030c"/></radialGradient></defs>`
+    + `<g ${OUT}>${p('M6 34l8-14 14-8 12-8 18 2 16 1 14 8 10 12 2 12-10 12-14 8-16 5-20-1-18-4-12-10z', '#3b2d63')}${p('M14 35l9-13 15-6 16-3 18 3 15 9 4 11-9 11-15 6-18 2-18-4-13-7z', 'url(#pit)')}</g>` + line('M4 20l-3-8M98 50l5 8M30 8l-4-7M78 8l6-6', '#d05cff', 2.5) + line('M36 44q14 6 32 1', '#8fffe6', 2.5, 'opacity=".7"'));
+  const ladder = () => soft('0 0 60 190', shadow(30, 184, 26, 5) + `<g ${OUT}>${r(8, -20, 8, 204, 4, '#c98a2c')}${r(44, -20, 8, 204, 4, '#c98a2c')}${[0, 26, 52, 78, 104, 130, 156].map((y) => r(12, y, 36, 8, 4, '#f0b64a')).join('')}</g>`);
+  const labTable = () => soft('0 0 190 110', shadow(95, 100, 84, 9) + `<g ${OUT}>${r(28, 58, 10, 42, 3, '#5d6c86')}${r(152, 58, 10, 42, 3, '#5d6c86')}${r(10, 38, 170, 26, 9, '#c9d6e6')}${r(10, 54, 170, 12, 6, '#8c9bb5')}${r(18, 30, 36, 16, 7, '#54f07a')}${r(70, 36, 10, 30, 3, '#a8713f')}${r(122, 36, 10, 30, 3, '#a8713f')}</g>`
+    + D.boss.beasts.map((b, i) => `<svg x="${84 + i * 17}" y="2" width="28" height="38" viewBox="0 0 60 80">${vial(b.color).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>`).join(''));
+  // 연구소 방. 위 300은 천장과 벽, 가운데 660이 걸어 다니는 바닥
+  const lab = () => {
+    const row = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
+    return soft('0 0 400 1200', `<defs><linearGradient id="lw" x2="0" y2="1"><stop stop-color="#0d1a26"/><stop offset="1" stop-color="#2c4658"/></linearGradient><linearGradient id="lf" x2="0" y2="1"><stop stop-color="#3d6676"/><stop offset="1" stop-color="#274654"/></linearGradient><radialGradient id="lg"><stop stop-color="#8fffe6" stop-opacity=".5"/><stop offset="1" stop-color="#8fffe6" stop-opacity="0"/></radialGradient></defs>`
+      + r(0, 0, 400, 560, 0, 'url(#lw)') + row(6, (i) => line(`M${i * 80} 0V556`, '#0a141d', 3) + line(`M${i * 80 + 4} 0V556`, '#4d6c80', 1.2, 'opacity=".5"')) + row(4, (i) => line(`M0 ${130 + i * 110}H400`, '#0a141d', 2.5))
+      + row(18, (i) => c((i % 6) * 80 + 12, 142 + Math.floor(i / 6) * 110, 2.4, '#7f9db0'))
+      + [[40, '#b0603c', 14], [66, '#3f8f5c', 11], [88, '#c79a35', 8]].map(([y, k, w]) => line(`M-10 ${y}H410`, '#0a141d', w + 5) + line(`M-10 ${y}H410`, k, w) + line(`M-10 ${y - w / 4}H410`, '#ffffff50', 2) + row(4, (i) => r(50 + i * 100, y - w / 2 - 4, 9, w + 8, 2, '#6d8294', 'stroke="#0a141d" stroke-width="2"'))).join('')
+      + row(3, (i) => e(70 + i * 130, 240, 90, 60, 'url(#lg)') + r(30 + i * 130, 232, 80, 11, 5.5, '#dffff6', 'stroke="#0a141d" stroke-width="3"'))
+      + r(142, 284, 116, 42, 8, '#0b141c', 'stroke="#5dffe0" stroke-width="3"') + text(200, 312, '비밀 연구소', 19, '#5dffe0')
+      + p('M0 556H400V940H0z', 'url(#lf)') + row(9, (i) => line(`M0 ${556 + i * 48}H400`, '#1d3743', 2.5)) + row(7, (i) => line(`M${200 + (i - 3) * 62} 556L${200 + (i - 3) * 84} 940`, '#1d3743', 2.5))
+      + row(10, (i) => p(`M${i * 42 - 8} 606h20l-10 14h-20z`, '#ffc62e', 'opacity=".85"')) + line('M0 604H400M0 622H400', '#14222b', 2.5) + [60, 200, 340].map((x) => e(x, 680, 90, 34, 'url(#lg)', 'opacity=".55"')).join('')
+      + line('M30 860q70 30 120 4t90 10', '#14222b', 7) + line('M30 860q70 30 120 4t90 10', '#ff6a3d', 3.5) + e(310, 884, 34, 11, '#54f07a', 'opacity=".55"') + e(300, 881, 12, 4, '#c9ffd6', 'opacity=".7"')
+      + p('M0 940H400V1200H0z', '#0c1720') + p('M0 940H400V962H0z', '#4b6a7c') + line('M0 940H400M0 962H400', '#0a141d', 3) + row(9, (i) => r(i * 46 + 6, 972, 34, 200, 4, '#122431')));
+  };
+  // 색소병. 30번 잡으면 받는 용액과 연구소 장식에 쓴다
+  const vial = (col) => soft('0 0 60 80', `<g ${OUT}>${p('M22 16v16L9 62q-4 14 9 14h24q13 0 9-14L38 32V16z', '#dff4ff', 'fill-opacity=".55"')}${p('M16 48h28l6 15q3 9-7 9H17q-10 0-7-9z', col, NS)}${p('M22 16v16L9 62q-4 14 9 14h24q13 0 9-14L38 32V16z', 'none')}${r(18, 8, 24, 9, 3, '#a8713f')}</g>` + c(24, 62, 4, '#ffffffb0') + c(35, 56, 2.5, '#ffffffb0') + line('M20 46l5-10', '#ffffffc0', 3), '용액');
+  events.lab = () => vial('#54f07a');
+
   const posed = (svg, k) => svg.replace(/class="leg a"/g, `transform="translate(0 ${-3 + 4 * k})"`).replace(/class="leg b"/g, `transform="translate(0 ${-3 - 4 * k})"`)
     .replace('class="limb l"', `transform="rotate(${16 * k} 36 66)"`).replace('class="limb r"', `transform="rotate(${-16 * k} 64 66)"`);
 
-  return { treeParts, posed, logo, char, milk, event, hammer, pond, swirl, portal, grave, drift, cosmos, angry, lucky, sign, house, smith, axe, wingCoin, cash, farmer, guest, tree, board, machine, prop, pattern, icon, defs };
+  return { treeParts, posed, logo, char, milk, event, hammer, pond, swirl, portal, grave, drift, cosmos, vial, hole, ladder, lab, labTable, angry, lucky, sign, house, smith, axe, wingCoin, cash, farmer, guest, tree, board, machine, prop, pattern, icon, defs };
 })();

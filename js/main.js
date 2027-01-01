@@ -10,6 +10,9 @@
   const Z = 660, N = D.biomes.length, GROUND = N * Z, WORLD = GROUND + 118;
   // 암흑 세계(DARK)는 이어진 맵에서 멀리 떨어진 섬. 위로 SKY, 아래로 DEEP만큼 우주가 보인다
   const DARK = N, DARK_TOP = WORLD + 1600, SKY = 300, DEEP = 240;
+  // 연구소는 지형 번호가 없다. 암흑 세계보다 더 아래에 있는 방이고, 그 안에 있는 동안 inLab이다
+  const LAB_TOP = DARK_TOP + Z + DEEP + 1000, BEASTS = D.boss.beasts;
+  let inLab = false;
   const landName = (i) => D.lands[i].name + (i === DARK ? ' 세계' : ' 지형');
   const zoneTop = (i) => (i === DARK ? DARK_TOP : (N - 1 - i) * Z);
   const zoneAt = (y) => (y > WORLD + 600 ? DARK : Math.min(N - 1, Math.max(0, N - 1 - Math.floor(y / Z))));
@@ -22,8 +25,12 @@
     board: { at: [52, 214], stand: [62, 232] },
     fish: { at: [200, 660], stand: [200, 652] }, // 맨 아래 레드카펫. 낚시터가 열리면 들어갈 수 있다
     portal: { at: [338, 418], stand: [338, 412] }, // 초록 지형과 암흑 세계에 하나씩
+    hole: { at: [66, 404], stand: [66, 394] }, // 암흑 세계 바닥의 구멍
+    ladder: { at: [350, 600], stand: [342, 610], lab: true },
+    ...Object.fromEntries(BEASTS.map((b, i) => ['cage' + i, { at: [42 + i * 79, 300], stand: [42 + i * 79, 322], lab: true }])),
   };
-  const labels = { tree: '👆 클릭!', machine: '⚗️ 퓨즈', sign: '🪙 코인 샵', board: '🏆 순위', fish: '🎣 낚시터', portal: '🌀 포탈' };
+  const labels = { tree: '👆 클릭!', machine: '⚗️ 퓨즈', sign: '🪙 코인 샵', board: '🏆 순위', fish: '🎣 낚시터', portal: '🌀 포탈', hole: '🕳️ 구멍', ladder: '🪜 올라가기' };
+  BEASTS.forEach((b, i) => { labels['cage' + i] = b.open ? '⚔️ 보스전' : '🔒 ' + b.name; });
 
   const world = $('world'), els = {}, zones = [];
   let u = 1, viewH = 800, cam = 0;
@@ -55,7 +62,7 @@
   let openedAt = 0;
   function dropStick() { stick.id = null; stick.on = false; stick.x = stick.y = 0; $('stick').hidden = true; }
   function stopMoving() { keys.clear(); dropStick(); }
-  const abs = (name, key = 'stand', z = s.biome) => ({ x: spots[name][key][0], y: zoneTop(z) + spots[name][key][1] });
+  const abs = (name, key = 'stand', z = s.biome) => ({ x: spots[name][key][0], y: (spots[name].lab ? LAB_TOP : zoneTop(z)) + spots[name][key][1] });
   const make = (cls, html = '', parent = world, tag = 'div') => {
     const el = document.createElement(tag);
     el.className = cls; el.innerHTML = html; parent.append(el);
@@ -131,7 +138,7 @@
       zone.style.height = (dark ? SKY + Z + DEEP : Z) + 'px';
       (dark ? zone.lastElementChild : zone).style.background = `${Art.pattern(b)}, ${b.ground}`;
       const parts = [zone];
-      propSpots.forEach(([x, y], k) => { if (i ? dark && (y < 240 || [2, 5].includes(k)) : [2, 3, 5, 9].includes(k)) return; const el = make('thing prop', Art.prop(b.id, k)); put(el, x, top + y); parts.push(el); });
+      propSpots.forEach(([x, y], k) => { if (i ? dark && (y < 240 || [2, 3, 5, 9].includes(k)) : [2, 3, 5, 9].includes(k)) return; const el = make('thing prop', Art.prop(b.id, k)); put(el, x, top + y); parts.push(el); });
       const tree = make('thing tree', Art.treeParts(b));
       put(tree, 200, top + 310, top + 290); parts.push(tree);
       const hit = make('treeHit', '', world, 'button');
@@ -149,9 +156,11 @@
         el.dataset.go = 'portal'; el.setAttribute('aria-label', dark ? '돌아가는 포탈' : '암흑 포탈'); put(el, spots.portal.at[0], top + spots.portal.at[1]);
         if (dark) parts.push(el); else el.hidden = true;
       }
+      if (dark) { const el = els.hole = make('pit', Art.hole(), world, 'button'); el.dataset.go = 'hole'; el.setAttribute('aria-label', '연구소로 가는 구멍'); put(el, spots.hole.at[0] - 52, top + spots.hole.at[1] - 34, 1); el.hidden = true; }
       zones[i] = { parts, tree, from: dark ? top - SKY : top, to: dark ? top + Z + DEEP : top + Z };
       if (i && !dark) { els['gate' + i] = make('gate'); put(els['gate' + i], 0, top + Z - 17, top + Z + 300); parts.push(els['gate' + i]); }
     });
+    buildLab();
     const plaza = els.plaza = make('plaza', '<button data-go="fish"></button>');
     put(plaza, 0, GROUND, 1);
     world.append(Stage.canvas);
@@ -163,6 +172,22 @@
     $('cashIcon').innerHTML = Art.cash();
     $('coinIcon').innerHTML = Art.wingCoin();
     $('userIcon').innerHTML = Art.icon('user');
+  }
+  function buildLab() {
+    const room = make('zone lab', Art.lab()), parts = [room];
+    put(room, 0, LAB_TOP - SKY, 0); room.style.height = SKY + Z + DEEP + 'px';
+    BEASTS.forEach((b, i) => {
+      const el = make('thing cage', `<img src="img/cage-${b.id}${b.open ? '-open' : ''}.webp" alt="" draggable="false">${b.open ? '<div class="tally"></div>' : ''}`, world, 'button');
+      el.dataset.go = 'cage' + i; el.style.setProperty('--c', b.color); el.setAttribute('aria-label', b.name + ' 케이지'); flag(el, 'open', !!b.open);
+      put(el, spots['cage' + i].at[0], LAB_TOP + spots['cage' + i].at[1]); parts.push(el); if (b.open) els['tally' + i] = el.lastElementChild;
+    });
+    const ladder = make('thing ladder', Art.ladder(), world, 'button'); ladder.dataset.go = 'ladder'; ladder.setAttribute('aria-label', '암흑 세계로 올라가기'); put(ladder, spots.ladder.at[0], LAB_TOP + spots.ladder.at[1]); parts.push(ladder);
+    const table = make('thing table', Art.labTable()); put(table, 196, LAB_TOP + 560); parts.push(table);
+    zones.push({ parts, from: LAB_TOP - SKY, to: LAB_TOP + Z + DEEP });
+  }
+  // 케이지 앞의 글: 이번 용액까지 잡은 횟수와 가진 용액
+  function renderLab() {
+    BEASTS.forEach((b, i) => { if (b.open) els['tally' + i].innerHTML = `잡은 횟수 ${(s.boss[b.id] || 0) % D.boss.need}/${D.boss.need}<small>용액 ${s.vials}개</small>`; });
   }
   function resize() {
     u = $('view').clientWidth / 400;
@@ -255,7 +280,7 @@
     }
   }
   // 초록 지형에서는 퓨즈 머신 자리를, 포탈이 있으면 포탈 자리도 피한다
-  const dropX = (a, b) => { const from = s.biome ? a : 128, to = s.biome === DARK || (!s.biome && portalOpen()) ? Math.min(b, 285) : b; return from + Math.random() * (to - from); };
+  const dropX = (a, b) => { const from = s.biome === DARK ? 130 : s.biome ? a : 128, to = s.biome === DARK || (!s.biome && portalOpen()) ? Math.min(b, 285) : b; return from + Math.random() * (to - from); };
   const dropSpot = () => {
     let x, y;
     do { x = dropX(60, 340); y = 332 + Math.random() * 56; } while (Math.hypot(x - 200, y - 300) < 50); // 농부 발밑은 피한다
@@ -316,7 +341,7 @@
   function setShaking(on) {
     if (shaking === on) return;
     shaking = on; shakeT = 0;
-    zones.forEach((z, i) => z.tree.classList.toggle('shaking', on && i === s.biome));
+    zones.forEach((z, i) => z.tree?.classList.toggle('shaking', on && i === s.biome));
     els.me.classList.toggle('chop', on);
     $('action').firstElementChild.style.width = 0;
   }
@@ -393,6 +418,8 @@
     if (goal === 'machine') open('fuse');
     if (goal === 'board') open('rank');
     if (goal === 'fish') openFishing();
+    if (goal === 'hole' || goal === 'ladder') ride(goal);
+    if (goal.startsWith('cage')) { const b = BEASTS[goal[4]]; if (b.open) startFight(b.id); else { toast(`${b.name} 케이지는 아직 잠겨 있어요`); beep(180); } }
     if (goal === 'portal') { if (raid) toast('미니게임 중에는 포탈을 못 타요'); else ride(); }
   }
   // 농부와의 거리. 큰 나무와 옆으로 긴 손님 줄, 레드카펫은 넉넉하게 잰다
@@ -410,6 +437,7 @@
     if (Math.abs(dx) > .1) flag(el, 'flip', dx < 0);
   }
   function minY() {
+    if (inLab) return LAB_TOP + 318; // 케이지 앞까지
     if (s.biome === DARK) return DARK_TOP + 300; // 나무까지만
     const i = raid ? Math.max(D.raid.prize[0], L.maxZone(s)) : L.maxZone(s); // 끝나는 순간에는 endRaid가 옮겨 준다
     return i === N - 1 ? 330 : zoneTop(i) + 92; // 마지막 지형은 나무까지만, 잠긴 문은 못 지나간다
@@ -424,10 +452,10 @@
       setShaking(false);
       const len = Math.max(1, Math.hypot(dx, dy)); dx *= step / len; dy *= step / len; // 조이스틱을 살짝 밀면 천천히 간다
     }
-    const top = Math.min(minY(), abs('tree').y);
+    const top = inLab ? minY() : Math.min(minY(), abs('tree').y);
     const wanted = me.y + dy;
     me.x = Math.min(385, Math.max(15, me.x + dx));
-    me.y = Math.min(s.biome === DARK ? DARK_TOP + Z - 24 : GROUND - 6, Math.max(top, wanted));
+    me.y = Math.min(inLab ? LAB_TOP + Z - 22 : s.biome === DARK ? DARK_TOP + Z - 24 : GROUND - 6, Math.max(top, wanted));
     if (wanted < top - .5 && s.biome !== DARK) {
       const next = D.biomes.find((b) => b.level > s.level);
       if (raid && !blocked) toast('여기까지만 갈 수 있어요');
@@ -657,12 +685,12 @@
   const canSnap = () => !raid && !live.includes('raid') && !cutting && !welcome && !Cloud.busy() && $('kicked').hidden;
   function clampCam(y) {
     if (s.biome !== DARK) return Math.max(0, Math.min(WORLD - viewH, y));
-    const a = DARK_TOP - SKY, b = DARK_TOP + Z + DEEP - viewH;
+    const o = inLab ? LAB_TOP : DARK_TOP, a = o - SKY, b = o + Z + DEEP - viewH;
     return b < a ? (a + b) / 2 : Math.max(a, Math.min(b, y));
   }
   const smooth = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
   function startSnap(on) {
-    endSnap(); closeFishing(); if (panel) close(); endFusing?.(); reveals = []; nextReveal();
+    endFight(); endSnap(); closeFishing(); if (panel) close(); endFusing?.(); reveals = []; nextReveal();
     setShaking(false); stopMoving(); endRide(); if (s.biome === DARK) toGreen(); // 대장장이는 초록 지형으로 온다
     snap = { on, t: 0, from: cam, y: zoneTop(1) + 335, stage: 0, step: 0, el: make('thing smith walk', Art.smith()) };
     move(snap.el, 200, snap.y, snap.y + 330); banner('대장장이가 온다!'); beep(110, 90, 70);
@@ -701,15 +729,16 @@
     }
     if (f.stage === 3 && f.t >= HIT + D.snap.show + 1.1) endSnap();
   }
+  const LAB_SPOTS = ['ladder', ...BEASTS.map((b, i) => 'cage' + i)];
   function updateAction() {
     let best = null, dist = REACH;
-    for (const name of ['tree', 'machine', 'sign', 'board', 'fish', 'portal']) {
-      if (s.biome && ['board', 'machine', 'fish'].includes(name) || name === 'fish' && !live.includes('fish') || name === 'portal' && !canRide()) continue;
+    for (const name of inLab ? LAB_SPOTS : ['tree', 'machine', 'sign', 'board', 'fish', 'portal', 'hole']) {
+      if (s.biome && ['board', 'machine', 'fish'].includes(name) || name === 'fish' && !live.includes('fish') || name === 'portal' && !canRide() || name === 'hole' && !canFall()) continue;
       const d = reach(name);
       if (d < dist) { dist = d; best = name; }
     }
     near = best;
-    const text = isLocked(here) ? '🔒 잠긴 지형' : labels[best || 'tree'];
+    const text = isLocked(here) ? '🔒 잠긴 지형' : labels[best || (inLab ? 'cage0' : 'tree')];
     $('action').classList.toggle('far', !best || isLocked(here));
     if ($('action').lastElementChild.textContent !== text) $('action').lastElementChild.textContent = text;
   }
@@ -838,6 +867,7 @@
   // 관리자가 미니게임을 켰을 때: 3D 컷신이 끝나면 바로 시작한다
   async function startMini(id) {
     const skipCut = welcome;
+    endFight();
     if (snap) { if (snap.stage < 2) grantSnap(snap.on); endSnap(); }
     closeFishing(); endRaid(); if (!welcome) close(); setShaking(false); stopMoving();
     if (cutting || skipCut) return; // 첫 로그인 창을 보고 있었거나, 다른 컷신이 나오는 중이면 컷신 없이 참여한다
@@ -851,56 +881,82 @@
   }
 
   // 검사 컷신과 왕관 컷신(SHOWS): 끝나면(건너뛰어도) gives 특성이 같이 켜진다. 같이 켜지는 방식은 스냅과 같다
-  const SHOWS = ['duel', 'crown', 'dark'];
+  const SHOWS = ['duel', 'crown', 'dark', 'lab'];
   let dueling = ''; // 지금 나오는 컷신
   async function startDuel(id, on) {
+    endFight();
     closeFishing(); if (panel) close(); endFusing?.(); reveals = []; nextReveal(); setShaking(false); stopMoving();
     cutting = true; dueling = id;
     try { await Cutscene.play(id, $('cut'), beep); } catch (err) { console.warn('3D 컷신을 건너뜀:', err.message); }
     cutting = false; dueling = '';
-    if (id === 'dark') skipped = on; // 다 봤거나 건너뛴 사람에게는 포탈이 바로 열린다
+    for (const k in doors) if (served[k]?.on === on) doors[k].skipped = on; // 다 봤거나 건너뛴 사람에게는 포탈이나 구멍이 바로 열린다
     endDuel(on);
   }
   function endDuel(on) { if (grantSnap(on).length) { banner('꿀 & RIP 특성!'); beep(520, 660, 780, 1040); } save(); }
 
-  /* ---------- 암흑 포탈: 관리자가 암흑 나무 컷신을 한 번 보여 주면 그 뒤로 계속 열려 있다 ---------- */
-  // 서버의 portal은 처음 튼 컷신과 on이 같다. 서버에 연결되기 전에는 이 기기가 기억하는 대로 보여 준다
-  let known = false, skipped = 0, opened = Save.seen('portal'), rideT = 0;
-  const portalOpen = () => {
-    if (s.biome === DARK) return true;
-    if (!known) return opened;
-    const p = served.portal;
-    return !!p?.end && (skipped === p.on || Date.now() >= p.on + D.dark.wait * 1000);
+  /* ---------- 암흑 포탈과 연구소 구멍: 관리자가 컷신을 한 번 보여 주면 그 뒤로 계속 열려 있다 ---------- */
+  // 서버의 portal, hole은 처음 튼 컷신과 on이 같다. 서버에 연결되기 전에는 이 기기가 기억하는 대로 보여 준다
+  let known = false, rideT = 0;
+  const doors = { portal: { skipped: 0, opened: Save.seen('portal'), text: '암흑 포탈이 열렸다!' }, hole: { skipped: 0, opened: Save.seen('hole'), text: '암흑 세계에 구멍이 생겼다!' } };
+  const doorOpen = (id) => {
+    const d = doors[id], p = served[id];
+    if (!known) return d.opened;
+    const film = SHOWS.find((k) => served[k]?.on === p?.on) || 'lab';
+    return !!p?.end && (d.skipped === p.on || Date.now() >= p.on + D[film].wait * 1000);
   };
-  const canRide = () => !raid && (s.biome === DARK || (!s.biome && portalOpen()));
-  let wasOpen = opened;
+  const portalOpen = () => s.biome === DARK || doorOpen('portal');
+  const canFall = () => !raid && s.biome === DARK && !inLab && doorOpen('hole');
+  const canRide = () => !raid && !inLab && (s.biome === DARK || (!s.biome && portalOpen()));
+  let wasOpen = doors.portal.opened;
   function tickPortal() {
     const open = portalOpen();
-    show(els.portal0, open && !!zones[0].show);
+    show(els.portal0, open && !!zones[0].show); show(els.hole, !!zones[DARK].show && doorOpen('hole'));
     if (open !== wasOpen) { wasOpen = open; refresh(); }
-    if (open && !opened && !welcome && !Cloud.busy()) { opened = true; Save.see('portal'); banner('암흑 포탈이 열렸다!'); beep(110, 165, 220, 330, 440); }
+    for (const id in doors) { const d = doors[id]; if (!d.opened && !welcome && !Cloud.busy() && doorOpen(id)) { d.opened = true; Save.see(id); banner(d.text); beep(110, 165, 220, 330, 440); } }
     const p = spots.portal.stand;
     if (!rideT && canRide() && touched({ x: p[0], y: zoneTop(s.biome) + p[1] }, 22, 20)) ride();
+    if (!rideT && canFall() && touched(abs('hole'), 26, 14)) ride('hole');
   }
   function land(i, x, y) { // 지형 i의 (x, y)로 바로 옮긴다
     if (s.biome !== i) L.travel(s, i);
-    here = i; setShaking(false); syncGuests();
+    here = i; inLab = false; setShaking(false); syncGuests();
     me.x = x; me.y = zoneTop(i) + y; pet.x = me.x - 34; pet.y = me.y; cam = clampCam(me.y - viewH * .5);
     renderAir();
   }
-  function ride() {
-    if (rideT || snap || fishing || !canSnap() || !canRide()) return;
-    const box = $('rift'), home = s.biome === DARK;
+  function enterLab() {
+    land(DARK, 200, 400); inLab = true;
+    me.y = LAB_TOP + 430; pet.y = me.y; cam = clampCam(me.y - viewH * .5); renderLab();
+  }
+  // way: 포탈, 연구소로 떨어지는 구멍(hole), 올라가는 사다리(ladder)
+  function ride(way = 'portal') {
+    if (rideT || snap || fishing || brawl || !canSnap() || !(way === 'ladder' ? inLab : way === 'hole' ? canFall() : canRide())) return;
+    const box = $('rift'), home = s.biome === DARK, fall = way === 'hole';
     if (panel) close(); setShaking(false); stopMoving();
-    box.innerHTML = Art.swirl(); box.className = 'in'; box.hidden = false; beep(660, 520, 400, 300, 200);
+    box.innerHTML = way === 'portal' ? Art.swirl() : fall ? `<i></i><div class="drop">${els.me.innerHTML}</div>` : ''; box.className = way === 'portal' ? 'in' : way === 'hole' ? 'fall' : 'climb'; box.hidden = false; beep(...(way === 'ladder' ? [300, 400, 500, 600] : fall ? [880, 760, 640, 520, 420, 330, 250, 180] : [660, 520, 400, 300, 200]));
     rideT = setTimeout(() => {
       if (!canSnap() || snap || fishing) { endRide(); return; } // 그사이 미니게임이나 컷신이 시작됐다
-      if (home) land(0, 282, 436); else land(DARK, 200, 340);
-      banner(landName(s.biome)); beep(200, 300, 400, 520); refresh(); save();
-      box.className = 'out'; rideT = setTimeout(endRide, 550);
-    }, 500);
+      if (fall) enterLab(); else if (way === 'ladder') land(DARK, 150, 470); else if (home) land(0, 282, 436); else land(DARK, 200, 340);
+      banner(inLab ? '미친 박사의 연구소' : landName(s.biome)); beep(...(fall ? [90, 60] : [200, 300, 400, 520])); refresh(); save();
+      box.className += ' out'; if (fall) { quake(12); box.innerHTML = ''; } rideT = setTimeout(endRide, 550);
+    }, fall ? 1300 : 500);
   }
   function endRide() { clearTimeout(rideT); rideT = 0; $('rift').hidden = true; }
+
+  /* ---------- 보스전 ---------- */
+  let brawl = null; // 지금 하는 보스전
+  async function startFight(id) {
+    if (brawl || rideT || snap || fishing) return;
+    if (!canSnap()) { toast('지금은 보스전을 할 수 없어요'); beep(180); return; }
+    if (deal || s.trade) { toast('거래가 끝난 뒤에 할 수 있어요'); beep(180); return; }
+    if (panel) close(); setShaking(false); stopMoving(); $('guide').hidden = true;
+    const mine = s;
+    try {
+      brawl = await Boss.start($('boss'), { id, axe: s.axe, skin: s.skin, lite, beep, end() { brawl = null; renderLab(); refresh(); },
+        win() { const r = L.bossWin(mine, id); save(); if (r.got) Cloud.soon(); return r; } });
+      await brawl.ready;
+    } catch (err) { console.warn('보스전을 못 열었어요:', err.message); toast('이 기기에서는 3D 보스전을 열 수 없어요'); }
+  }
+  function endFight() { brawl?.stop(); }
 
   /* ---------- 성난 농부 미니게임: 얼음에서 신화 캐릭터를 들고 일반 지형으로 ---------- */
   const LANE = 400 / D.raid.lanes, laneX = (i) => LANE * (i + .5), PRIZE = L.charId(...D.raid.prize);
@@ -909,7 +965,7 @@
     endRide(); land(0, 200, 340);
   }
   function beginRaid() {
-    closeFishing(); if (panel && !welcome) close();
+    endFight();     closeFishing(); if (panel && !welcome) close();
     toGreen();
     const el = make('prize', `<i></i>${Art.char(PRIZE)}`);
     raid = { hold: false, down: 0, safe: 0, wait: 2, rows: [], el, at: prizeHome() };
@@ -976,8 +1032,8 @@
   function frame(now) {
     const gap = (now - last) / 1000, dt = Math.min(.1, Math.max(0, gap));
     last = now;
-    flag($('view'), 'covered', cutting || !!fishing); flag($('game'), 'resting', !!panel); // 가려진 맵은 그리지 않는다
-    if (cutting || !$('kicked').hidden) { requestAnimationFrame(frame); return; }
+    flag($('view'), 'covered', cutting || !!fishing || !!brawl); flag($('game'), 'resting', !!panel); // 가려진 맵은 그리지 않는다
+    if (cutting || brawl || !$('kicked').hidden) { requestAnimationFrame(frame); return; }
     watchSpeed(gap);
     if (fishing) tickFish(dt);
     movePlayer(dt); movePet(dt); moveGuests(dt); tickShake(dt); tickCoins(dt); tickGround(now); tickEvents(dt); if (snap) tickSnap(dt); tickPortal(); updateAction(); tickGuide(); tickCount();
@@ -1112,7 +1168,7 @@
   let tradeName = '', dealTab = 'char', got = null, settling = false, settleAt = 0, lastCall = '';
   const theirs = () => 'give' + (1 - deal.me), myOk = () => !!deal?.trade?.['ok' + deal.me];
   const readOffer = (text) => { try { return L.checkOffer(JSON.parse(text)); } catch { return null; } };
-  const calmNow = () => canSnap() && !snap && !fishing && !rideT; // 거래할 수 있는 때
+  const calmNow = () => canSnap() && !snap && !fishing && !rideT && !brawl; // 거래할 수 있는 때
   function freeDeal() { const d = deal; deal = null; clearTimeout(d?.sendT); d?.stop?.(); $('ring').hidden = true; return d; }
   // 거래를 그만둔다. 맡긴 물건이 있으면 settle이 서버를 확인하고 돌려준다
   function dropDeal(text) {
@@ -1302,6 +1358,13 @@
       ${cards.length ? `<div class="grid">${cards.join('')}</div>` : '<p class="center">줄 수 있는 것이 없어요</p>'}`}`;
   }
 
+  // 관리자 창에만 보이는 장식용 숫자. 진짜 접속자 수가 아니다
+  let crowd = 34 + Math.floor(Math.random() * 17);
+  (function drift() {
+    crowd = Math.min(50, Math.max(34, crowd + (Math.random() < .5 ? -1 : 1) * (1 + Math.floor(Math.random() * 3))));
+    if ($('crowd')) $('crowd').textContent = crowd;
+    setTimeout(drift, 1500 + Math.random() * 2500);
+  })();
   const panels = {
     bag: ['인벤토리', () => {
       if (tab === 'axes') return `<div class="grid two">${s.axes.map((i) => [D.axes[i], i]).map(([a, i]) =>
@@ -1312,9 +1375,9 @@
       if (tab === 'book') return `<p>${Object.keys(s.seen).length}/${Object.keys(D.chars).length} 발견 · 비밀 보너스 돈 +${Math.round((L.moneyBonus(s) - 1) * 100)}%</p>`
         + D.lands.map((b) => `<h3 class="section">${b.name}</h3><div class="grid">${D.rarities.map((r, i) => (s.seen[b.id + i] ? card(b.id + i)
           : `<div class="card dark" style="--c:${r.color}"><span class="pic">${i === 5 ? '' : Art.char(b.id + i)}</span>???<small>${r.name}</small></div>`)).join('')}</div>`).join('');
-      const ids = bagIds();
-      return ids.length ? `<div class="grid">${ids.map((id) => card(id, `${traitTag(id)}<b class="n">x${s.bag[id]}</b>`)).join('')}</div>`
-        : '<p class="center">아직 캐릭터가 없어요. 나무를 흔들어 보세요!</p>';
+      const ids = bagIds(), vials = s.vials ? `<div class="row"><span class="pic">${Art.vial(BEASTS[0].color)}</span><div><h3>용액 ${s.vials}개</h3><p>보스를 ${D.boss.need}번 잡을 때마다 1개씩 모여요</p></div></div>` : '';
+      return vials + (ids.length ? `<div class="grid">${ids.map((id) => card(id, `${traitTag(id)}<b class="n">x${s.bag[id]}</b>`)).join('')}</div>`
+        : '<p class="center">아직 캐릭터가 없어요. 나무를 흔들어 보세요!</p>');
     }, [['chars', '캐릭터'], ['axes', '도끼'], ['skins', '스킨'], ['book', '도감']]],
     shop: ['상점', () => {
       if (tab === 'season') return `<p class="center">바닥에 떨어진 인피니티 코인으로 사요</p><div class="grid two odds">${D.skins.filter((k) => k.price).map((k) => {
@@ -1354,9 +1417,9 @@
       if (i === DARK && !portalOpen()) return '';
       const ok = s.level >= b.level;
       return `<div class="row ${ok ? '' : 'locked'}"><span class="dot" style="background:${b.ground}">${Art.tree(b)}</span>
-        <div><h3>${i === DARK ? landName(i) : b.name}</h3><p>${ok ? `버는 돈 x${fmt(L.worth(s, i).money)}` : `레벨 ${b.level}에 열려요`}</p></div>${btn(i === s.biome ? '여기' : ok ? '이동' : '잠김', 'travel:' + i, ok && i !== s.biome)}</div>`;
+        <div><h3>${i === DARK ? landName(i) : b.name}</h3><p>${ok ? `버는 돈 x${fmt(L.worth(s, i).money)}` : `레벨 ${b.level}에 열려요`}</p></div>${btn(i === s.biome && !inLab ? '여기' : ok ? '이동' : '잠김', 'travel:' + i, ok && (inLab || i !== s.biome))}</div>`;
     }).join('')],
-    admin: ['관리자', () => (tab === 'codes' ? codesPanel() : `<h3>서버 전체 메세지</h3><div class="send"><input id="messageInput" maxlength="${D.messageMax}" autocomplete="off" aria-label="서버 전체 메세지" placeholder="메세지 입력">${btn('전송', 'send')}</div>
+    admin: ['관리자', () => (tab === 'codes' ? codesPanel() : `<h3 class="crowd">서버 전체 메세지<span>현재 참여중 <b id="crowd">${crowd}</b>명</span></h3><div class="send"><input id="messageInput" maxlength="${D.messageMax}" autocomplete="off" aria-label="서버 전체 메세지" placeholder="메세지 입력">${btn('전송', 'send')}</div>
       <h3>미니게임 전체 활성화</h3>${eventIds.filter((id) => D.events[id].mini).map(eventRow).join('')}
       <h3 class="section">컷신</h3>${SHOWS.map(duelRow).join('')}
       <h3 class="section">스냅</h3>${snapRow()}
@@ -1442,9 +1505,9 @@
     },
     duel(id) {
       document.activeElement?.blur();
-      // 암흑 포탈은 아직 안 열렸을 때만 같이 켠다. 그래서 다시 틀다가 취소해도 안 닫힌다
-      const gives = id === 'dark' ? ['portal'] : D[id].gives;
-      tell(duelOn(id) ? Cloud.endSnap(gives.filter((k) => served[k]?.on === served[id].on), id) : Cloud.sendSnap(gives.filter((k) => k !== 'portal' || !served.portal?.end), D[id].wait * 1000, D.eventTime * 1000, id));
+      // 암흑 포탈과 구멍은 아직 안 열렸을 때만 같이 켠다. 그래서 다시 틀다가 취소해도 안 닫힌다
+      const gives = id === 'dark' ? ['portal'] : id === 'lab' ? ['portal', 'hole'] : D[id].gives;
+      tell(duelOn(id) ? Cloud.endSnap(gives.filter((k) => served[k]?.on === served[id].on), id) : Cloud.sendSnap(gives.filter((k) => !doors[k] || !served[k]?.end), D[id].wait * 1000, D.eventTime * 1000, id));
     },
     askTrade() { askTrade(); },
     dropTrade() { dropDeal('거래를 취소했어요'); },
@@ -1501,7 +1564,7 @@
     },
     travel(i) {
       if (raid) { toast('미니게임 중에는 워프할 수 없어요'); beep(180); return; }
-      if (+i === DARK && !portalOpen() || !enterZone(+i)) return;
+      if (+i === DARK && !portalOpen() || (s.biome !== +i && !enterZone(+i))) return;
       land(+i, 200, 340);
       close(); beep(440, 550, 660);
     },
@@ -1568,7 +1631,7 @@
   /* ---------- 계정과 서버 ---------- */
   // 다른 기록으로 바꾼다: 로그인, 로그아웃, 초기화
   function swapState(raw) {
-    dropDeal(); got = null;
+    dropDeal(); got = null; endFight(); inLab = false;
     setShaking(false); endRide(); endSnap(); closeFishing(); endRaid(); close();
     endFusing?.(); reveals = []; nextReveal();
     s = crown(L.restore(raw)); L.fillLine(s);
@@ -1665,7 +1728,7 @@
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (ev) => { if (ev.pointerId === stick.id) dropStick(); });
   $('view').addEventListener('click', (ev) => { if (stick.dragged && ev.detail) { stick.dragged = false; ev.stopPropagation(); } }, true); // 끌고 난 뒤의 클릭은 무시
   addEventListener('keydown', (ev) => {
-    if (!$('kicked').hidden) return;
+    if (!$('kicked').hidden || brawl) return; // 보스전의 키는 boss.js가 받는다
     if (cutting) { if (ev.code === 'Escape') $('cut').querySelector('.skip')?.click(); return; }
     if (ev.code === 'Escape') { if (endFusing) endFusing(); else if (!$('reveal').hidden) nextReveal(); else if (panel) close(); else closeFishing(); return; }
     if (ev.code === 'Enter' && ev.target.id === 'messageInput' && !ev.isComposing) { actions.send(); return; }
@@ -1699,6 +1762,6 @@
     live: onLive, notice: toast, call: onCall,
     saved() { if (panel === 'login') refresh(); },
     swap(raw) { swapState(raw); joinServed(); refresh(); save(); },
-    kicked() { freeDeal(); stopMoving(); setShaking(false); $('kicked').hidden = false; },
+    kicked() { endFight(); freeDeal(); stopMoving(); setShaking(false); $('kicked').hidden = false; },
   });
 })();

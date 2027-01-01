@@ -174,6 +174,37 @@ for (const bad of [null, 5, {}, { money: 'x', level: -3, biome: 99, bag: { nope:
   assert.deepStrictEqual(L.restore(bad), L.newState());
 const full = L.restore(JSON.parse(JSON.stringify(s))); assert.deepStrictEqual(full, s);
 
+// 보스: 30번마다 용액 1개, 저장과 예전 저장
+{
+  const s = L.newState(); let got = 0;
+  for (let i = 1; i <= 65; i++) { const r = L.bossWin(s, 'monkey'); got += r.got; assert.strictEqual(r.n, (i - 1) % 30 + 1); assert.strictEqual(r.got, i % 30 === 0); }
+  assert.strictEqual(got, 2); assert.strictEqual(s.vials, 2);
+  const again = L.restore(JSON.parse(JSON.stringify(s)));
+  assert.deepStrictEqual([again.boss, again.vials], [{ monkey: 65 }, 2]);
+  const old = JSON.parse(JSON.stringify(s)); delete old.boss; delete old.vials;
+  assert.deepStrictEqual([L.restore(old).boss, L.restore(old).vials], [{}, 0]);
+  assert.deepStrictEqual(L.restore({ boss: { monkey: -3, x: 9 }, vials: 'a' }).boss, {});
+}
+// 보스전 규칙: 가만히 있으면 지고, 표시 밖에서는 안 맞고, 지거나 이기면 끝난다
+{
+  require('../js/boss.js');
+  const Boss = globalThis.Boss;
+  for (let n = 0; n < 40; n++) {
+    const g = Boss.fight('monkey', n % 5); let wins = 0, loses = 0;
+    while (!g.over && g.time < 200) {
+      const marks = g.marks.map((m) => ({ ...m })), shots = g.shots.map((b) => ({ ...b })), rolling = g.foe.st === 'roll', hp = g.me.hp;
+      const ev = g.step({});
+      wins += ev.filter((e) => e.type === 'ko').length; loses += ev.filter((e) => e.type === 'lose').length;
+      if (g.me.hp < hp) assert(rolling || marks.some((m) => m.id !== 'roll' && g.inside({ ...m, r: (m.r || 0) + 0.3, r0: (m.r0 || 0) - 0.3, w: (m.w || 0) + 0.3 })) || shots.some((b) => Math.hypot(b.x - g.me.x, b.z - g.me.z) < 1), '표시 밖에서 맞았다');
+    }
+    assert.strictEqual(g.over, 'lose'); assert.deepStrictEqual([wins, loses], [0, 1]);
+  }
+  const g = Boss.fight('monkey', 0); let ko = 0; // 연타해서 이기면 딱 한 번만 KO
+  for (let i = 0; i < 20000 && g.over !== 'win'; i++) { g.me.hp = 100; for (const e of g.step({ hit: true, ult: true, x: Math.sign(g.foe.x - g.me.x), z: Math.sign(g.foe.z - g.me.z) })) ko += e.type === 'ko'; }
+  for (let i = 0; i < 300; i++) for (const e of g.step({ hit: true })) ko += e.type === 'ko';
+  assert.strictEqual(ko, 1);
+}
+
 // 암흑 세계: 이어진 지형이 아니고, 돈은 내가 연 최고 지형의 2배
 {
   const DARK = D.biomes.length; assert(D.lands.length === DARK + 1 && D.lands[DARK].id === 'dark' && D.chars.dark5.biome === DARK);
