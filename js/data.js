@@ -122,11 +122,11 @@ globalThis.DATA = (() => {
       hp: 100, speed: 5.8, power: 20, axe: 0.07, crit: 0.15, safe: 1.1, charge: 5, ult: 11, intro: 1.6,
       // 원숭이. wind: 빨간 표시가 나온 뒤 때릴 때까지(초), rest: 때린 뒤 쉬는 시간. 체력이 절반이면 모든 시간이 rage배로 짧아진다
       monkey: {
-        hp: 2200, rage: 0.8, walk: 2.5, gap: [0.7, 1.2], dizzy: 1.7,
-        slam: { wind: 1, rest: 0.6, r: 1.8, dmg: 17 },
-        throw: { wind: 0.85, rest: 0.55, n: 5, gap: 0.36, speed: 11, dmg: 12 },
-        leap: { wind: 0.45, air: 0.65, late: 0.4, rest: 0.8, r: 1.7, wave: 3.3, dmg: 24, waveDmg: 14 },
-        roll: { wind: 0.8, w: 1.9, len: 10, speed: 13, dmg: 20 },
+        hp: 2000, rage: 0.88, walk: 2.2, gap: [1, 1.6], dizzy: 2.2,
+        slam: { wind: 1.2, rest: 0.7, r: 1.7, dmg: 15 },
+        throw: { wind: 1, rest: 0.6, n: 5, gap: 0.4, speed: 9, dmg: 10 },
+        leap: { wind: 0.6, air: 0.75, late: 0.5, rest: 0.9, r: 1.6, wave: 3.1, dmg: 20, waveDmg: 11 },
+        roll: { wind: 1, w: 1.8, len: 10, speed: 12, dmg: 16 },
       },
     },
     // odds: [등급, 확률%]. 지형은 열린 지형 중 랜덤. bite: 찌가 움직일 때까지(초), 세게 던질수록 짧다. hook: 당길 수 있는 시간(초)
