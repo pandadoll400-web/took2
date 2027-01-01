@@ -264,6 +264,25 @@ const full = L.restore(JSON.parse(JSON.stringify(s))); assert.deepStrictEqual(fu
   t.trade = { id: 'q', give: [] }; const m = t.money; L.endTrade(t, [['axe', 4]]); assert(t.money === m + D.axes[4].price && t.axes.length === 5, '그사이 생긴 도끼는 돈으로');
   assert(L.lockTrade(t, 'z', []) && copy(t).trade.id === 'z', '받기만 하는 거래도 남는다');
 }
+// 크라켄의 촉수: 걸어서는 못 피하고 점프로만 넘는다. 뛰면 다른 공격은 못 피한다
+{
+  const sweep = (input) => { const g = Boss.fight('kraken', 0, () => 0.3); for (let i = 0; i < 130; i++) g.step(); g.marks.length = 0; Object.assign(g.foe, { st: 'sweep', t: 0, n: 0, x: 0, z: -2 }); g.me.x = 2; g.me.z = 4; g.me.hp = 100; const ev = []; for (let i = 0; i < 400 && g.foe.st === 'sweep'; i++) ev.push(...g.step(input(g))); return ev; };
+  const hurt = (ev) => ev.filter((e) => e.type === 'hurt').length, near = (g) => g.sweep && Math.abs(g.sweep.x - g.me.x) < 2.5;
+  assert.strictEqual(hurt(sweep(() => ({}))), 1);
+  for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) assert.strictEqual(hurt(sweep(() => ({ x, z }))), 1, '걸어서는 못 피한다');
+  const ev = sweep((g) => ({ jump: near(g) })); assert.strictEqual(hurt(ev), 0); assert(ev.some((e) => e.type === 'hop') && ev.some((e) => e.type === 'dizzy'));
+  const g = Boss.fight('monkey', 0); for (let i = 0; i < 30; i++) g.step({ jump: true }); assert.strictEqual(g.me.y, 0); // 점프는 크라켄전에만
+}
+// 드래곤의 레이저: 하늘에서는 안 맞고, 길에서 비키면 안 맞고, 다 쏘면 내려와 지친다
+{
+  const fly = () => { const g = Boss.fight('dragon', 0, () => 0.5); for (let i = 0; i < 130; i++) g.step(); g.marks.length = 0; g.shots.length = 0; Object.assign(g.foe, { st: 'laser', t: 0, n: 0, hp: 2000 }); g.me.x = 0; g.me.z = 4; g.me.hp = 100; g.me.safe = 0; return g; };
+  let g = fly(), beams = 0, hits = 0; for (let i = 0; i < 900 && g.foe.st === 'laser'; i++) { const b = g.foe.lane, side = b && ((g.me.x - b.x) * Math.cos(b.a) - (g.me.z - b.z) * Math.sin(b.a) >= 0 ? 1 : -1), out = b && g.inside({ kind: 'line', x: b.x, z: b.z, a: b.a, len: b.len, w: b.w + 0.6 }); const hp = g.foe.hp, high = g.foe.y > 1.3; for (const e of g.step({ hit: true, x: out ? Math.cos(b.a) * side : 0, z: out ? -Math.sin(b.a) * side : 0 })) { if (e.type === 'beam') beams++; if (e.type === 'hurt') hits++; } if (high) assert.strictEqual(g.foe.hp, hp); }
+  assert.deepStrictEqual([beams, hits, g.foe.st, g.foe.y], [3, 0, 'dizzy', 0]);
+  g = fly(); hits = 0; for (let i = 0; i < 900 && g.foe.st === 'laser'; i++) hits += g.step().filter((e) => e.type === 'hurt').length; assert.strictEqual(hits, 3);
+  g = fly(); for (let i = 0; i < 80; i++) g.step(); g.me.gauge = 100; g.step({ ult: true }); assert.deepStrictEqual([g.foe.st, g.foe.y, g.marks.length], ['dizzy', 0, 0]); // 섬력일섬은 하늘의 드래곤을 떨어뜨린다
+}
+for (const id of ['kraken', 'dragon']) { let wins = 0; for (let n = 0; n < 6; n++) { const g = Boss.fight(id, 4); let ko = 0; g.me.hp = 1e6; for (let i = 0; i < 20000 && !g.over; i++) { const d = Math.hypot(g.foe.x - g.me.x, g.foe.z - g.me.z); ko += g.step({ x: d > 2 ? g.foe.x - g.me.x : 0, z: d > 2 ? g.foe.z - g.me.z : 0, hit: true, ult: true }).filter((e) => e.type === 'ko').length; } for (let i = 0; i < 200; i++) ko += g.step({ hit: true }).filter((e) => e.type === 'ko').length; assert.strictEqual(ko, 1); assert(!g.sweep && !g.beam && !g.marks.length); wins += g.over === 'win'; } assert.strictEqual(wins, 6); }
+
 console.log('모든 검사 통과');
 
 if (process.argv.includes('--sim')) { // 봇 9번 중간값: 지형 해제 시각(분). --fuse면 남는 싼 캐릭터를 퓨즈에 넣는다

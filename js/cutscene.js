@@ -67,6 +67,17 @@ globalThis.Cutscene = (() => {
       lines: [[0.5, 2.6, 'me', '노란 용액이다!'], [3.55, 5.45, 'gorilla', '나도 나가고 싶다!!'], [10.05, 10.95, 'me', '어어어?!'], [11.15, 12.15, 'gorilla', '우오오오오!!']],
       sound: [[0.3, 784, 988, 1175, 1568], [2.95, 98, 92], [3.55, 120, 110, 130, 104, 120, 98], [5.75, 90, 70], ...[6.3, 6.7, 7.05, 7.35].map((a, i) => [a, 420 + i * 60, 380 + i * 60, 460 + i * 70]), [8.25, 1400, 90, 60], [8.85, 160, 220], [9.2, 2400, 120, 70, 45, 40], [9.95, 1300, 800, 500], [10.2, 70, 0, 62, 0, 70, 0, 62], [11.1, 90, 110, 82, 110, 78, 100, 74], [12.2, 330, 440, 554, 659]],
     },
+    // 크라켄 탈출, 크라켄을 잡은 뒤의 드래곤 탈출(lab.js의 breakout). 아직 테스트 버튼으로만 나온다
+    krakenOut: {
+      end: Infinity, hold: 9.2, warm: [0.5, 3.5, 5.8, 6.7, 8.5], flashes: [], title: [[8.8, Infinity, '크라켄 탈출!', '']],
+      lines: [[2.6, 4.5, 'kraken', '이 정도 틈이면...'], [4.9, 6.4, 'kraken', '흐물흐물~'], [6.6, 7.4, 'kraken', '쏙!']],
+      sound: [...[0.1, 0.8, 1.5].map((a) => [a, 880, 660, 880, 660]), ...[2.5, 2.92, 3.34, 3.76].map((a, i) => [a, 300 + i * 50, 420 + i * 50]), [5, 220, 260, 300, 350, 410, 480], [6.5, 1200, 500, 900], [8.4, 90, 60, 45], [8.8, 330, 440, 554, 659]],
+    },
+    dragonOut: {
+      end: Infinity, hold: 8.6, warm: [0.5, 2.8, 3.4, 5.4, 7.6], flashes: [3.3], title: [[7.9, Infinity, '드래곤 탈출!', '']],
+      lines: [[0.5, 1.9, 'dragon', '크라켄이 졌다고?!'], [2.15, 3.2, 'dragon', '난 위로 간다!!'], [4.6, 6.6, 'dragon', '크아아아앙!!']],
+      sound: [...[0.1, 0.9].map((a) => [a, 880, 660, 880, 660]), [2.1, 130, 150], [2.8, 90, 130, 200, 320], [3.3, 2400, 120, 70, 45, 40], [4.1, 1300, 800, 500], [4.6, 120, 90, 130, 80, 120, 76, 110, 70], [7.5, 90, 60, 45], [7.9, 330, 440, 554, 659]],
+    },
     // 연구소 편: 무덤의 손 → 외계인 → 바닥이 무너진다 → 미친 박사의 연구소 → 색소 다섯 병 → 케이지 → 안 잠긴 자물쇠
     lab: {
       end: 42.4, warm: [0.5, 3.4, 4.5, 6, 8, 9.6, 10.6, 11.5, 12.6, 13.2, 13.7, 16, 18.5, 20.5, 22.4, 23.3, 23.95, 25.45, 26.95, 28.45, 29.95, 31, 33, 35.5, 37.5, 39], flashes: [3.35, 13.55, 17.5], title: [[40.2, 99, '연구소 OPEN!', '암흑 세계 바닥의 구멍으로 내려가자']],
@@ -1487,7 +1498,7 @@ globalThis.Cutscene = (() => {
   }
 
   // box 안에서 컷신을 틀고, 끝나거나 스킵하면 끝난다. 3D가 안 되면 오류를 던진다.
-  // opts(고릴라 탈출에만): { me(kit): 나의 모습, ask(stop): hold가 됐을 때 불린다 }. 돌려주는 값: 누르고 들어가기로 했으면 true
+  // opts(끝에서 묻는 컷신에만): { me(kit): 나의 모습, ask(stop): hold가 됐을 때 불린다 }. 돌려주는 값: 누르고 들어가기로 했으면 true
   async function play(kind, box, beep = () => {}, opts = {}) {
     const { end: END, hold: HOLD = Infinity, lines: LINES, sound: SOUND, flashes, title: banner, warm = [] } = SCRIPTS[kind];
     const TITLES = Array.isArray(banner[0]) ? banner : [[banner[0], 99, ...banner.slice(1)]]; // [나오는 시각, 사라지는 시각, 큰 글자, 작은 글자]
@@ -1502,7 +1513,7 @@ globalThis.Cutscene = (() => {
     try {
       await Promise.race([loadLib(), skipped.then(() => { done = true; })]);
       if (done) return;
-      show = kind === 'escape' ? ((kit) => Lab.escape(kit, opts.me(kit)))(makeKit(canvas)) : build(canvas, kind);
+      show = Lab[kind] && HOLD < Infinity ? ((kit) => Lab[kind](kit, opts.me && opts.me(kit)))(makeKit(canvas)) : build(canvas, kind);
       let ratio = document.body.classList.contains('lite') ? .75 : Math.min(2, devicePixelRatio || 1);
       const fit = () => { if (closed) return; show.ratio(ratio); show.size(box.clientWidth, box.clientHeight); };
       fit(); addEventListener('resize', fit);

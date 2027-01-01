@@ -130,7 +130,7 @@ header button { pointer-events: auto; }
 .point { position: absolute; width: 40px; margin: -44px 0 0 -20px; text-align: center; font-size: 34px; line-height: 1; color: #ffe14a; -webkit-text-stroke: 5px #10131c; paint-order: stroke fill; pointer-events: none; animation: point .5s ease-in-out infinite alternate; }
 @keyframes point { to { transform: translateY(-12px); } }
 .who { justify-self: end; display: grid; gap: 7px; justify-items: end; }
-#adminBtn { height: 34px; padding: 0 12px; border-radius: 17px; font-size: 13px; white-space: nowrap; border: 1.5px solid #ffce4a; background: linear-gradient(#c4472f, #7d2118); box-shadow: 0 4px 10px #0007; }
+#adminBtn, #testBtn { height: 34px; padding: 0 12px; border-radius: 17px; font-size: 13px; white-space: nowrap; border: 1.5px solid #ffce4a; background: linear-gradient(#c4472f, #7d2118); box-shadow: 0 4px 10px #0007; }
 .make { display: grid; gap: 8px; margin-bottom: 16px; } .make .pick { display: flex; gap: 10px; align-items: center; } .make .pic { flex: none; width: 52px; height: 52px; } .make select { flex: 1; min-width: 0; }
 .row.out { opacity: .5; } .row em { font-style: normal; color: #ff7a6b; white-space: nowrap; }
 .soldout { margin: 16px auto 6px; width: max-content; padding: 4px 18px; border: 5px solid #ff3b30; border-radius: 10px; color: #ff3b30 !important; font-size: 34px; font-weight: 900 !important; letter-spacing: 1px; rotate: -8deg; animation: stamp .35s cubic-bezier(.2, 1.6, .5, 1); }
@@ -281,7 +281,7 @@ input, select { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 1
   header { grid-template-columns: auto minmax(0, 1fr) fit-content(34cqw); padding-inline: 8px; gap: 6px; }
   .pill { font-size: 15px; gap: 5px; padding: 0 9px 0 6px; height: 34px; } .pill span { width: 20px; height: 20px; } .pill.coin span { width: 30px; }
   .mid { justify-items: stretch; } .level { font-size: 14px; gap: 5px; } .bar { flex: 1; width: auto; min-width: 0; } #action { min-width: 0; width: 100%; max-width: 150px; padding: 4px 6px; justify-self: center; }
-  #login { padding: 0 10px; font-size: 13px; gap: 5px; } #login b { max-width: none; } #adminBtn { padding: 0 10px; font-size: 12px; }
+  #login { padding: 0 10px; font-size: 13px; gap: 5px; } #login b { max-width: none; } #adminBtn, #testBtn { padding: 0 10px; font-size: 12px; }
 }
 @container (max-width: 440px) { nav { padding-inline: 5px; } nav button { font-size: 11px; } }
 @media (prefers-reduced-motion: reduce) { .tree .leaves, #reveal::before, .portal .swirl, .drift, .grave .claw svg { animation: none !important; } #rift.in svg { animation: fadein .5s both; } #rift.out svg { animation: fadein .5s reverse both; } }
@@ -347,3 +347,6 @@ input, select { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 1
 /* 고릴라 탈출 컷신 끝의 '클릭해서 싸우기' */
 #cut .ask { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding-bottom: calc(70px + env(safe-area-inset-bottom)); cursor: pointer; } #cut .ask b { font-size: 30px; color: #fff; -webkit-text-stroke: 7px #10131c; paint-order: stroke fill; animation: ready .55s infinite alternate; } #cut .ask .btn { min-width: 110px; }
 #boss .reward small { word-break: keep-all; }
+/* 크라켄전의 점프 버튼 */
+#boss .keys .hop { order: 1; width: 78px; height: 78px; background: radial-gradient(circle at 40% 28%, #9af0ff, #2ea8ff 62%, #1460c8); } #boss .keys .hop ~ .atk { order: 2; } #boss .keys .hop b { font-size: 15px; line-height: 1.15; -webkit-text-stroke: 4px #10131c; paint-order: stroke fill; } #boss .keys .hop.now { box-shadow: 0 0 0 3px #ffe14a, 0 0 30px #ffe14a; animation: ready .18s infinite alternate; }
+#boss .call { word-break: keep-all; } #testBtn { background: linear-gradient(#2f8fc4, #18507d); } #testBtn[hidden] { display: none; }

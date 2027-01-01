@@ -206,7 +206,7 @@
     $('coins').textContent = fmt(s.coins);
     $('level').textContent = 'LV. ' + s.level;
     $('userName').textContent = Cloud.user()?.name || '로그인';
-    $('adminBtn').hidden = !Cloud.isAdmin();
+    $('adminBtn').hidden = !Cloud.isAdmin(); $('testBtn').hidden = !Cloud.isTester();
     const need = D.xpNeed(s.level);
     $('xpBar').style.width = s.xp / need * 100 + '%';
     renderEvents();
@@ -950,15 +950,16 @@
 
   /* ---------- 보스전 ---------- */
   let brawl = null; // 지금 하는 보스전
-  async function startFight(id) {
+  // test: 테스트 버튼으로 싸울 때. 기록과 용액이 바뀌지 않는다
+  async function startFight(id, test = false) {
     if (brawl || cutting || rideT || snap || fishing) return;
     if (!canSnap()) { toast('지금은 보스전을 할 수 없어요'); beep(180); return; }
     if (deal || s.trade) { toast('거래가 끝난 뒤에 할 수 있어요'); beep(180); return; }
     if (panel) close(); setShaking(false); stopMoving(); $('guide').hidden = true;
     const mine = s;
     try {
-      brawl = await Boss.start($('boss'), { id, axe: s.axe, skin: s.skin, lite, freed: s.freed, beep, end() { brawl = null; renderLab(); refresh(); },
-        win() { const r = L.bossWin(mine, id); save(); Cloud.soon(); return r; } });
+      brawl = await Boss.start($('boss'), { id, axe: s.axe, skin: s.skin, lite, freed: s.freed, beep, end(next) { brawl = null; if (inLab) renderLab(); refresh(); if (test && next) trial(next); },
+        win() { if (test) return { test, to: id === 'kraken' ? 'dragon' : '' }; const r = L.bossWin(mine, id); save(); Cloud.soon(); return r; } });
       await brawl.ready;
     } catch (err) { console.warn('보스전을 못 열었어요:', err.message); toast('이 기기에서는 3D 보스전을 열 수 없어요'); }
   }
@@ -966,16 +967,30 @@
   // 노란 용액을 처음 얻으면 고릴라가 탈출한다. 연구소에서 한가할 때 한 번만 나온다
   let asking = null; // 컷신이 끝나고 '클릭해서 싸우기'를 기다리는 중이면 그만두는 함수
   const canEscape = () => inLab && !brawl && !panel && !deal && !s.trade && calmNow() && L.escaping(s);
-  async function escape() {
+  // 끝에 '클릭해서 싸우기'를 묻는 컷신. shown(): 묻는 화면이 나올 때. 싸우기로 했으면 true
+  async function askFilm(kind, shown, fail) {
     const mine = s; let go = false, busy = true; // busy: cutting을 아직 내가 잡고 있다
     setShaking(false); stopMoving(); $('guide').hidden = true; cutting = true;
-    const freed = () => { mine.freed = true; if (s === mine) { renderLab(); save(); Cloud.soon(); } };
     try {
-      go = await Cutscene.play('escape', $('cut'), beep, { me: (kit) => Boss.hero(kit, mine.skin), ask(stop) { freed(); if (live.includes('raid') || !$('kicked').hidden) { stop(false); return; } asking = (yes) => { asking = null; busy = cutting = false; stop(yes); }; } });
-    } catch (err) { console.warn('3D 컷신을 건너뜀:', err.message); }
+      go = await Cutscene.play(kind, $('cut'), beep, { me: kind === 'escape' && ((kit) => Boss.hero(kit, mine.skin)), ask(stop) { shown?.(); if (live.includes('raid') || !$('kicked').hidden) { stop(false); return; } asking = (yes) => { asking = null; busy = cutting = false; stop(yes); }; } });
+    } catch (err) { console.warn('3D 컷신을 건너뜀:', err.message); fail?.(); }
     if (busy) { asking = null; cutting = false; }
+    return !!go && s === mine;
+  }
+  async function escape() {
+    const mine = s, freed = () => { mine.freed = true; if (s === mine) { renderLab(); save(); Cloud.soon(); } };
+    const go = await askFilm('escape', freed);
     if (!mine.freed) freed();
     if (go && s === mine && inLab) startFight('gorilla'); else if (s === mine && inLab) banner('고릴라가 탈출했다!');
+    refresh();
+  }
+  // 테스트 버튼(Cloud.isTester만): 크라켄 탈출 컷신 → 크라켄전 → 이기면 드래곤 탈출 컷신 → 드래곤전. 저장은 안 바뀐다
+  async function trial(id) {
+    if (!Cloud.isTester()) return;
+    if (panel) close();
+    if (cutting || !calmNow() || deal || s.trade) { toast('지금은 테스트할 수 없어요'); beep(180); return; }
+    const go = await askFilm(id + 'Out', null, () => toast('이 기기에서는 3D 보스전을 열 수 없어요'));
+    if (go) startFight(id, true);
     refresh();
   }
 
@@ -1520,6 +1535,7 @@
       document.activeElement?.blur();
       tell(Cloud.sendEvent(id, served[id]?.end > Date.now() ? 0 : L.lasts(id)));
     },
+    trial() { trial('kraken'); },
     snap() {
       document.activeElement?.blur();
       tell(snapOn() ? Cloud.endSnap(eventIds.filter((id) => served[id]?.on === served.snap.on)) : Cloud.sendSnap(['luck', ...L.snapPick()], HIT * 1000, L.lasts('luck')));

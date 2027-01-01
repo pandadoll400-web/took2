@@ -136,6 +136,23 @@ globalThis.DATA = (() => {
         roll: { wind: 1, w: 2.3, len: 11, speed: 10.5, dmg: 18 },
         quake: { wind: 1.35, late: 0.55, rest: 0.8, r: [1.9, 3.5, 5.2], dmg: 14 },
       },
+      jump: { time: 0.72, high: 1.5, over: 0.5 }, // 점프(크라켄전에만): 떠 있는 시간, 높이, 촉수를 넘는 높이
+      // 크라켄과 드래곤은 아직 테스트 버튼으로만 싸운다. 크라켄: 바닥을 쓸고 지나가는 촉수(sweep, 점프로만 피한다), 발밑에서 솟는 촉수(rise)
+      kraken: {
+        body: 1.35, tall: 1.1, hp: 2400, rage: 0.87, walk: 1.6, gap: [1, 1.5], dizzy: 2.4,
+        slam: { wind: 1.15, rest: 0.7, r: 1.95, dmg: 16 },
+        throw: { wind: 1.1, rest: 0.6, n: 3, gap: 0.42, speed: 8.5, size: 0.62, w: 1.1, dmg: 12 },
+        sweep: { wind: 1.35, speed: 11, from: 9.6, w: 0.45, dmg: 22 },
+        rise: { wind: 0.95, every: 0.55, n: 4, rest: 0.6, r: 1.35, dmg: 14 },
+      },
+      // 드래곤: 하늘로 날아올라 레이저로 바닥을 긋는다(laser). at: 체력이 이만큼 남을 때마다, every: 안 썼으면 이 시간(초)마다
+      dragon: {
+        body: 1.35, tall: 1.15, hp: 2200, rage: 0.87, walk: 2.1, gap: [1, 1.5], dizzy: 2.8,
+        slam: { wind: 1.15, rest: 0.7, r: 1.95, dmg: 17 },
+        throw: { wind: 1.05, rest: 0.6, n: 3, gap: 0.42, speed: 9.5, size: 0.62, w: 1.1, dmg: 13 },
+        roll: { wind: 1, w: 2.2, len: 11, speed: 12, dmg: 17 },
+        laser: { at: [0.8, 0.55, 0.28], every: 20, up: 0.9, high: 4.4, n: 3, wind: 1.1, sweep: 0.42, rest: 0.2, down: 0.55, w: 1.7, len: 18, dmg: 10 },
+      },
     },
     // odds: [등급, 확률%]. 지형은 열린 지형 중 랜덤. bite: 찌가 움직일 때까지(초), 세게 던질수록 짧다. hook: 당길 수 있는 시간(초)
     fishing: { odds: [[0, 45], [1, 30], [2, 16], [3, 7], [4, 1.8], [5, 0.2]], bite: [1, 3], hook: 1.2 },

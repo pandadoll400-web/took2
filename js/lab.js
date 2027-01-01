@@ -62,7 +62,7 @@ globalThis.Lab = (() => {
     const beak = group(body, 0, 0.1, 0.47); add(beak, ball(0.1, 14), '#4a0d16').scale.set(1.3, 0.9, 0.6);
     const legs = Array.from({ length: 8 }, (_, i) => { const a = i * 0.785 + 0.39, g = group(body, Math.sin(a) * 0.3, 0.05, Math.cos(a) * 0.3); g.rotation.y = a; const tilt = group(g); tilt.rotation.x = 2; const links = chain(K, tilt, 6, 0.115, 0.04, 0.23, hide, 0.016); links.forEach((l, j) => { if (j < 5) for (const q of [0.3, 0.75]) add(l, ball(0.045 - j * 0.005, 8), pale, 0, 0.23 * q, -(0.1 - j * 0.012)).scale.z = 0.6; }); return links; });
     const hot = glowEyes(K, body, [[-0.2, 0.36, 0.5], [0.2, 0.36, 0.5]], 0.12, color), glow = aura(K, root, color, 1.1, 3.8);
-    return { root, head: body, glow, eyes, mouth: group(beak, 0, 0, 0.12), mutate(k) { hot(k > 0.05); },
+    return { root, head: body, body, beak, legs, glow, eyes, shut(on) { eyes.forEach((e) => { e.scale.y = on ? 0.15 : 1; }); }, mouth: group(beak, 0, 0, 0.12), mutate(k) { hot(k > 0.05); },
       idle(t, wild) { const w = 1 + wild; body.position.y = 0.78 + Math.sin(t * 2.2) * 0.04 * w; body.rotation.z = Math.sin(t * 1.7 * w) * 0.05 * w; body.scale.set(1 - Math.sin(t * 2.2) * 0.02, 1 + Math.sin(t * 2.2) * 0.03, 1); beak.scale.y = 0.4 + wild * (0.9 + 0.5 * Math.sin(t * 15)); legs.forEach((l, i) => l.forEach((g, j) => { g.rotation.x = (j ? -0.3 : -0.2 - 0.75 * wild * (i % 2)) + Math.sin(t * 2.4 * (1 + wild * 1.6) + i * 1.1 - j * 0.65) * (0.16 + 0.15 * wild); g.rotation.z = Math.sin(t * 1.9 + i * 2 - j * 0.5) * 0.1 * w; })); } };
   }
 
@@ -77,7 +77,10 @@ globalThis.Lab = (() => {
     const arms = [-1, 1].map((k) => { const a = group(body, k * 0.42, 0.08, 0.22); add(a, pill(0.085, 0.2), hide, 0, -0.12, 0.06, 0.016).rotation.x = -0.6; for (let j = 0; j < 3; j++) add(a, new T.ConeGeometry(0.025, 0.1, 6), bone, (j - 1) * 0.05, -0.24, 0.2).rotation.x = 2.2; return a; }); for (const k of [-1, 1]) { add(body, ball(0.22, 18), hide, k * 0.34, -0.38, 0.05, 0.018); add(body, ball(0.17, 16), hide, k * 0.36, -0.6, 0.18, 0.016).scale.set(0.9, 0.5, 1.4); }
     const tr = group(body, 0, -0.3, -0.36); tr.rotation.set(-1.5, 0, 0); const tail = chain(K, tr, 6, 0.2, 0.06, 0.24, hide, 0.018); const spade = add(tail[5], new T.ConeGeometry(0.14, 0.3, 4), '#ffb02e', 0, 0.36, 0, 0.014); spade.scale.z = 0.4;
     const hot = glowEyes(K, head, [[-0.16, 0.18, 0.33], [0.16, 0.18, 0.33]], 0.08, color), glow = aura(K, root, color, 1.1, 3.8);
-    return { root, head, glow, eyes, mouth: group(head, 0, -0.02, 0.6), mutate(k) { hot(k > 0.05); },
+    return { root, head, body, neck, jaw, wings, arms, tail, glow, eyes, shut(on) { eyes.forEach((e) => { e.scale.y = on ? 0.15 : 1; }); },
+      // 날갯짓. beat: -1~1, size: 날개 크기, k: 이 자세로 들어간 정도
+      flap(beat, size, k) { wings.forEach((w, i) => { const q = i ? 1 : -1; w.rotation.set(0, K.lerp(w.rotation.y, q * (0.15 + 0.3 * beat), k), K.lerp(w.rotation.z, q * (0.55 * beat - 0.1), k)); w.scale.setScalar(K.lerp(0.85, size, k)); }); },
+      mouth: group(head, 0, -0.02, 0.6), mutate(k) { hot(k > 0.05); },
       idle(t, wild) { body.position.y = 0.72 + Math.sin(t * 2.4) * 0.02 + Math.abs(Math.sin(t * 7)) * 0.1 * wild; neck.rotation.set(0.22 + Math.sin(t * 1.6) * 0.06 - 0.25 * wild, 0, Math.sin(t * 1.2) * 0.07); head.rotation.set(-0.22 - 0.2 * wild, Math.sin(t * 0.9) * 0.25 * (1 - wild), 0); jaw.rotation.x = 0.06 + wild * (0.5 + 0.12 * Math.sin(t * 19)); wings.forEach((w, i) => { w.rotation.set(0, (i ? 1 : -1) * (0.35 - 0.1 * wild) + 0, (i ? -1 : 1) * (0.5 - 0.5 * wild + Math.sin(t * (2 + 14 * wild)) * (0.07 + 0.3 * wild))); w.scale.setScalar(0.85); }); arms.forEach((a, i) => { a.rotation.x = -0.6 * wild + Math.sin(t * 9 + i * 2) * 0.3 * wild; }); tail.forEach((g, i) => { g.rotation.set(i ? 0.22 : 0, 0, Math.sin(t * 2.2 - i * 0.6) * 0.2); }); } };
   }
 
@@ -138,13 +141,13 @@ globalThis.Lab = (() => {
   function bars(K, parent, spots, h, mat) { const { T } = K, m = new T.InstancedMesh(K.tube(0.045, 0.045, h, 8), mat, spots.length), o = new T.Object3D(); spots.forEach(([x, z], i) => { o.position.set(x, h / 2, z); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = true; parent.add(m); return m; }
   function cage(K, parent, i, beast) {
     const { group, add, box, T, bright } = K, g = group(parent, cageX(i), 0, CAGE.z), { w, d, h } = CAGE, steel = K.matte('#8d98b8'), frame = K.round('#5a6488', '#2a3050');
-    add(g, box(w + 0.16, 0.16, d + 0.16), frame, 0, 0.08, 0, 0.02); add(g, box(w + 0.16, 0.2, d + 0.16), frame, 0, h, 0, 0.02); for (const x of [-1, 1]) for (const z of [-1, 1]) add(g, box(0.14, h, 0.14), frame, x * w / 2, h / 2, z * d / 2, 0.016);
+    add(g, box(w + 0.16, 0.16, d + 0.16), frame, 0, 0.08, 0, 0.02); const roof = add(g, box(w + 0.16, 0.2, d + 0.16), frame, 0, h, 0, 0.02); for (const x of [-1, 1]) for (const z of [-1, 1]) add(g, box(0.14, h, 0.14), frame, x * w / 2, h / 2, z * d / 2, 0.016);
     const side = []; for (const k of [-1, 1]) for (let j = 1; j < 6; j++) side.push([k * w / 2, -d / 2 + j * d / 6]); for (const k of [-1, 1]) side.push([k * (w / 2 - 0.2), d / 2]); bars(K, g, side, h, steel);
     const door = group(g, -w / 2 + 0.34, 0.16, d / 2), dw = w - 0.68; bars(K, door, [1, 2, 3, 4, 5].map((j) => [j * dw / 6, 0]), h - 0.26, steel); for (const y of [0.05, h / 2 - 0.1, h - 0.36]) add(door, box(dw, 0.1, 0.1), frame, dw / 2, y, 0, 0.014); for (const x of [0, dw]) add(door, box(0.1, h - 0.3, 0.1), frame, x, h / 2 - 0.16, 0, 0.014);
     const lock = group(door, dw - 0.02, h / 2 - 0.1, 0.13), bow = group(lock, 0, 0.13, 0); add(lock, box(0.3, 0.27, 0.12), '#ffc62e', 0, 0, 0, 0.014); add(lock, K.ball(0.035, 10), '#3a2a10', 0, 0.02, 0.06); add(lock, box(0.025, 0.08, 0.02), '#3a2a10', 0, -0.04, 0.062); add(bow, new T.TorusGeometry(0.09, 0.026, 8, 18, Math.PI), '#cfd9e0', 0, 0.02, 0, 0.01);
     const lamp = K.still(add(g, K.ball(0.09, 14), bright('#ff3a3a'), w / 2 - 0.2, h + 0.2, d / 2)), name = K.label(g, K.paint(320, 96, (c) => { c.fillStyle = '#1b2036'; c.fillRect(0, 0, 320, 96); c.strokeStyle = beast.color; c.lineWidth = 10; c.strokeRect(5, 5, 310, 86); K.words(c, beast.name, 160, 50, 54, beast.color); }), 1.3, 0.39, 0, h + 0.38, d / 2 + 0.02); name.rotation.y = 0;
     const stubs = group(g, -w / 2 + 0.34, 0.16, d / 2); stubs.visible = false; for (let j = 1; j < 6; j++) for (const up of [0, 1]) { const q = 0.22 + ((j * 7 + up * 5) % 4) * 0.13, s = group(stubs, j * dw / 6, up ? h - 0.28 : 0, 0); s.rotation.set((up ? -1 : 1) * (0.35 + (j % 3) * 0.22), 0, (j - 3) * 0.13 * (up ? 1 : -1)); add(s, K.tube(0.045, 0.045, q, 8), '#8d98b8', 0, (up ? -1 : 1) * q / 2, 0, 0.008); }
-    return { g, door, lock, bow, lamp, x: cageX(i), smash(on) { door.visible = !on; stubs.visible = on; if (on) lamp.material.color.set('#5dff7a'); }, set(open, locked) { door.rotation.y = -open * 1.75; bow.rotation.z = locked ? 0 : 0.75; bow.position.set(locked ? 0 : 0.02, locked ? 0.13 : 0.2, 0); lamp.material.color.set(locked ? '#ff3a3a' : '#5dff7a'); } };
+    return { g, roof, door, lock, bow, lamp, x: cageX(i), smash(on) { door.visible = !on; stubs.visible = on; if (on) lamp.material.color.set('#5dff7a'); }, set(open, locked) { door.rotation.y = -open * 1.75; bow.rotation.z = locked ? 0 : 0.75; bow.position.set(locked ? 0 : 0.02, locked ? 0.13 : 0.2, 0); lamp.material.color.set(locked ? '#ff3a3a' : '#5dff7a'); } };
   }
   function room(K, x0, { arena = false } = {}) {
     const { scene, group, add, box, tube, ball, spin, T, bright, still, paint, label, words, matte } = K, g = group(scene, x0, 0, 0), W = 9.4, BACK = -6.2, FRONT = arena ? 9 : 8, H = 5.6, deep = FRONT - BACK, mid = (FRONT + BACK) / 2;
@@ -358,5 +361,72 @@ globalThis.Lab = (() => {
     return { pose, draw: () => K.gl.render(scene, camera), ratio: (r) => K.gl.setPixelRatio(r), size: K.size, free: K.free, where(who) { const [o, y] = heads[who], p = o.localToWorld(v(0, y, 0)).project(camera); return [(p.x + 1) / 2, (1 - p.y) / 2]; } };
   }
 
-  return { v, escape, gorilla, doctor, monkey, alien, ufo, vial, room, cageX, CAGE, chain, MAKE, film };
+  /* ---------- 미니 컷신: 크라켄 탈출(krakenOut), 크라켄을 잡은 뒤의 드래곤 탈출(dragonOut) ----------
+     크라켄은 다리를 창살 사이로 빼고 납작해져서 빠져나오고, 드래곤은 날아올라 천장을 뚫는다. 둘은 시간표 하나를 나눠 쓴다: 크라켄은 DRAGON까지, 드래곤은 SHIFT부터 */
+  function breakout(K, who) {
+    const { T, scene, camera, group, add, ball, tube, bright, seg, ease, lerp, hemi, sun } = K, hash = (n) => { const q = Math.sin(n * 91.7) * 43758.5; return q - Math.floor(q); }, B = DATA.boss.beasts;
+    K.royal.value = 1; K.clouds.visible = K.sky.visible = false; scene.fog.color.set('#122a33'); scene.background = scene.fog.color; scene.fog.near = 20; scene.fog.far = 50;
+    hemi.groundColor.set('#5a7f92'); sun.color.set('#fff6e0'); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 });
+    const lab = room(K, 0), KX = cageX(1), DX = cageX(2), [kc, dc] = [lab.cages[1], lab.cages[2]], kr = kraken(K, B[1].color), dr = dragon(K, B[2].color), spider1 = spider(K, B[3].color);
+    lab.cages.forEach((c, i) => c.set(0, i > 0)); lab.cages[4].smash(true); spider1.mutate(1); spider1.root.position.set(cageX(3), 0.16, CAGE.z - 0.1); kr.root.rotation.order = dr.root.rotation.order = 'YXZ';
+    const sprite = (c, add2 = true) => { const m = new T.Sprite(new T.SpriteMaterial({ map: K.haloTex, color: c, blending: add2 ? T.AdditiveBlending : T.NormalBlending, depthWrite: false, transparent: true, fog: false })); scene.add(m); return m; }, blast = sprite('#ffffff'), flames = Array.from({ length: 34 }, (_, i) => sprite(['#ff5a1c', '#ff9d2e', '#ffe14a'][i % 3]));
+    // 창살 사이로 나오는 다리 네 개: 앞으로 뻗은 뒤 바닥을 짚는다
+    const gapX = (j) => (j + 0.5) * (CAGE.w - 0.68) / 6 - (CAGE.w - 0.68) / 2, hide = K.round('#5a6fe0', '#232a78'), feelers = [1, 4, 0, 5].map((j, n) => { const g = group(scene, KX + gapX(j), 0.75 + (n % 2) * 0.25, CAGE.z + 0.35); g.rotation.x = Math.PI / 2; const links = chain(K, g, 8, 0.1, 0.045, 0.34, hide, 0.014); links.forEach((l, i) => { if (i < 7) add(l, ball(0.04, 8), '#ffb0d0', 0, 0.17, 0.09 - i * 0.006).scale.z = 0.6; }); return { g, links, from: 2.5 + n * 0.42 }; });
+    const scraps = Array.from({ length: 34 }, (_, i) => add(scene, i % 3 ? new T.DodecahedronGeometry(0.06 + hash(i) * 0.1, 0) : tube(0.04, 0.04, 0.3 + hash(i) * 0.5, 8), i % 3 ? '#5a6488' : '#8d98b8', 0, 0, 0, 0.01)), smokes = Array.from({ length: 34 }, () => { const m = new T.Mesh(ball(1, 12), bright('#cfe6ea', { transparent: true, opacity: 0.5, depthWrite: false })); scene.add(m); return m; }), hoops = Array.from({ length: 4 }, () => { const m = new T.Mesh(new T.RingGeometry(0.86, 1, 56), bright('#ffffff', { transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false })); m.rotation.x = -Math.PI / 2; scene.add(m); return m; });
+
+    const ARMS = 2.3, SLIP = 4.7, POP = 6.5, DRAGON = 7.4, UP = 8.7, SKY = 9.5, DOWN = 12.2, LAND = 12.9, END_K = [0, -0.7], END_D = [0, -0.7], SHIFT = 5.4, sea = who === 'kraken', roof0 = dc.roof.position.clone();
+    const finale = (at) => [1e9, (k, t) => { const q = ease(seg(t, at, at + 1.6)); return [[0, lerp(1.9, 1.2, q), lerp(5, 3.4, q)], [0, lerp(1.9, 1.6, q), -1]]; }], SHOTS = sea ? [
+      [ARMS, (k) => [[KX + 0.6, 1.8, lerp(2, 0.9, k)], [KX + 0.1, 1.5, CAGE.z]]],
+      [SLIP, (k) => [[lerp(KX + 1.5, KX + 1, k), 1.5, lerp(-0.6, -0.1, k)], [KX, 1.15, -3.7]]],
+      [DRAGON, (k) => [[lerp(KX - 1.1, KX - 0.7, k), 1.5, lerp(0.7, 1.7, k)], [KX + 0.05, 1.2, -3.3]]],
+      finale(DRAGON),
+    ] : [
+      [DRAGON, (k) => [[lerp(-0.9, -0.5, k), 1.7, lerp(1.2, 0.2, k)], [DX, 1.5, CAGE.z]]],
+      [SKY, (k) => [[DX + 1.1, 1, lerp(-0.4, 1.4, ease(k))], [DX, lerp(1.4, 2.5, ease(seg(k, 0.55, 0.9))), CAGE.z]]],
+      [DOWN, (k) => [[lerp(1.5, 0.9, k), 0.9, lerp(1.6, 2.1, k)], [0, lerp(3.5, 3.3, k), -2.6]]],
+      finale(DOWN),
+    ];
+    const puff = (i, x, y, z, age, life, size) => { const m = smokes[i]; if (age < 0 || age > life) return; m.visible = true; const a = i * 2.4, q = age / life, far = (0.4 + hash(i) * 1.4) * (1 - (1 - q) ** 2); m.position.set(x + Math.cos(a) * far, y + 0.2 + hash(i + 3) * 0.8 * q, z + Math.sin(a) * far); m.scale.setScalar(size * (0.6 + hash(i + 7) * 0.7) * Math.sin(Math.PI * Math.min(1, 0.25 + q * 0.75)) + 0.001); };
+    const ring = (i, x, z, age, size, c) => { const m = hoops[i]; if (age < 0 || age > 0.6) return; m.visible = true; m.position.set(x, 0.07, z); m.scale.setScalar(size * (1 - (1 - age / 0.6) ** 3) + 0.01); m.material.color.set(c); m.material.opacity = (1 - age / 0.6) * 0.9; };
+    const burst = (at, t, x, y, z, size) => { const a = t - at; if (a < 0 || a > 0.35) return; blast.visible = true; blast.position.set(x, y, z); blast.scale.setScalar(size * (0.5 + a * 2)); blast.material.opacity = 1 - a / 0.35; };
+
+    const roarK = (t) => (t > 10 && t < 12 ? Math.min(1, (t - 10) * 5, (12 - t) * 5) : 0);
+    function drake(t) {
+      const crouch = ease(seg(t, UP - 0.75, UP - 0.12)) * (1 - seg(t, UP - 0.1, UP)), rise = seg(t, UP - 0.1, UP + 0.45), fly = t > UP - 0.1 && t < LAND, sink = ease(seg(t, DOWN, LAND)), high = 3.2 * (1 - (1 - rise) ** 2) * (1 - sink), breath = roarK(t), sit = t > LAND ? Math.exp(-(t - LAND) * 6) * Math.cos((t - LAND) * 16) : 0;
+      dr.mutate(t > 1.3 ? 1 : 0); dr.glow.material.opacity = t > 1.3 ? 0.3 : 0; dr.idle(t, t > LAND ? 0.5 : 0.1); const over = ease(seg(t, UP + 0.35, SKY));
+      dr.root.position.set(lerp(DX, END_D[0], sink), 0.16 * (1 - rise) + high + (fly && rise === 1 ? Math.sin(t * 6) * 0.12 * (1 - sink) : 0), lerp(lerp(CAGE.z - 0.1, -2.9, over), END_D[1], sink)); dr.root.rotation.set(0, t > DOWN ? -0.15 * sink : 0, 0); dr.root.scale.set(1 + 0.12 * crouch + 0.1 * sit, 1 - 0.25 * crouch - 0.15 * sit, 1 + 0.12 * crouch).multiplyScalar(lerp(1, 1.15, sink));
+      if (t > DRAGON && t < LAND) { const open = ease(seg(t, DRAGON + 0.2, DRAGON + 0.8)); dr.flap(Math.sin(t * (fly ? 15 : 6)), fly ? 1.25 : 0.72 * open + 0.1, 1); dr.body.rotation.x = fly ? -0.15 : 0; } else dr.body.rotation.x = 0;
+      if (breath) { dr.neck.rotation.x = -0.1; dr.head.rotation.set(0.75, Math.sin(t * 2.4) * 0.5, 0); dr.jaw.rotation.x = 0.75; dr.root.updateMatrixWorld(true); const p = dr.mouth.getWorldPosition(v(0, 0, 0)), d = v(0, 0.02, 1).transformDirection(dr.mouth.matrixWorld); flames.forEach((m, i) => { const q = (t * 1.9 + i / flames.length) % 1, w = q * 0.55; m.visible = true; m.position.copy(p).addScaledVector(d, q * 3.1 + 0.15).add(v(Math.sin(i * 7 + t * 9) * w, Math.cos(i * 5 + t * 8) * w, 0)); m.scale.setScalar((0.35 + q * 1.5) * breath); m.material.opacity = (1 - q) * 0.95; }); }
+    }
+    function rest(t, crouch, age) {
+      // 천장이 터진다
+      const k2 = Math.max(0, age); dc.roof.visible = true; dc.roof.position.copy(roof0); dc.roof.rotation.set(0, 0, 0); if (age > 0) { dc.roof.position.set(roof0.x + 5.5 * k2, Math.max(0.15, roof0.y + 7.5 * k2 - 8 * k2 * k2), roof0.z + 2.2 * Math.min(k2, 1.3)); const s = Math.min(k2, 1.3); dc.roof.rotation.set(s * 4, s, -s * 5); if (k2 > 1.3) dc.roof.visible = t < SKY || t > 1e8; }
+      else if (crouch) dc.roof.position.y += Math.sin(t * 60) * 0.015;
+      if (age > 0) { burst(UP, t, DX, CAGE.h + 0.2, CAGE.z + 0.6, 7); ring(1, DX, CAGE.z + 1.6, age, 5, '#ffffff'); for (let i = 12; i < 34; i++) puff(i, DX, i % 2 ? 2.4 : 0, CAGE.z + 0.8, age, 1.1, 0.55); scraps.forEach((m, i) => { const a = hash(i) * 6.283, sp = 1 + hash(i + 9) * 3.2, s = Math.min(age, 1.15), h = CAGE.h + (2 + hash(i + 2) * 3) * age - 8 * age * age; m.visible = true; m.position.set(DX + Math.cos(a) * sp * s, Math.max(0.07, h), Math.max(BACKSTOP, CAGE.z + 0.8 + Math.sin(a) * sp * s)); m.rotation.set(s * 9 + i, s * 6, i); }); }
+    }
+    function pose(t0) {
+      const t = sea ? t0 : t0 + SHIFT, si = SHOTS.findIndex((s) => t < s[0]), from = si ? SHOTS[si - 1][0] : sea ? 0 : SHIFT, [eye, look] = SHOTS[si][1](Math.min(1, seg(t, from, SHOTS[si][0])), t), dark = si === 0, alarm = 0.5 + 0.5 * Math.sin(t * 9);
+      K.time.value = t; lab.tick(t); spider1.idle(t, 0.2); for (const m of [...smokes, ...hoops, ...scraps, ...flames]) m.visible = false; blast.visible = false;
+      kc.lamp.material.color.set(alarm > 0.5 ? '#ff3a3a' : '#5a0d0d'); dc.lamp.material.color.set(alarm > 0.5 ? '#ff3a3a' : '#5a0d0d');
+      // 크라켄. 드래곤 편에서는 이미 잡혀서 없다
+      kr.root.visible = sea; const slip = ease(seg(t, SLIP + 0.3, POP)), pop = t - POP, thin = seg(t, SLIP, SLIP + 0.55) * (pop < 0 ? 1 : 0), jig = pop > 0 ? Math.exp(-pop * 4) * Math.cos(pop * 17) : 0, walkK = ease(seg(t, DRAGON, DRAGON + 1));
+      kr.mutate(t > 0.9 ? 1 : 0); kr.glow.material.opacity = t > 0.9 ? 0.3 : 0; kr.idle(t, t > DRAGON + 0.8 ? 0.75 : t > ARMS && t < DRAGON ? 0.35 : 0.1);
+      kr.root.position.set(lerp(KX + 0.15 * thin, END_K[0], walkK), 0.16 * (1 - slip), lerp(lerp(CAGE.z - 0.15, -2.5, slip), END_K[1], walkK)); kr.root.scale.set((1 - 0.84 * thin) * (1 - 0.35 * jig), (1 + 0.28 * thin) * (1 + 0.45 * jig), (1 + 0.15 * thin) * (1 - 0.35 * jig)).multiplyScalar(lerp(1, 1.15, walkK)); if (thin) kr.root.rotation.z = Math.sin(t * 22) * 0.03 * (1 - slip);
+      feelers.forEach(({ g, links, from: at }, n) => { g.visible = false; if (!sea) return; const out = ease(seg(t, at, at + 0.55)), gone = 1 - seg(t, POP - 0.25, POP); g.visible = out > 0 && gone > 0; if (!g.visible) return; g.scale.set(1, Math.max(0.01, out * gone), 1); g.position.z = lerp(CAGE.z + 0.35, CAGE.z + 1.2, slip); const plant = ease(seg(t, at + 0.35, at + 0.95)); links.forEach((l, j) => { l.rotation.set((j === 3 ? 0.55 : j > 3 ? 0.1 : j ? -0.02 : 0.1) * plant + Math.sin(t * 7 + n * 2 - j * 0.7) * 0.13 * (1 - plant * 0.6), 0, Math.sin(t * 5 + n * 1.7 - j * 0.6) * 0.1); }); });
+      if (sea && pop > 0) { for (let i = 0; i < 12; i++) puff(i, KX + 0.1, 0, -2.5, pop, 0.7, 0.4); ring(0, KX + 0.1, -2.5, pop, 3, B[1].color); burst(POP, t, KX + 0.1, 1.2, -2.2, 3); }
+      // 드래곤. 크라켄 편에서는 케이지 안에 그대로 있다
+      const age = sea ? -1 : t - UP; if (sea) { dr.mutate(0); dr.idle(t, 0.05); dr.root.position.set(DX, 0.16, CAGE.z - 0.1); } else drake(t);
+      const crouch = sea ? 0 : ease(seg(t, UP - 0.75, UP - 0.12)) * (1 - seg(t, UP - 0.1, UP)), breath = sea ? 0 : roarK(t);
+      rest(t, crouch, age);
+      const hit = t - (sea ? DRAGON + 1 : LAND); if (hit > 0) { for (let i = 0; i < 14; i++) puff(i, 0, 0, END_D[1], hit, 0.7, 0.35); ring(2, 0, END_D[1], hit, 4, B[sea ? 1 : 2].color); ring(3, 0, END_D[1], hit - 0.15, 6, '#ffffff'); }
+      const jolt = (age > 0 ? Math.exp(-age * 4) * 0.14 : 0) + crouch * 0.012 + breath * 0.02 + (hit > 0 ? Math.exp(-hit * 6) * 0.08 : 0) + (sea && pop > 0 ? Math.exp(-pop * 7) * 0.05 : 0);
+      // 세로 화면에서는 뒤로 물러난다
+      const narrow = Math.max(1, 0.95 / camera.aspect), wideShot = si === SHOTS.length - 1, off = wideShot ? (narrow - 1) * 2.2 : (narrow - 1) * 0.9; camera.position.set(eye[0] + Math.sin(t * 71) * jolt, eye[1] + Math.cos(t * 83) * jolt + (wideShot ? off * 0.12 : 0), Math.min(7.8, eye[2] + off)); camera.lookAt(look[0], look[1], look[2]); camera.rotateZ(Math.sin(t * 53) * jolt * 0.25);
+      hemi.color.set(dark && alarm > 0.5 ? '#ffb0a8' : '#dffff6'); hemi.intensity = dark ? 0.55 + 0.15 * alarm : 0.84; sun.intensity = dark ? 0.35 : 0.6; sun.target.position.set(look[0], 0, -2); sun.position.set(look[0] - 4, 12, 5);
+    }
+    const BACKSTOP = -5.9, heads = { kraken: [kr.head, 1.45], dragon: [dr.head, 0.6] };
+    return { pose, draw: () => K.gl.render(scene, camera), ratio: (r) => K.gl.setPixelRatio(r), size: K.size, free: K.free, where(who) { const [o, y] = heads[who], p = o.localToWorld(v(0, y, 0)).project(camera); return [(p.x + 1) / 2, (1 - p.y) / 2]; } };
+  }
+
+  return { v, krakenOut: (K) => breakout(K, 'kraken'), dragonOut: (K) => breakout(K, 'dragon'), escape, gorilla, doctor, monkey, alien, ufo, vial, room, cageX, CAGE, chain, MAKE, film };
 })();
