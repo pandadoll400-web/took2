@@ -55,6 +55,13 @@ globalThis.Cutscene = (() => {
       sound: [[0.3, 160, 120, 160, 120, 160], [1.45, 400, 900], [2.5, 90, 60], [3.2, 392, 440, 494, 523], [4.4, 440, 494, 523, 587], [6.2, 98, 92], [7, 130, 98, 82], [8.15, 1600, 2400], [8.65, 700, 500, 350], [9.3, 160, 120, 160, 120, 160, 120], [10.5, 160, 120, 160, 120, 160], [11.75, 500, 900], [12.25, 90],
         ...[12.95, ...[0, 1, 2, 3].flatMap((i) => [13.65 + i * 0.75, 14.145 + i * 0.75]), 16.66].map((at, i) => [at, 2300 - (i % 3) * 260, 1500]), ...[0, 1, 2, 3].map((i) => [13.86 + i * 0.75, 700, 380]), [17.8, 500, 900, 500, 900, 500, 900], [19.2, 110, 70], [19.95, 400, 300, 200], [20.95, 80, 60], [21.6, 330, 350, 330, 350], [22, 523, 659, 784, 1047]].sort((a, b) => a[0] - b[0]),
     },
+    // 왕관 편: 검을 뽑은 검사 → 추격 → 초록 지형의 난투 → 꿀에 미끄러진다 → 왕관 → 고릴라와 섬력일섬 → 미친 박사 → 흑화한 꿀단지
+    crown: {
+      end: 38.6, warm: [4, 7.2, 7.9, 9.3, 12.3, 14.1, 16, 18.5, 21, 22.9, 23.8, 25.3, 28, 31.5, 32.2, 34.3, 36.2], flashes: [1.5, 6.5, 14.05, 25.15, 27, 34.15], title: [[23.38, 25.1, '섬력일섬!!'], [36.9, 99, '다음 편에 계속...']],
+      lines: [[1.9, 2.25, 'boss', '내 검!!'], [2.3, 3, 'farmer', '또 왔어?!'], [3.3, 4.7, 'boss', '이번엔 안 놓친다!'], [5, 6.4, 'farmer', '살려 줘!!'], [6.7, 7.45, 'mob', '넌 또 뭐야?!'], [12.1, 12.85, 'boss', '으악, 꿀?!'], [13.05, 13.9, 'farmer', '이제 내 차례다!'], [15.3, 16.7, 'farmer', '위에 뭔가 빛나!'], [18.45, 18.98, 'farmer', '내가 왕이다!'], [21.05, 21.34, 'farmer', '헉...'], [22.3, 23.25, 'farmer', '섬력...'], [26.4, 26.98, 'farmer', '끝이다.'], [27.4, 29.6, 'farmer', '집에 가자, 꿀단지야'], [30.15, 31.25, 'doc', '드디어 완성이다!'], [31.4, 32.6, 'doc', '앗, 내 물약!!'], [34.5, 35.6, 'honey', '크크크크...'], [36, 36.75, 'honey', '왕관은 내 거다!'], [36.95, 38, 'farmer', '내 왕관!!']],
+      sound: [[0.2, 110, 0, 110, 0, 110], [1.5, 300, 900, 1800], [2.3, 700, 500, 350], [3.1, 330, 392, 330, 392, 330, 392], [4.8, 330, 392, 440, 392, 330, 392], [6.6, 160, 120, 160, 120], ...Array.from({ length: 16 }, (_, i) => [7.55 + i * 0.25, ...(i % 3 ? [2200 - (i % 4) * 250, 1400] : [140, 90])]), [12.05, 400, 800, 1200, 800, 400], [12.9, 90, 60], [13.55, 400, 900], [14.05, 2400, 900, 100], [14.5, 523, 659, 784], [15.1, 392, 440, 494, 523, 587, 659], [17.5, 784, 988, 1175], [18.3, 1047, 1319, 1568, 2093], [19.2, 523, 494, 440, 392],
+        ...[0, 1, 2, 3, 4].map((i) => [20.55 + i * 0.12, 80, 55]), [21.35, 130, 90, 130, 90, 130, 90], [22.4, 200, 260, 330, 420, 530, 660, 830], [23.35, 2600, 1900, 2600, 1900, 2600, 1900, 2600], [24.95, 3000], [25.15, 90, 60, 45], [25.5, 1200, 700, 300], [26.4, 523, 784, 1047], [27.2, 523, 587, 659, 784, 659, 784], [30.1, 400, 500, 400, 500, 400], [31.3, 700, 400, 200], [31.95, 1900, 2500, 300], [32.8, 120, 140, 160, 190, 220, 260], [34.15, 70, 50, 45], [34.6, 196, 185, 196, 185, 196], [35.95, 1200, 600], [36.3, 330, 311, 294, 277, 262], [37, 262, 247, 233, 220]].sort((a, b) => a[0] - b[0]),
+    },
   };
 
   function build(canvas, kind) {
@@ -540,8 +547,19 @@ globalThis.Cutscene = (() => {
     }
     const puff = (i, x, z, age, q = 1) => { const m = dust[i]; m.visible = age > 0 && age < 0.6; m.position.set(x, 0.12 + age * 0.6, z); m.scale.setScalar((0.5 + age * 2) * q); m.material.opacity = 0.6 * (1 - age / 0.6); };
 
+    // 성난 농부 네 명: 가로로 서면 맵 폭이 꽉 찬다
+    const makeMob = () => ['#7d3b26', '#5b3a2a', '#8a4a1c', '#6a2f3a'].map((col, i) => {
+      const f = makeFarmer(col, '#2b2622', '#b98a2e', '#dcb04a', '#a3241c'); f.root.scale.setScalar(1.62);
+      f.brows.forEach((b, k) => { b.scale.set(2.4, 1.6, 1); b.position.set((k ? 1 : -1) * 0.12, 0.385, 0.325); b.rotation.z = Math.PI / 2 + (k ? 1 : -1) * 0.5; });
+      const red = round('#ff9d78', '#c9472f'); f.head.children[0].material = red; for (const k of [-1, 1]) add(f.head, pill(0.045, 0.12), '#4a2412', k * 0.075, 0.225, 0.335).rotation.z = Math.PI / 2 + k * 0.35; // 콧수염
+      const fork = group(f.arms[1], 0, -f.arms[1].len, 0); add(fork, tube(0.028, 0.028, 1.7, 8), '#6b4226', 0, 0.25, 0, 0.012); const cross = add(fork, box(0.36, 0.045, 0.045), '#d5dde6', 0, 1.1, 0, 0.01); for (const x of [-0.16, 0, 0.16]) add(fork, tube(0.008, 0.024, 0.36, 8), '#d5dde6', x, 1.3, 0, 0.01); cross.castShadow = true;
+      f.head.traverse((m) => { m.castShadow = m.receiveShadow = false; }); f.fork = fork; f.lane = -3.12 + i * 2.08;
+      const steam = [-1, 1].map((k) => { const m = new T.Mesh(ball(0.12, 10), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true })); f.head.add(m); m.side = k; return m; }); f.steam = steam;
+      return f;
+    });
+
     /* ---------- 성난 농부 편에만 나오는 것 ---------- */
-    const cast = isRaid ? makeRaid() : kind === 'duel' ? makeDuel() : null;
+    const cast = isRaid ? makeRaid() : kind === 'duel' || kind === 'crown' ? makeDuel() : null;
     function makeRaid() {
       // 게임 맵의 나머지 지형 7개를 위로 잇는다
       const DEEP = 660 / 48, zoneZ = (i) => EDGE + 15.7 + (i - 1) * DEEP, crownGeo = new T.LatheGeometry(shape.getPoints(40), 40);
@@ -610,16 +628,7 @@ globalThis.Cutscene = (() => {
 
       const bulls = Array.from({ length: 9 }, (_, i) => makeBull(...[['#7a4426', '#43210f'], ['#3b2f3a', '#1b141c'], ['#a5673a', '#5e3417']][i % 3]));
 
-      // 성난 농부 네 명: 가로로 서면 맵 폭이 꽉 찬다
-      const mob = ['#7d3b26', '#5b3a2a', '#8a4a1c', '#6a2f3a'].map((col, i) => {
-        const f = makeFarmer(col, '#2b2622', '#b98a2e', '#dcb04a', '#a3241c'); f.root.scale.setScalar(1.62);
-        f.brows.forEach((b, k) => { b.scale.set(2.4, 1.6, 1); b.position.set((k ? 1 : -1) * 0.12, 0.385, 0.325); b.rotation.z = Math.PI / 2 + (k ? 1 : -1) * 0.5; });
-        const red = round('#ff9d78', '#c9472f'); f.head.children[0].material = red; for (const k of [-1, 1]) add(f.head, pill(0.045, 0.12), '#4a2412', k * 0.075, 0.225, 0.335).rotation.z = Math.PI / 2 + k * 0.35; // 콧수염
-        const fork = group(f.arms[1], 0, -f.arms[1].len, 0); add(fork, tube(0.028, 0.028, 1.7, 8), '#6b4226', 0, 0.25, 0, 0.012); const cross = add(fork, box(0.36, 0.045, 0.045), '#d5dde6', 0, 1.1, 0, 0.01); for (const x of [-0.16, 0, 0.16]) add(fork, tube(0.008, 0.024, 0.36, 8), '#d5dde6', x, 1.3, 0, 0.01); cross.castShadow = true;
-        f.head.traverse((m) => { m.castShadow = m.receiveShadow = false; }); f.fork = fork; f.lane = -3.12 + i * 2.08;
-        const steam = [-1, 1].map((k) => { const m = new T.Mesh(ball(0.12, 10), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true })); f.head.add(m); m.side = k; return m; }); f.steam = steam;
-        return f;
-      });
+      const mob = makeMob();
 
       // 신화 캐릭터 눈결정
       const flake = group(scene), glass = round('#c9f1ff', '#2f97e0'), spinner = group(flake);
@@ -1008,26 +1017,267 @@ globalThis.Cutscene = (() => {
         // 부딪친 순간의 불꽃
         const last = t < HIT ? clashes.filter((c) => c[0] <= t).pop() : null, age = last ? t - last[0] : 9;
         if (age < 0.6) {
-          const P = world(last[0], ...last[1]), pw = last[2]; sparks.visible = true;
-          shot.forEach(([v, life], i) => { const k = age / (life * pw); o3.position.copy(P).addScaledVector(v, age * 0.75 * pw * (1 - age * 0.5)); o3.position.y -= age * age * 5; const q = k < 1 && o3.position.y > 0 ? 1 - k : 0; o3.quaternion.setFromUnitVectors(UP, w2.set(v.x, v.y - age * 9, v.z).normalize()); o3.scale.set(0.028 * q, 0.24 * q, 0.028 * q); o3.updateMatrix(); sparks.setMatrixAt(i, o3.matrix); }); sparks.instanceMatrix.needsUpdate = true;
-          const f = age / (0.16 * pw); if (f < 1) { burst.visible = true; burst.position.copy(P); burst.scale.setScalar((1.1 + f * 0.7) * pw); burst.material.rotation = last[0] * 7; burst.material.opacity = 1 - f * f; }
-          const h = age / 0.3; if (h < 1) { hoop.visible = true; hoop.position.copy(P); hoop.scale.setScalar(0.15 + h * 1.3 * pw); hoop.material.opacity = 0.8 * (1 - h); }
+          flare(world(last[0], ...last[1]), age, last[2], last[0] * 7);
         }
         if (t >= HIT && t < HIT + 0.2) { burst.visible = true; const f = (t - HIT) / 0.2; burst.position.set(land.p.x, 0.72, POT[1] - 0.6); burst.scale.setScalar(1.6 + f); burst.material.opacity = 1 - f; }
 
         const i = SHOTS.findIndex((q) => t < q[0]), [pos, look, jolt] = SHOTS[i][1](t, seg(t, i ? SHOTS[i - 1][0] : 0, SHOTS[i][0]));
-        shoot(pos, look, t, jolt + Math.max(0, 1 - age * 7) * 0.05 * (last?.[2] || 0)); sun.target.position.y = pb.y - 1; sun.position.set(pb.x + (pos[0] - look[0]) * 0.5 - 4, pb.y + 11, pb.z + (pos[2] > look[2] ? 6 : -6)); // 카메라 쪽에서 비춘다
+        const hurry = Math.max(t > 0.5 && t < 2 ? 0.45 : 0, t > 9.05 && t < 11.6 ? 0.4 : 0, age < 0.3 ? 0.85 * (1 - age / 0.3) : 0, t > 18.05 && t < 18.85 ? 0.7 : 0);
+        lens(pos, look, t, jolt + Math.max(0, 1 - age * 7) * 0.05 * (last?.[2] || 0), hurry);
+      }
+      // 부딪친 곳(P)의 불꽃, 번쩍임, 퍼지는 고리. pw = 세기
+      function flare(P, age, pw, spinBy) {
+        if (age < 0 || age >= 0.6) return;
+        sparks.visible = true;
+        shot.forEach(([v, life], i) => { const k = age / (life * pw); o3.position.copy(P).addScaledVector(v, age * 0.75 * pw * (1 - age * 0.5)); o3.position.y -= age * age * 5; const q = k < 1 && o3.position.y > 0 ? 1 - k : 0; o3.quaternion.setFromUnitVectors(UP, w2.set(v.x, v.y - age * 9, v.z).normalize()); o3.scale.set(0.028 * q, 0.24 * q, 0.028 * q); o3.updateMatrix(); sparks.setMatrixAt(i, o3.matrix); }); sparks.instanceMatrix.needsUpdate = true;
+        const f = age / (0.16 * pw); if (f < 1) { burst.visible = true; burst.position.copy(P); burst.scale.setScalar((1.1 + f * 0.7) * pw); burst.material.rotation = spinBy; burst.material.opacity = 1 - f * f; }
+        const h = age / 0.3; if (h < 1) { hoop.visible = true; hoop.position.copy(P); hoop.scale.setScalar(0.15 + h * 1.3 * pw); hoop.material.opacity = 0.8 * (1 - h); }
+      }
+      // 카메라 마무리: 조명, 세로 화면, 집중선
+      function lens(pos, look, t, jolt, hurry) {
+        shoot(pos, look, t, jolt); sun.target.position.y = pb.y - 1; sun.position.set(pb.x + (pos[0] - look[0]) * 0.5 - 4, pb.y + 11, pb.z + (pos[2] > look[2] ? 6 : -6)); // 카메라 쪽에서 비춘다
         const lift = camera.aspect < 0.8 ? 0.11 : 0; camera.setViewOffset(camera.aspect, 1, 0, -lift, camera.aspect, 1); // 세로 화면은 빈 바닥 대신 위쪽을 더 보여 준다
         if (hoop.visible) hoop.quaternion.copy(camera.quaternion);
-        const hurry = Math.max(t > 0.5 && t < 2 ? 0.45 : 0, t > 9.05 && t < 11.6 ? 0.4 : 0, age < 0.3 ? 0.85 * (1 - age / 0.3) : 0, t > 18.05 && t < 18.85 ? 0.7 : 0);
         rush.visible = hurry > 0; rush.material.opacity = hurry; const high = 2 * Math.tan(camera.fov * Math.PI / 360); rush.position.y = lift * high; rush.scale.set(high * camera.aspect * 1.42, high * 1.42, 1); rush.rotation.z = Math.floor(t * 18) * 2.1; if (Math.abs(camera.aspect - 1) > 0.2) rush.rotation.z = Math.floor(t * 18) % 2 * Math.PI;
       }
+      /* ---------- 왕관 편(검사 편의 다음 이야기) ---------- */
+      function makeCrown() {
+        const mob = makeMob(), third = makeBull('#a5673a', '#5e3417'), hash = (n) => { const q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); }, v = (x, y, z) => new T.Vector3(x, y, z);
+        mob.forEach((f) => f.root.scale.setScalar(1.12));
+
+        // 왕관과 2층 받침대
+        const crownGold = matte('#ffc62e', { emissive: '#7a4a00', side: T.DoubleSide }), king = group(scene); king.rotation.order = 'YXZ';
+        add(king, new T.CylinderGeometry(0.33, 0.315, 0.13, 30, 1, true), crownGold, 0, 0.06, 0); for (const y of [0, 0.125]) add(king, new T.TorusGeometry(0.325, 0.026, 8, 32), crownGold, 0, y, 0, 0.01).rotation.x = Math.PI / 2;
+        for (let i = 0; i < 6; i++) { const a = i * 1.0472, x = Math.sin(a) * 0.33, z = Math.cos(a) * 0.33; add(king, new T.ConeGeometry(0.1, 0.24, 12), crownGold, x, 0.24, z, 0.012); add(king, ball(0.045, 12), i % 2 ? '#ff3d5a' : '#4fd0ff', x, 0.38, z, 0.01); add(king, new T.OctahedronGeometry(0.045, 0), i % 2 ? '#4fd0ff' : '#ff3d5a', x * 1.04, 0.065, z * 1.04); }
+        const stand = group(castle, 0, TOP, -20.4); add(stand, box(1.1, 0.2, 1.1), gold, 0, 0.1, 0, 0.014); add(stand, tube(0.3, 0.36, 0.8, 24), marble, 0, 0.55, 0); add(stand, box(0.8, 0.14, 0.8), gold, 0, 0.98, 0, 0.014); const pad = add(stand, pill(0.16, 0.34), '#b3202d', 0, 1.1, 0, 0.012); pad.rotation.z = Math.PI / 2; pad.scale.set(1, 1, 1.9); const beams = group(stand); halo(beams, 1.35, 2.3);
+        const wear = (f, y = 0.72, tilt = 0) => { f.head.updateWorldMatrix(true, false); king.visible = true; king.position.copy(f.head.localToWorld(w1.set(0, y, -0.02))); f.head.getWorldQuaternion(king.quaternion); king.rotateX(-0.08 + tilt); king.scale.setScalar(1); };
+
+        // 흉악한 고릴라
+        function makeGorilla(i) {
+          const root = group(scene), body = group(root, 0, 0.95, 0), fur = round(['#3a3644', '#433a3a', '#2f3542'][i % 3], '#15121c'), furS = ['#3a3644', '#433a3a', '#2f3542'][i % 3], hide2 = round('#857c8c', '#514a5c');
+          add(body, ball(0.62, 28), fur, 0, 0.1, 0, 0.03).scale.set(1.18, 1.08, 0.88); add(body, ball(0.5, 24), fur, 0, -0.36, -0.02, 0.026).scale.set(1.05, 0.8, 0.9); for (const k of [-1, 1]) add(body, ball(0.27, 20), hide2, k * 0.23, 0.2, 0.4).scale.set(1, 0.85, 0.55); add(body, ball(0.3, 18), hide2, 0, -0.2, 0.34).scale.set(1, 0.9, 0.5);
+          const head = group(body, 0, 0.72, 0.26); add(head, ball(0.38, 26), fur, 0, 0.05, 0, 0.026); add(head, ball(0.24, 20), fur, 0, 0.35, -0.08, 0.022).scale.set(0.9, 1, 1.1); const jaw = group(head, 0, -0.1, 0.2); add(jaw, ball(0.27, 22), hide2, 0, 0, 0, 0.02).scale.set(1.1, 0.78, 0.85);
+          const maw = add(jaw, ball(0.17, 18), '#3a0d16', 0, -0.05, 0.17); maw.castShadow = false; for (const k of [-1, 1]) { add(jaw, ball(0.03, 8), '#17121f', k * 0.07, 0.11, 0.2); add(jaw, new T.ConeGeometry(0.035, 0.13, 10), '#fff6df', k * 0.09, -0.02, 0.3, 0.008).rotation.x = Math.PI; add(jaw, new T.ConeGeometry(0.03, 0.1, 10), '#fff6df', k * 0.06, -0.13, 0.29, 0.008); }
+          for (const k of [-1, 1]) { const e = still(add(head, ball(0.07, 14), bright('#ff2f1c'), k * 0.15, 0.1, 0.33)); e.scale.z = 0.5; still(add(head, ball(0.026, 8), bright('#fff3a0'), k * 0.15, 0.1, 0.37)); const b = add(head, pill(0.055, 0.2), furS, k * 0.15, 0.2, 0.33, 0.014); b.rotation.z = Math.PI / 2 + k * 0.45; add(head, ball(0.1, 14), hide2, k * 0.38, 0.06, 0, 0.014).scale.x = 0.5; }
+          if (i % 2 === 0) { const scar = add(head, pill(0.014, 0.26), '#e0596a', 0.17, 0.12, 0.385); scar.rotation.z = 0.35; }
+          const arms = [-1, 1].map((k) => { const a = group(body, k * 0.7, 0.38, 0.05); add(a, ball(0.27, 18), fur, 0, 0, 0, 0.024); add(a, pill(0.19, 0.62), fur, 0, -0.42, 0, 0.024); a.fist = add(a, ball(0.25, 18), hide2, 0, -0.92, 0.03, 0.02); return a; });
+          const legs = [-1, 1].map((k) => { const l = group(body, k * 0.3, -0.5, 0); add(l, pill(0.19, 0.18), fur, 0, -0.14, 0, 0.022); add(l, ball(0.2, 16), hide2, 0, -0.34, 0.1, 0.018).scale.set(1, 0.55, 1.4); return l; });
+          root.scale.setScalar(1.12); return { root, body, head, jaw, maw, arms, legs };
+        }
+        const apes = Array.from({ length: 5 }, (_, i) => makeGorilla(i)), RING = 2.55, HUB = 3, apeAt = (i) => { const a = -Math.PI / 2 + i * 1.2566; return [Math.cos(a) * RING, HUB + Math.sin(a) * RING]; };
+        const rage = (g, t, k) => { // 가슴을 두드리며 포효
+          const beat = Math.sin(t * 19); g.root.rotation.set(0, 0, 0); g.body.rotation.set(-0.1 * k, 0, beat * 0.04 * k); g.body.position.y = 0.95 + Math.abs(Math.sin(t * 9.5)) * 0.07 * k; g.head.rotation.set(-0.25 * k, 0, Math.sin(t * 5) * 0.08); g.maw.scale.set(1, 0.6 + 0.75 * k, 0.8);
+          g.arms.forEach((a, i) => { const q = i ? -1 : 1; a.rotation.set(lerp(-0.25, -1.5 + 0.3 * (i ? beat : -beat), k), 0, q * lerp(-0.25, 1.15, k)); a.scale.set(1, lerp(1, 0.78, k), 1); }); g.legs.forEach((l) => l.rotation.set(0, 0, 0));
+        };
+
+        // 미친 박사와 물약
+        const doc = person('#ffffff', '#c8d3e8', 0.36);
+        {
+          const { chest, head } = doc; add(chest, spin([[0.4, -0.2], [0.42, -0.2], [0.33, 0.1], [0.28, 0.34]], 26), '#f4f8ff', 0, 0, 0, 0.014); add(chest, box(0.09, 0.3, 0.04), '#d9304a', 0, 0.36, 0.25, 0.008); for (const y of [0.05, 0.2]) add(chest, ball(0.025, 8), '#3b4256', 0.12, y, 0.31);
+          for (const k of [-1, 1]) { add(head, new T.TorusGeometry(0.125, 0.035, 10, 26), '#4a3a2c', k * 0.14, 0.36, 0.33, 0.008); const lens2 = still(add(head, ball(0.118, 18), bright('#8dff5a'), k * 0.14, 0.36, 0.335)); lens2.scale.z = 0.35; add(head, ball(0.035, 10), '#17121f', k * 0.14 + 0.02 * k, 0.34 + 0.03 * k, 0.36); for (let i = 0; i < 4; i++) { const h = add(head, new T.ConeGeometry(0.11, 0.42, 10), '#f6f8ff', k * (0.33 + (i % 2) * 0.05), 0.26 + i * 0.13, -0.05 - (i % 2) * 0.06, 0.014); h.rotation.z = -k * (1.75 - i * 0.38); } const b = add(head, pill(0.03, 0.15), '#f6f8ff', k * 0.15, 0.53, 0.32, 0.01); b.rotation.z = Math.PI / 2 + k * 0.5; }
+          doc.grin = add(head, ball(0.12, 16), '#5a1020', 0, 0.13, 0.28); doc.grin.scale.set(1.25, 0.55, 0.5); const teeth = add(head, box(0.2, 0.035, 0.03), '#ffffff', 0, 0.155, 0.335); teeth.castShadow = false;
+        }
+        const flask = group(scene), potion = '#c02bff'; add(flask, spin([[0, 0], [0.19, 0.01], [0.21, 0.07], [0.07, 0.33], [0.07, 0.48], [0.095, 0.5]], 26), matte('#dff4ff', { transparent: true, opacity: 0.45, side: T.DoubleSide })); const brew = still(add(flask, spin([[0, 0.02], [0.175, 0.025], [0.19, 0.07], [0.11, 0.24], [0, 0.24]], 24), bright(potion))); const brewGlow = new T.Sprite(new T.SpriteMaterial({ map: haloTex, color: potion, blending: T.AdditiveBlending, depthWrite: false })); brewGlow.position.y = 0.15; brewGlow.scale.setScalar(1.1); flask.add(brewGlow);
+
+        // 흑화한 꿀단지: 재질을 통째로 바꾸고 빨간 눈과 송곳니를 켠다
+        const coats = []; honey.root.traverse((m) => { if (m.isMesh && m.material.isMeshLambertMaterial) { const h = m.material.color.getHexString(); coats.push([m, m.material, matte(h === new T.Color('#ffc928').getHexString() ? '#d01cff' : h === new T.Color('#fff3dc').getHexString() ? '#7d2a3a' : '#35124f', { emissive: h === new T.Color('#ffc928').getHexString() ? '#6a0a9a' : '#12031f' })]); } });
+        const evil = group(honey.head); for (const k of [-1, 1]) { const e = still(add(evil, ball(0.095, 16), bright('#ff2030'), k * 0.16, 0.42, 0.455)); e.scale.set(1.15, 0.8, 0.45); still(add(evil, ball(0.03, 8), bright('#fff0a0'), k * 0.15, 0.42, 0.5)); const b = add(evil, pill(0.035, 0.18), '#08020f', k * 0.17, 0.545, 0.46); b.rotation.z = Math.PI / 2 + k * 0.55; }
+        const grin = still(add(evil, ball(0.15, 18), '#1c0208', 0, 0.24, 0.45)); grin.scale.set(1.35, 0.6, 0.45); for (let i = 0; i < 5; i++) { const f = still(add(evil, new T.ConeGeometry(0.032, 0.085, 8), '#fff6df', (i - 2) * 0.065, 0.285 - Math.abs(i - 2) * 0.008, 0.505)); f.rotation.x = Math.PI; }
+        const aura = new T.Sprite(new T.SpriteMaterial({ map: haloTex, color: '#c030ff', blending: T.AdditiveBlending, depthWrite: false, transparent: true })); scene.add(aura);
+        const darken = (on) => { coats.forEach(([m, a, b]) => { m.material = on ? b : a; }); evil.visible = on; honey.mouth.visible = !on; };
+        const fume = Array.from({ length: 26 }, (_, i) => { const m = new T.Mesh(ball(0.2, 10), bright(i % 3 ? '#4a1466' : '#a626e0', { transparent: true, depthWrite: false })); scene.add(m); return m; });
+        const smoke = (x, y, z, t, k, size = 1) => fume.forEach((m, i) => { const q = (t * 0.9 + i / 26) % 1, a = i * 2.4 + t; m.visible = k > 0; m.position.set(x + Math.cos(a) * (0.35 + q * 0.5) * size, y + q * 2.3 * size, z + Math.sin(a) * (0.35 + q * 0.5) * size); m.scale.setScalar((0.5 + q * 1.3) * size * k); m.material.opacity = 0.62 * (1 - q) * k; });
+
+        // 검사 투구의 X 눈
+        const koEyes = [-1, 1].map((k) => { const g = group(knight.head, k * 0.12, 0.325, 0.44); for (const q of [-1, 1]) still(add(g, pill(0.014, 0.1), bright('#ffe14a'))).rotation.z = q * 0.785; return g; });
+
+        // 번개: 카메라를 보는 들쭉날쭉한 띠
+        const STEP = 16, makeBolt = (color) => { const geo = new T.BufferGeometry(), idx = []; geo.setAttribute('position', new T.BufferAttribute(new Float32Array((STEP + 1) * 6), 3)); for (let i = 0; i < STEP; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); geo.setIndex(idx); const m = new T.Mesh(geo, bright(color, { transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false })); m.renderOrder = 10; m.frustumCulled = false; scene.add(m); return m; };
+        const bolts = Array.from({ length: 30 }, (_, i) => makeBolt(i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffd400' : '#58b8ff')), eyeAt = v(0, 0, 0), side = v(0, 0, 0); let used = 0;
+        const zap = (A, B, width, jag, seed, k) => { if (used >= bolts.length || k <= 0) return; const m = bolts[used++]; m.visible = true; m.material.opacity = Math.min(1, k); const pos = m.geometry.attributes.position; w1.subVectors(B, A); side.subVectors(eyeAt, A).cross(w1).normalize();
+          for (let i = 0; i <= STEP; i++) { const q = i / STEP, bend = Math.sin(q * Math.PI) ** 0.5 * jag, w = width * Math.sin(Math.PI * (0.06 + q * 0.9)), r1 = (hash(seed + i * 3.1) - 0.5) * 2 * bend, r2 = (hash(seed + i * 7.7) - 0.5) * bend, x = lerp(A.x, B.x, q) + side.x * r1, y = lerp(A.y, B.y, q) + side.y * r1 + r2, z = lerp(A.z, B.z, q) + side.z * r1; pos.setXYZ(i * 2, x + side.x * w, y + side.y * w, z + side.z * w); pos.setXYZ(i * 2 + 1, x - side.x * w, y - side.y * w, z - side.z * w); } pos.needsUpdate = true; };
+        const shade = new T.Mesh(new T.PlaneGeometry(40, 40), bright('#000000', { transparent: true, depthTest: false, depthWrite: false, fog: false })); shade.renderOrder = 8; shade.position.z = -1.01; camera.add(shade);
+
+        const gooDrip = '#ffc21e', wipe = [...hide, ...mob.map((f) => f.root), third.root, king, stand, ...apes.map((g) => g.root), doc.root, flask, aura, ...fume, ...koEyes, ...bolts, shade];
+        const honeyAt = (x, y, z, turn, t, dead) => { // 쓰러진 꿀단지(dead) 또는 서 있는 꿀단지
+          honey.root.visible = true; honey.root.position.set(x, y, z); honey.root.rotation.set(0, turn, 0); honey.root.scale.setScalar(1); honey.hip.rotation.set(-0.5 * dead, 0, 0); honey.hip.position.y = lerp(0.3, 0.13, dead); honey.chest.scale.set(1, 1, 1); honey.legs.forEach((l, i) => l.rotation.set(-1.25 * dead, 0, (i ? 1 : -1) * 0.3 * dead)); honey.eyes.forEach((e) => { e.visible = dead < 0.5; e.scale.set(1, 1, 0.6); }); crosses.forEach((g) => { g.visible = dead >= 0.5; });
+          calm({ arms: honey.arms, root: { rotation: { set() {} } }, hip: { rotation: { set() {} }, scale: { setScalar() {} } } }); honey.arms.forEach((a, i) => a.rotation.set(0, 0, (i ? 1 : -1) * lerp(0.4, 1.5, dead))); honey.mouth.scale.set(1, 0.4, 0.4);
+        };
+        const kn = (x, y, z, turn, t, run = 0) => { walkOn(); calm(knight); act2(knight, x - CASTLE, y, z, turn, t); const a = t * 17; knight.hip.position.y += Math.abs(Math.sin(a)) * 0.08 * run; knight.chest.rotation.x = 0.2 * run; knight.legs.forEach((l, i) => l.rotation.set(Math.sin(a + i * Math.PI) * 0.95 * run, 0, 0)); knight.arms[0].rotation.set(Math.sin(a) * 0.8 * run, 0, -0.25); knight.arms[1].rotation.set(-0.4, 0, 0.25); };
+        const pool2 = (x, z, k) => { puddle.visible = k > 0; puddle.position.set(x - CASTLE, 0.03, z); puddle.scale.set(k, k * 0.8, 1); };
+        const drip = (p, d, t, n = 7) => { splashMat.color.set(gooDrip); for (let i = 0; i < n; i++) { const q = (t * 1.5 + i / n) % 1, m = drops[i]; m.visible = true; m.position.copy(p).addScaledVector(d, 0.4 + (i % 4) * 0.25); m.position.y = Math.max(0.04, m.position.y - q * q * 1.6); m.scale.set(0.8, 1.3, 0.8); } };
+        const stars = (x, y, z, t, k = 1) => dizzy.forEach((m, i) => { const a = t * 6 + i * 1.57; m.visible = k > 0; m.position.set(x + Math.cos(a) * 0.5, y, z + Math.sin(a) * 0.5); m.rotation.y = a; });
+        const wide = (f, k) => { f.eyes.forEach((e) => { e.scale.setScalar(1 + 0.45 * k); e.scale.z = 0.5; }); }, hitAt = (times, t) => { let a = 9, n = -1; times.forEach((q, i) => { if (q <= t) { a = t - q; n = i; } }); return [a, n]; };
+
+        /* 초록 지형의 자리: 게임 화면처럼 -z 쪽에서 본다(화면 왼쪽이 +x) */
+        const MID = [0.9, -2.6], SLIP = 12.05, SLAM = 14.05, DRAW = 23.35, LEG = 0.13, BOOM = 25.15, STOP = [0, 6.3], BREAK = 31.95, EVIL = 34.15, GRAB = 35.95;
+        const legsAt = (() => { const out = [v(CASTLE, 0.8, HUB)]; [0, 2, 4, 1, 3].forEach((i) => { const [x, z] = apeAt(i); out.push(v(CASTLE + x * 1.22, 0.9, HUB + (z - HUB) * 1.22)); }); out.push(v(CASTLE + STOP[0], 0.8, STOP[1])); return out; })();
+        const climb2 = (t) => lerp(2, -19.3, seg(t, 15, 17.3)), down2 = (t) => lerp(-14.5, HUB, seg(t, 19, 20.9)), run2 = (t) => lerp(-11, -1.4, seg(t, 3, 6.5));
+        const brawl = Array.from({ length: 16 }, (_, i) => 7.55 + i * 0.25);
+        const C = (x, y, z) => [CASTLE + x, y, z], SHOTS2 = [
+          [2.25, (t, k) => [C(lerp(-2.9, -2.5, k), 1.5, lerp(7.9, 8.2, k)), C(0.5, 1, 11), Math.max(0, 1 - Math.abs(t - 1.62) * 5) * 0.06]],
+          [3, (t, k) => [C(0.75, 1.6, lerp(1.9, 2.2, k)), C(0.3, 1.05, 9.5), 0.02]],
+          [6.5, (t) => { const z = run2(t); return [[0.55, 1.5, Math.min(z + 4, 2.3)], [0, 1.1, z - 0.8], 0.04]; }],
+          [7.5, (t, k) => [[lerp(0.2, 0.6, k), 1.7, lerp(-9.4, -8.8, k)], [0.9, 1.25, -1.5], 0.015]],
+          [8.5, (t, k) => [[lerp(1.9, 1.2, k), 2.2, lerp(-8.6, -8.1, k)], [0.95, 1.1, -2.2], 0.035]],
+          [9.5, (t, k) => [[lerp(-1.4, -0.8, k), 0.75, lerp(-6.2, -6, k)], [0.35, 1.15, -2.3], 0.04]],
+          [10.5, (t, k) => [[lerp(3.1, 2.7, k), 1.3, lerp(-6.4, -6.1, k)], [1.9, 1.1, -2.2], 0.04]],
+          [11.5, (t, k) => [[lerp(0.2, 1.5, k), 4.6, -7.9], [0.95, 0.8, -2.1], 0.04]],
+          [13.5, (t, k) => [[lerp(0.7, 1, k), lerp(1, 1.2, k), -8.6], [lerp(0.7, 1.2, k), lerp(1, 1.25, Math.sin(k * Math.PI)), -3.7], Math.max(0, 1 - Math.abs(t - 12.95) * 6) * 0.1]],
+          [15, (t, k) => [[lerp(0.5, 0.7, k), 0.85, lerp(-7.9, -7.5, k)], [1.2, lerp(1.25, 0.95, k), -3.7], Math.max(0, 1 - Math.abs(t - SLAM) * 5) * 0.16]],
+          [16.9, (t) => { const z = climb2(t); return [C(1.05, ground(z + 3.6) + 2, z + 4.3), C(0, ground(z - 1) + 1.3, z - 1), 0.012]; }],
+          [19, (t, k) => [C(lerp(3.5, 2.9, ease(k)), TOP + lerp(1.5, 1.2, k), lerp(-21.6, -21.2, k)), C(0, TOP + lerp(1.1, 1.35, k), -19.75), 0.004]],
+          [20.45, (t) => { const z = down2(t); return [C(0.7, ground(z + 3.4) + 1.6, z + 4.1), C(0, ground(z - 0.6) + 1.25, z - 0.6), 0.015]; }],
+          [21.35, (t, k) => [C(lerp(0.7, 0.2, k), lerp(4.6, 4.1, k), lerp(10.6, 10.1, k)), C(0, 0.9, HUB), 0.02 + hitAt([20.55, 20.67, 20.79, 20.91, 21.03], t)[0] < 0.15 ? 0.09 : 0.02]],
+          [22, (t, k) => [C(lerp(0.75, 0.6, k), 0.85, lerp(3.3, 2.9, k)), C(0, 1.5, 0.45), 0.045]],
+          [23.3, (t, k) => [C(lerp(0.45, 0.25, k), lerp(0.7, 0.85, k), lerp(6.1, 5.3, k)), C(0, 0.9, HUB), 0.01 + 0.02 * k]],
+          [24.12, (t, k) => [C(0, lerp(7.2, 6.8, k), lerp(9.9, 9.5, k)), C(0, 0.3, HUB + 0.2), 0.06]],
+          [26.1, (t, k) => [C(lerp(0.7, 0.5, k), lerp(0.7, 0.95, k), lerp(10.1, 10.4, k)), C(0, 1.15, 4.6), t > BOOM ? 0.12 * Math.max(0, 1 - (t - BOOM) * 1.3) : 0.003]],
+          [27, (t, k) => [C(lerp(-0.9, -0.6, k), lerp(0.7, 0.8, k), 8.9), C(0, 1.25, STOP[1]), 0.004]],
+          [30, (t, k) => [[lerp(-0.9, -0.6, k), lerp(1.7, 1.85, k), lerp(1.3, 1.9, k)], [0.95, 1.55, lerp(-6, -4.2, k)], 0.008]],
+          [31.3, (t, k) => [[lerp(1.9, 1.6, k), 1.45, -9.3], [lerp(1.85, 1.6, k), 1, -3.6], 0.008]],
+          [33, (t, k) => [[lerp(1.5, 1.3, k), 1.35, lerp(-8.8, -8.2, k)], [1.45, 1, -3.6], Math.max(0, 1 - Math.abs(t - BREAK) * 6) * 0.08]],
+          [35.6, (t, k) => [[lerp(0.5, 0.75, k), lerp(0.9, 0.55, k), lerp(-6.7, -6.3, k)], [0.9, lerp(0.65, 1.15, k), -3.6], 0.01 + 0.05 * seg(t, 33.6, EVIL) * (1 - seg(t, EVIL, 34.6))]],
+          [99, (t, k) => [[0.5, 1.6, lerp(-8.9, -9.3, seg(t, 35.6, 38))], [0.35, 1.05, -3.6], t > 36.3 && t < 37.2 ? 0.05 : 0.008]],
+        ];
+
+        function poseCrown(t) {
+          time.value = t; const si = SHOTS2.findIndex((q) => t < q[0]), [pos, look, jolt] = SHOTS2[si][1](t, seg(t, si ? SHOTS2[si - 1][0] : 0, SHOTS2[si][0])); eyeAt.set(...pos); used = 0;
+          const inCastle = t < 3 || (t >= 15 && t < 27), black = t >= 22 && t < 26.3 ? seg(t, 22, 22.5) * (1 - seg(t, 25.6, 26.3)) : 0;
+          mood(inCastle || t < 6.5 ? 1 : t >= 33 ? 0.92 * ease(seg(t, 33.3, EVIL)) : 0); hemi.intensity *= 1 - 0.72 * black; sun.intensity = 0.62 * (1 - 0.8 * black);
+          const hallOut = (t >= 3 && t < 6.5) || (t >= 27 && t < 30); rising.forEach(([g]) => { g.visible = hallOut; g.position.y = 0; }); ring[4].visible = false; shafts.forEach((m) => { m.visible = false; }); castle.visible = inCastle; home.visible = t < 6.5 || t >= 15;
+          wipe.forEach((m) => { m.visible = false; }); drops.forEach((m) => { m.visible = false; }); dust.forEach((m) => { m.visible = false; }); knight.eyes.forEach((e) => { e.visible = true; });
+          calm(farmer); farmer.arms.forEach((a) => a.rotation.set(0, 0, 0)); farmer.brows.forEach((b) => { b.rotation.z = Math.PI / 2; }); farmer.root.visible = true; farmer.hat.visible = true; darken(t >= EVIL);
+          guests.forEach((f, i) => { const joy = t >= 27 && t < 33.6 ? 1 : 0, fear = t >= 33.6 ? 1 : 0; f.root.visible = t >= 27; f.root.position.z = -1.8 + fear * seg(t, 33.6, 34.6) * 1.2; f.hip.position.y = 0.42 + Math.abs(Math.sin(t * 9 + i)) * 0.18 * (joy || fear * 0.4); f.chest.rotation.x = 0; f.arms.forEach((a, k) => a.rotation.set(-2.6 * (joy || fear * 0.9), 0, (k ? 1 : -1) * 0.35)); });
+          const jump = Math.sin(t * 9);
+
+          // 1. 검사가 돌아와 꿀단지에서 검을 뽑는다
+          if (t < 3) {
+            honeyAt(CASTLE + POT[0], 0, POT[1], Math.PI, t, 1); grave.visible = true; grave.position.y = 0; pool2(CASTLE + POT[0], POT[1] + 0.2, 1.3); puddle.scale.y = 1.1;
+            const z = lerp(7, 10.05, seg(t, 0, 0.95)), pull = back(ease(seg(t, 1.5, 1.75))), lift = ease(seg(t, 1.9, 2.2)), turn = t > 2.25 ? Math.PI : mixTurn(0, 0.5, seg(t, 1.9, 2.2)); kn(CASTLE + 0.66, 0, z, turn, t, 1 - seg(t, 0.85, 1));
+            const p = pot(w1.copy(STUCK)).clone(), d = pot(w2.copy(STUCK_D), true).clone();
+            if (lift <= 0) { p.addScaledVector(d, -0.55 * pull); setWeapon(sword, p, d); if (t > 0.95) { knight.chest.rotation.x = 0.35 - 0.6 * pull; reach(knight, 1, p); reach(knight, 0, p.clone().addScaledVector(d, -0.14)); } if (t > 1 && t < 1.5) sword.rotateX(Math.sin(t * 60) * 0.02); if (pull > 0) honey.hip.rotation.z = Math.sin(t * 30) * 0.1 * (1 - seg(t, 1.5, 1.9)); }
+            else { knight.arms[1].rotation.set(t < 2.25 ? lerp(-1.2, -2.8, lift) : -1.55, 0, 0.25); inHand(sword, knight, 1, t < 2.25 ? v(0.2, 1, 0.1) : v(-0.1, 0.12, -1)); drip(sword.position, w2.clone(), t); }
+            if (t > 1.5 && t < 2.1) for (let i = 7; i < 20; i++) { const a = i * 2.4, q = t - 1.55, m = drops[i]; m.visible = q > 0; splashMat.color.set(gooDrip); m.position.set(p.x + Math.cos(a) * q * 1.4, p.y - 0.4 + q * (2 + (i % 3)) - 4.9 * q * q, p.z + 0.7 + Math.sin(a) * q * 1.2); m.scale.setScalar(1.1); }
+            wave(t, 0.5); act(farmer, CASTLE - 0.25, 0, 5.2, 0, t, { talk: 1, hop: seg(t, 2.25, 2.35), up: 0.8 * seg(t, 2.25, 2.4) }); farmer.root.visible = t > 2.25; wide(farmer, 1);
+          }
+          // 2. 성 밖까지 추격
+          if (t >= 3 && t < 6.5) {
+            const z = run2(t), gap = lerp(2.3, 1.45, seg(t, 3, 6)), cut = Math.max(0, Math.sin((t - 3.3) * 6.5)); act(farmer, -0.15, deck(z), z, 0, t, { run: 1, up: 0.9, talk: 1, speed: 19 }); wide(farmer, 1);
+            kn(0.25, deck(z - gap), z - gap, 0, t, 1); knight.arms[1].rotation.set(lerp(-2.7, -1, cut), 0, 0.3); inHand(sword, knight, 1, v(0.15, lerp(1, 0.02, cut), lerp(0.05, 1, cut))); wave(t, 1); drip(sword.position, w2.clone(), t);
+            for (let i = 0; i < 20; i++) { const age = ((t * 1.7 + i * 0.137) % 1) * 0.6; puff(i, (i % 2 ? 0.25 : -0.15) + (i % 3 - 1) * 0.1, z - 0.2 - age * 2.6 - (i % 2) * gap, age, 1.1); }
+          }
+          // 3. 성난 농부, 황소, 검사가 뒤엉켜 싸운다
+          if (t >= 6.5 && t < 11.5) {
+            const go = seg(t, 7.3, 7.55), u = t - 7.5, [hitAge, n] = hitAt(brawl, t), kx = MID[0] - 0.75 + Math.sin(t * 3.1) * 0.25 * go, kz = -2.9 + Math.cos(t * 3.7) * 0.25 * go, jab = (k) => Math.max(0, Math.sin(t * 12.566 + k));
+            const mx = go < 1 && t < 7.3 ? lerp(4.2, 1.75, seg(t, 6.5, 7)) : 1.75; // 도망쳐 온 농부
+            act(farmer, t < 7 ? lerp(0.4, 1.3, seg(t, 6.5, 7)) : 1.3, 0, t < 7 ? lerp(-6, -2.9, seg(t, 6.5, 7)) : -2.9 + Math.sin(t * 5) * 0.12, t < 7 ? 0.3 : lerp(0.3, Math.PI / 2, go), t, { run: 1 - seg(t, 6.95, 7.05), talk: 1, hop: seg(t, 7, 7.1) * (1 - go) });
+            const sweep = Math.sin(t * 12.566); farmer.arms[0].rotation.set(-1.4, 0, -0.3); farmer.arms[1].rotation.set(-1.4 + 0.5 * sweep, 0, 0.2); farmer.brows.forEach((b, i) => { b.rotation.z = Math.PI / 2 + (i ? 1 : -1) * 0.42 * go; }); rod.visible = true; inHand(rod, farmer, 1, go ? v(0.75, 0.55 + 0.75 * sweep, -0.15) : v(0.2, 1, 0.2), 0.3);
+            // 검사: 혼자서 둘을 막는다
+            kn(kx, 0, t < 7 ? lerp(-6.9, -4.3, seg(t, 6.5, 7)) : lerp(-4.4, kz, go), go ? t * 5.5 : 0.1, t, t < 7 ? 1 : 0.5 * go); knight.chest.rotation.x = 0.2; knight.arms[1].rotation.set(-1.5 + 0.5 * Math.sin(t * 12.566), 0, 0.3); const a = t * 5.5; inHand(sword, knight, 1, go ? v(Math.sin(a + 0.3), 0.15 + 0.5 * Math.sin(t * 12.566), Math.cos(a + 0.3)) : v(0.2, 1, 0.1)); wave(t, 0.8 * go + 0.2);
+            [0, 1].forEach((i) => { const b = i * Math.PI + t * 1.6, x = go ? kx + Math.cos(b) * 1.45 : [-0.9, 2.5][i], z = go ? kz + Math.sin(b) * 1.1 : -1.1, f = mob[i], back2 = jab(i * 2.5); calm(f); act(f, lerp([-0.7, 2.6][i], x, go), 0, lerp(-1.1, z, go), go ? Math.atan2(kx - x, kz - z) : Math.PI, t + i, { talk: 1, run: 0.6 * go, hop: 1 - go }); f.arms[1].rotation.set(-2.4 + 1.1 * back2, 0, 0.3); f.fork.rotation.x = 1.3 * back2; });
+            { const f = mob[3], x = 2.55; calm(f); act(f, lerp(3.4, x, go), 0, lerp(-1, -2.8, go), lerp(Math.PI, Math.PI * 1.5, go), t + 2, { talk: 1, run: 0.4 * go, hop: 1 - go }); f.arms[1].rotation.set(-2.2 - 0.6 * sweep, 0, 0.3); f.fork.rotation.x = 0.9; f.chest.rotation.x = -0.2 * Math.max(0, sweep); }
+            // 황소 한 마리는 농부를 태우고 날뛰고, 두 마리는 번갈아 들이받는다
+            gallop(third, 0.8, 0.95, go ? t * 3.2 : Math.PI, t, 0.25 + 0.9 * go); third.body.rotation.x = Math.sin(t * 11) * 0.3 * go; third.root.updateMatrixWorld(true); { const f = mob[2]; calm(f); third.body.getWorldPosition(w1); act(f, go ? w1.x : 1.3, go ? w1.y + 0.35 : 0, go ? w1.z : -0.9, go ? t * 3.2 : Math.PI, t, { up: go, talk: 1, hop: 1 - go }); if (go) f.legs.forEach((l, i) => l.rotation.set(-0.5, 0, (i ? 1 : -1) * 1)); f.root.rotation.z = Math.sin(t * 11) * 0.2 * go; }
+            [wild, steed].forEach((b, i) => { if (!go) { gallop(b, i ? -1.9 : 4.1, -2.4, i ? 1.1 : -1.1, t, 0.15); return; } const c = ((t - 7.5 + i * 0.5) % 1), k = i ? 1 : -1; gallop(b, MID[0] + k * (4.8 - c * 9.6), -1.35 + i * 0.3, -k * Math.PI / 2, t + i, 1); });
+            steed.root.position.y = 0; steed.root.rotation.x = 0; steed.head.rotation.z = wild.head.rotation.z = 0; wild.body.rotation.z = 0;
+            if (go) { for (let i = 0; i < 22; i++) { const q = (t * 1.5 + i * 0.191) % 1, b = i * 2.4 + Math.floor(t * 1.5 + i * 0.191) * 1.3; puff(i, MID[0] + Math.cos(b) * 2.1, -2.3 + Math.sin(b) * 1.5, q * 0.6, 2.4); }
+              if (n >= 0) { const P = n % 2 ? v(1.9, 1.15, -3) : v(kx + Math.sin(brawl[n] * 5.5) * 0.9, 1.15, kz + Math.cos(brawl[n] * 5.5) * 0.9 - 0.2); flare(P, hitAge, 0.85 + (n % 3) * 0.2, n * 2.1); } }
+          }
+          // 4. 꿀을 밟고 미끄러진다
+          if (t >= 11.5 && t < 15) {
+            const X0 = 0.55, Z = -3.9, slip = t - SLIP, air = seg(t, SLIP, 12.9), fx = 2.45, down = seg(t, 12.9, 13.3); pool2(X0, Z, 0.75);
+            mob.forEach((f, i) => { calm(f); act(f, -0.9 + i * 1.25, 0, -0.9 + (i % 2) * 0.3, Math.PI, t + i, { hop: t > SLAM ? 1 : 0.2, up: t > SLAM ? 0.9 : 0, talk: t > 12 ? 1 : 0 }); f.fork.rotation.x = 0; if (t < SLAM) f.arms[1].rotation.set(-0.3, 0, 0.3); });
+            if (slip < 0) { const x = lerp(-3.4, X0, seg(t, 11.5, SLIP)); kn(x, 0, Z, Math.PI / 2, t, 1); knight.arms[1].rotation.set(-2.6, 0, 0.3); inHand(sword, knight, 1, v(-0.3, 1, 0)); drip(sword.position, w2.clone(), t); wave(t, 1); }
+            else {
+              const kx = lerp(X0, 1.25, ease(seg(t, SLIP, 13.1))), high = Math.sin(air * Math.PI) * 1.35; kn(kx, 0, Z, Math.PI / 2, t); knight.hip.position.y = lerp(0.42, 0.34, air) + high + Math.abs(Math.sin(down * Math.PI * 2)) * 0.12 * (1 - down); knight.hip.rotation.x = -(Math.PI * 2.5) * (1 - (1 - air) ** 1.4); knight.legs.forEach((l, i) => l.rotation.set(-0.7 - Math.sin(t * 30 + i * 2) * 0.5 * (1 - down), 0, (i ? 1 : -1) * 0.25)); knight.arms.forEach((a, i) => a.rotation.set(air < 1 ? -2 + Math.sin(t * 32 + i * 3) * 0.6 : -0.2, 0, (i ? 1 : -1) * 1.2)); wave(t, 0.6 * (1 - down));
+              for (let i = 0; i < 16; i++) { const a = i * 2.4, q = slip, h = 0.1 + q * (1.8 + (i % 4) * 0.6) - 4.9 * q * q, m = drops[i]; m.visible = h > 0 && q < 1; splashMat.color.set(gooDrip); m.position.set(X0 + Math.cos(a) * q * 1.7, h, Z + Math.sin(a) * q * 1.1); m.scale.setScalar(1.25); } for (let i = 0; i < 12; i++) { const a = i * 0.52; puff(i, kx + Math.cos(a) * 0.9, Z + Math.sin(a) * 0.6, t - 12.9, 1.9); }
+              if (down > 0) { const ko = t > SLAM; koEyes.forEach((g) => { g.visible = ko; }); knight.eyes.forEach((e) => { e.visible = !ko; }); stars(kx - 1.05, 0.95, Z, t, ko ? 1 : 0); }
+              // 농부: 날아온 검을 잡고, 뛰어올라 내려찍는다
+              const leap = seg(t, 13.55, SLAM), hop2 = Math.sin(leap * Math.PI) * 1.5, x2 = lerp(fx, 1.95, ease(leap)), win = ease(seg(t, 14.45, 14.7)); act(farmer, x2, hop2, Z, mixTurn(-Math.PI / 2, -Math.PI + 0.25, win), t, { hop: 0.7 * win, talk: t > 13 ? 1 : 0, up: 0 }); farmer.brows.forEach((b, i) => { b.rotation.z = Math.PI / 2 + (i ? 1 : -1) * 0.42; }); wide(farmer, t < 13 ? 1 : 0.1);
+              const got = seg(t, SLIP, 12.9); farmer.arms[1].rotation.set(t < 13.5 ? -2.7 : leap < 1 ? -3 : lerp(-1, -2.8, win), 0, 0.2); farmer.arms[0].rotation.set(leap > 0 && win < 1 ? -2.6 + 1.6 * seg(t, 13.9, SLAM) : -0.5, 0, -0.2); if (leap > 0 && leap < 1) farmer.legs.forEach((l, i) => l.rotation.set(i ? 0.9 : -0.9, 0, 0));
+              if (got < 1) { const a = got * Math.PI * 7; setWeapon(sword, v(lerp(X0 - 0.2, fx - 0.2, got), lerp(1.3, 1.45, got) + Math.sin(got * Math.PI) * 1.5, Z), v(Math.sin(a), Math.cos(a), 0)); }
+              else { const chop = ease(seg(t, 13.9, SLAM)), d = v(lerp(0.25, -1, chop), lerp(1, -0.34, chop), 0).lerp(v(-0.15, 1, 0), win); if (t >= 13.9 && win < 1) farmer.arms[1].rotation.x = lerp(-3, -1, chop); inHand(sword, farmer, 1, d); if (t > 13.7 && t < 14.3) { const at = (q) => { const c = ease(seg(q, 13.9, SLAM)), h = lerp(1.9, 0, seg(q, 13.8, SLAM)); return { p: v(lerp(2.2, 1.7, c), 0.95 + h * 0.8, Z), d: v(lerp(0.25, -1, c), lerp(1, -0.34, c), 0).normalize() }; }; drawTrail(swordTrail, at, Math.min(t, SLAM), 13.7, 0.3, BLADE, 0.12, 1 - seg(t, SLAM, 14.25)); } }
+              flare(v(1.05, 0.72, Z - 0.25), t - SLAM, 1.7, 3); if (t > SLAM) { knight.hip.position.y += Math.sin(seg(t, SLAM, 14.3) * Math.PI) * 0.22; for (let i = 0; i < 22; i++) { const a = i * 0.29; puff(i, 1 + Math.cos(a) * (0.6 + (t - SLAM) * 2.5), Z + Math.sin(a) * (0.4 + (t - SLAM) * 1.6), t - SLAM, 2); } }
+            }
+          }
+          // 5. 성 위의 왕관
+          if (t >= 15 && t < 19) {
+            const z = climb2(t), run = 1 - seg(t, 17.2, 17.35), put = ease(seg(t, 17.85, 18.3)), yes = seg(t, 18.35, 18.5); stand.visible = true; beams.rotation.y = t; beams.children[0].material.opacity = 0.55 - 0.4 * put;
+            act(farmer, CASTLE, ground(z), z, t < 17.35 ? Math.PI : Math.PI, t, { run, speed: 17, talk: t < 16.6 || yes ? 1 : 0, hop: 0.5 * yes, up: put > 0 ? put : 0 }); if (t > 17.35 && !yes) { wide(farmer, 0.8); farmer.arms.forEach((a, i) => a.rotation.set(lerp(-1.2, -2.75, put), 0, (i ? -1 : 1) * 0.12)); } if (yes) { farmer.arms[1].rotation.set(-2.8, 0, 0.25); farmer.arms[0].rotation.set(0.3, 0, -0.7); }
+            if (run || yes) inHand(sword, farmer, 1, run ? v(0.25, 0.8, 0.5) : v(0.1, 1, 0.05), 0);
+            if (put < 1) { wear(farmer); const q = king.quaternion.clone(); king.position.lerpVectors(v(CASTLE, TOP + 1.28, -20.4), king.position.clone(), put); king.position.y += Math.sin(put * Math.PI) * 0.55 + (put ? 0 : Math.sin(t * 2.4) * 0.04 + 0.04); if (!put) { king.rotation.set(0, t * 1.2, 0); } else king.quaternion.copy(q); } else wear(farmer);
+            const f = seg(t, 18.3, 18.75); if (f > 0 && f < 1) { burst.visible = true; burst.position.copy(king.position); burst.position.y += 0.2; burst.position.z -= 0.4; burst.scale.setScalar(Math.sin(f * Math.PI) * 2.6); burst.material.rotation = f * 1.5; burst.material.opacity = 1; hoop.visible = true; hoop.position.copy(king.position); hoop.scale.setScalar(0.3 + f * 2.6); hoop.material.opacity = 0.8 * (1 - f); }
+            for (let i = 0; i < 12; i++) { const at = 15.1 + i * 0.17, q = climb2(at); puff(i, CASTLE + (i % 2 ? 0.15 : -0.15), q + 0.2, t - at); dust[i].position.y += ground(q); }
+          }
+          // 6. 고릴라 다섯 마리에게 포위당한다
+          if (t >= 19 && t < 27) {
+            const z = down2(t), walk = 1 - seg(t, 20.8, 20.95), stance = ease(seg(t, 22.1, 22.5)), dash = (t - DRAW) / LEG, slid = t >= DRAW + LEG * 6, landed = ease(seg(t, DRAW + LEG * 6, 24.6)); let x = 0, zz = z, turn = 0;
+            if (dash > 0 && !slid) { const i = Math.floor(dash), A = legsAt[i], B = legsAt[i + 1], k = dash - i; x = lerp(A.x, B.x, k) - CASTLE; zz = lerp(A.z, B.z, k); turn = Math.atan2(B.x - A.x, B.z - A.z); } else if (slid) { x = STOP[0]; zz = STOP[1] + landed * 0.5; }
+            if (t > 20.95 && t < 22) turn = Math.sin((t - 20.95) * 7) * 1.1; const up2 = ease(seg(t, 26.1, 26.4));
+            act(farmer, CASTLE + x, ground(zz), zz, turn, t, { run: walk, talk: (t > 20.95 && t < 22) || t > 26.3 ? 1 : 0, speed: 13 }); if (t > 20.5 && t < 22) wide(farmer, 1); wear(farmer);
+            farmer.brows.forEach((b, i) => { b.rotation.z = Math.PI / 2 + (i ? 1 : -1) * 0.5 * stance; });
+            if (!stance) { farmer.arms[1].rotation.set(t > 20.9 ? -1.4 : -0.9, 0, 0.2); inHand(sword, farmer, 1, t > 20.9 ? v(Math.sin(turn) * 0.8, 0.5, Math.cos(turn) * 0.8) : v(0.18, 0.85, 0.5)); }
+            else if (!slid || t < 24) { // 발도 자세: 검을 허리 뒤로 감추고 몸을 낮춘다
+              farmer.hip.position.y = lerp(0.42, 0.3, stance); farmer.chest.rotation.set(0.5 * stance, 0.5 * stance, 0); farmer.head.rotation.set(-0.4 * stance, -0.45 * stance, 0); farmer.legs[0].rotation.x = -0.95 * stance; farmer.legs[1].rotation.x = 0.95 * stance; farmer.arms[1].rotation.set(0.55, 0, -0.55); farmer.arms[0].rotation.set(0.2, 0, 0.25); inHand(sword, farmer, 1, v(-Math.sin(turn) * 1 - 0.3 * Math.cos(turn), -0.12, -Math.cos(turn) + 0.3 * Math.sin(turn)));
+            } else { const crouch = 1 - up2; farmer.hip.position.y = lerp(0.42, 0.28, crouch); farmer.chest.rotation.set(0.45 * crouch, -0.35 * crouch, 0); farmer.head.rotation.set(-0.35 * crouch, 0.3 * crouch, 0); farmer.legs[0].rotation.x = -1 * crouch; farmer.legs[1].rotation.x = 1 * crouch; farmer.arms[1].rotation.set(lerp(-1.5, -2.8, up2), 0, lerp(1.1, 0.2, up2)); farmer.arms[0].rotation.set(0.6 * crouch, 0, -0.5); inHand(sword, farmer, 1, v(lerp(1, 0.1, up2), lerp(0.08, 1, up2), lerp(0.35, 0.05, up2))); }
+            if (dash > 0 && !slid) { farmer.root.visible = king.visible = sword.visible = false; shade.visible = true; shade.material.color.set('#ffe98a'); shade.material.opacity = 0.5 * Math.max(0, 1 - (dash % 1) * 2.5); aura.visible = true; aura.material.color.set('#ffe14a'); aura.material.opacity = 1; aura.position.set(CASTLE + x, 0.9, zz); aura.scale.setScalar(2.6); } // 너무 빨라서 안 보인다
+            // 고릴라
+            apes.forEach((g, i) => {
+              const [gx, gz] = apeAt(i), born = 20.25 + i * 0.12, fall = seg(t, born, born + 0.3), gone = t - BOOM - i * 0.025; g.root.visible = t > born && gone < 1.45; if (!g.root.visible) return; const roar = ease(seg(t, born + 0.35, born + 0.6)), stunned = t > DRAW ? 1 : 0;
+              rage(g, stunned ? DRAW + i : t + i * 0.37, roar * (stunned ? 0.35 : 1)); g.root.position.set(CASTLE + gx, lerp(7, 0, fall * fall), gz); g.root.rotation.y = Math.atan2(-gx, HUB - gz); const squash2 = fall === 1 ? 1 - Math.sin(seg(t, born + 0.3, born + 0.55) * Math.PI) * 0.25 : 1; g.root.scale.set(1.12 * (2 - squash2), 1.12 * squash2, 1.12 * (2 - squash2));
+              if (fall === 1 && t < 21.7) for (let j = 0; j < 4; j++) { const a = j * 1.57 + i; puff(i * 4 + j, CASTLE + gx + Math.cos(a) * 0.8, gz + Math.sin(a) * 0.5, t - born - 0.3, 2.4); }
+              if (gone > 0) { const a = Math.atan2(gz - HUB, gx), q = gone; g.root.position.set(CASTLE + gx + Math.cos(a) * q * 1.6, 0.3 + q * 7.5 - q * q * 5, gz + Math.sin(a) * q * 1.5 - q * 3.5); g.root.rotation.set(q * 9 + i, q * 7, q * 6); g.arms.forEach((m) => m.rotation.set(-2.6, 0, 0)); }
+            });
+            // 기 모으기 번개
+            const P0 = v(CASTLE + x, 0, zz), flick = Math.floor(t * 26);
+            if (t > 22.4 && dash <= 0) { const k = seg(t, 22.4, 23.3); for (let i = 0; i < 9; i++) { const a = hash(flick * 1.7 + i) * 6.283, q = 0.5 + hash(flick + i * 9.1) * 1.3 * k; zap(v(P0.x + Math.cos(a) * 0.25, 0.35 + hash(i + flick) * 1, P0.z + Math.sin(a) * 0.25), v(P0.x + Math.cos(a) * q, hash(flick * 3 + i) * 2.1 * k + 0.05, P0.z + Math.sin(a) * q), 0.014 + 0.02 * k, 0.28, flick + i * 31, 0.45 + 0.55 * hash(flick + i)); } aura.visible = true; aura.material.depthTest = false; aura.material.color.set('#ffd23a'); aura.material.opacity = 0.75 * k; aura.position.set(P0.x, 0.8, P0.z); aura.scale.setScalar(2.2 + 1.3 * k + Math.sin(t * 50) * 0.2); hoop.visible = true; hoop.position.set(P0.x, 0.8, P0.z); const h = (t * 2.2) % 1; hoop.scale.setScalar(2.3 * (1 - h) + 0.1); hoop.material.opacity = 0.7 * h * k; const gl = seg(t, 22.95, 23.3); if (gl > 0) { sword.updateMatrixWorld(true); burst.visible = true; burst.position.copy(sword.localToWorld(v(0, 0.16, 0))); burst.scale.setScalar(Math.sin(gl * Math.PI) * 1.7); burst.material.rotation = gl; burst.material.opacity = 1; } }
+            // 지그재그 번개 베기. 지나간 자리는 터질 때까지 남는다
+            if (dash > 0 && t < BOOM + 0.35) for (let i = 0; i < 6; i++) { const q = dash - i; if (q <= 0) break; const A = legsAt[i], B = A.clone().lerp(legsAt[i + 1], Math.min(1, q)), fresh = Math.max(0, 1 - q * 0.22), k = t < BOOM ? 0.3 + fresh * 0.7 : 1 - seg(t, BOOM + 0.1, BOOM + 0.35); zap(A, B, 0.09 + 0.2 * fresh, 0.05, i, k); zap(A, B, 0.09 + 0.12 * fresh, 0.6, flick + i * 17, k * 0.9); zap(A, B, 0.06, 1.1, flick * 2 + i * 23, k * 0.7); }
+            if (dash > 0 && dash < 6) flare(legsAt[Math.min(5, Math.floor(dash))], (dash % 1) * LEG, 1.25, Math.floor(dash) * 1.9);
+            if (t > 24.1 && t < BOOM) for (let i = 0; i < 3; i++) zap(v(P0.x + 0.3, 0.9, P0.z), v(P0.x + hash(flick + i) * 2 - 0.8, hash(flick * 2 + i) * 1.8, P0.z + 0.4), 0.012, 0.2, flick + i * 5, 0.7);
+            // 한꺼번에 터진다
+            if (t >= BOOM) { const age = t - BOOM; flare(v(CASTLE, 1.3, HUB - 0.5), age, 3.2, 1); if (age < 0.5) apes.forEach((g, i) => { const [gx, gz] = apeAt(i), c = v(CASTLE + gx, 1.15, gz), a = 0.7 + i * 1.9, d = v(Math.cos(a) * 2.1, Math.sin(a) * 1.7, 0), k = 1 - age / 0.5; zap(c.clone().sub(d), c.clone().add(d), 0.16 * k, 0.02, i, 1); zap(c.clone().add(v(d.y, -d.x, 0)), c.clone().sub(v(d.y, -d.x, 0)), 0.11 * k, 0.02, i, 1); });
+              for (let i = 0; i < 22; i++) { const a = i * 0.29; puff(i, CASTLE + Math.cos(a) * (0.8 + age * 5), HUB + Math.sin(a) * (0.8 + age * 4), age, 3); } }
+            const still2 = t > BOOM - 0.05 && t < BOOM + 0.16 ? Math.floor((t - BOOM + 0.05) * 20) : -1; if (still2 >= 0) { shade.visible = true; shade.material.color.set(still2 % 2 ? '#000000' : '#ffffff'); shade.material.opacity = 0.82; }
+            if (up2 > 0) { const f = seg(t, 26.35, 26.8); if (f > 0 && f < 1) { burst.visible = true; burst.position.copy(king.position); burst.position.y += 0.25; burst.scale.setScalar(Math.sin(f * Math.PI) * 1.8); burst.material.rotation = f; burst.material.opacity = 1; } }
+          }
+          // 7. 꿀단지를 안고 집으로
+          const PZ = -3.6, PX = 1;
+          if (t >= 27 && t < 30) { const z = lerp(-8.6, -4.6, seg(t, 27, 29.8)), walk = 1 - seg(t, 29.7, 29.85), bob = Math.abs(Math.sin(t * 10)) * 0.07 * walk; act(farmer, 0.2, 0, z, 0, t, { run: 0.7 * walk, talk: 1, speed: 10 }); farmer.arms.forEach((a, i) => { a.rotation.set(-2.95, 0, (i ? 1 : -1) * 0.2); a.scale.set(1, 1.6, 1); a.tip.scale.y = 0.62; }); wear(farmer); honeyAt(0.2, 1.98 + bob, z - 0.05, 0, t, 1); honey.hip.rotation.x = -0.15; honey.hip.rotation.z = Math.sin(t * 10) * 0.06; }
+          // 8. 미친 박사가 물약을 쏟는다
+          if (t >= 30) {
+            aura.material.depthTest = true;
+            const evilT = t - EVIL, grow = back(ease(seg(t, EVIL, EVIL + 0.45))), size = 1 + 0.45 * grow, leapK = seg(t, 35.65, GRAB), away = t > GRAB ? (t - GRAB) ** 1.35 * 3.3 : 0, FX = -0.55, ang = seg(t, GRAB, GRAB + 0.3);
+            const hx = t < 35.65 ? PX : lerp(lerp(PX, FX + 0.45, ease(leapK)), 0.5, ang), hz = t < 35.65 ? PZ : PZ - 0.35 * leapK - away, hop3 = Math.sin(leapK * Math.PI) * 0.9 + (away ? Math.abs(Math.sin(t * 12)) * 0.16 : 0); const shake = seg(t, BREAK + 0.2, EVIL) * (evilT < 0 ? 1 : 0);
+            honeyAt(hx + Math.sin(t * 55) * 0.035 * shake, hop3, hz, Math.PI, t, evilT < 0 ? 1 : 1 - grow); honey.root.scale.setScalar(evilT < 0 ? 1 + 0.06 * Math.sin(t * 24) * shake : size);
+            if (evilT >= 0) { crosses.forEach((g) => { g.visible = false; }); honey.eyes.forEach((e) => { e.visible = false; }); const laugh = Math.abs(Math.sin(t * 13)); grin.scale.y = 0.45 + 0.45 * laugh; honey.hip.rotation.x = -0.12 - 0.1 * laugh; honey.hip.position.y += 0.05 * laugh; honey.legs.forEach((l, i) => l.rotation.set(away ? Math.sin(t * 20 + i * Math.PI) * 1 : 0, 0, 0)); honey.arms.forEach((a, i) => a.rotation.set(t < 35.6 ? -0.3 : -2.7, 0, (i ? 1 : -1) * (t < 35.6 ? 1.3 + 0.2 * laugh : 0.25))); aura.visible = true; aura.material.color.set('#c030ff'); aura.material.opacity = 0.85; aura.position.set(hx, 0.75 * size + hop3, hz + 0.45); aura.scale.setScalar(3.1 + Math.sin(t * 9) * 0.3); }
+            if (t > BREAK + 0.1) smoke(hx, 0.3 + hop3, hz + 0.1, t, seg(t, BREAK + 0.1, 33.6) * (t > GRAB ? 0.8 : 1), 0.75 + 0.5 * grow * (evilT > 0 ? 1 : 0));
+            // 농부: 으쓱 → 놀람 → 왕관을 뺏기고 쫓아간다
+            const robbed = t >= GRAB, shockK = t > BREAK ? 1 : 0, chase = seg(t, 36.5, 36.7); act(farmer, robbed ? lerp(FX, 0, chase) : FX, 0, robbed ? PZ - Math.max(0, t - 36.6) ** 1.2 * 1.9 : PZ, t > BREAK && !robbed ? Math.PI - 0.55 : Math.PI - 0.1, t, { talk: t > 32.4 ? 1 : 0, run: chase, hop: robbed ? 1 - chase : 0, up: robbed ? 1 : shockK * 0.35 }); if (!shockK) { farmer.arms.forEach((a, i) => a.rotation.set(0.35, 0, (i ? 1 : -1) * 0.75)); } wide(farmer, shockK);
+            if (!robbed) wear(farmer); else { honey.head.updateWorldMatrix(true, false); king.visible = true; const k = ease(seg(t, GRAB, GRAB + 0.18)); wear(farmer); const from = king.position.clone(); king.position.lerpVectors(from, honey.head.localToWorld(v(0, 0.86, 0)), k); king.quaternion.copy(honey.head.getWorldQuaternion(qa)); king.scale.setScalar(1 + 0.35 * k); flare(v(FX + 0.1, 1.5, PZ - 0.45), t - GRAB, 1.1, 2); }
+            // 박사
+            const trip = seg(t, 31.28, 31.75), dx = lerp(4.3, 2.6, seg(t, 30, 31.3)) - 0.25 * trip; const fall = ease(trip); doc.root.visible = true; calm(doc); act3(doc, dx, 0, PZ - 0.1, -Math.PI / 2 - 0.35, t, 1 - trip); doc.hip.rotation.x = 1.45 * fall; doc.hip.position.y = lerp(doc.hip.position.y, 0.3, fall) + Math.sin(fall * Math.PI) * 0.3; if (fall === 1) doc.head.rotation.x = -0.75; doc.arms.forEach((a, i) => a.rotation.set(lerp(-2.7, -2.9, fall) + Math.sin(t * 15 + i) * 0.08, 0, (i ? 1 : -1) * 0.2)); doc.grin.scale.y = 0.3 + Math.abs(Math.sin(t * 13)) * 0.45;
+            const fly2 = seg(t, 31.33, BREAK); doc.arms[1].updateWorldMatrix(true, false); if (fly2 === 0) { doc.arms[1].localToWorld(w1.set(0, -doc.arms[1].len - 0.05, 0)); flask.position.copy(w1); flask.rotation.set(0, 0, Math.sin(t * 15) * 0.12); flask.visible = true; flask.start = [w1.x, w1.y, w1.z]; } else if (fly2 < 1) { const A = [2.35, 1.9, PZ - 0.25]; flask.visible = true; flask.position.set(lerp(A[0], PX + 0.1, fly2), lerp(A[1], 1, fly2) + Math.sin(fly2 * Math.PI) * 0.85, lerp(A[2], PZ - 0.1, fly2)); flask.rotation.set(0, 0, fly2 * 8.6); }
+            const spill = t - BREAK; if (spill > -0.25 && spill < 1.3) { splashMat.color.set(potion); drops.forEach((m, i) => { const a = i * 2.4, q = spill - (i % 5) * 0.03, h = 0.95 + q * (1.4 + (i % 4) * 0.6) - 4.9 * q * q; m.visible = q > 0; m.position.set(PX + Math.cos(a) * q * (0.8 + (i % 3) * 0.5), Math.max(0.04, h), PZ + Math.sin(a) * q * 1.1); m.scale.set(1.5, h > 0.04 ? 1.5 : 0.4, 1.5); }); } if (spill > 0 && spill < 0.3) { burst.visible = true; burst.position.set(PX, 0.95, PZ - 0.6); burst.scale.setScalar(1.6 + spill * 3); burst.material.rotation = 1; burst.material.opacity = 1 - spill / 0.3; }
+            if (evilT > 0 && evilT < 0.7) { flare(v(PX, 0.8, PZ), evilT, 2.2, 1); for (let i = 0; i < 22; i++) { const a = i * 0.29; puff(i, PX + Math.cos(a) * (0.5 + evilT * 4), PZ + Math.sin(a) * (0.5 + evilT * 3), evilT, 2.2); } } if (t > EVIL && t < 35.6) { const fk = Math.floor(t * 20); for (let i = 0; i < 5; i++) { const a = hash(fk + i * 3) * 6.283; zap(v(PX + Math.cos(a) * 0.5, 0.3 + hash(fk + i) * 0.8, PZ + Math.sin(a) * 0.5), v(PX + Math.cos(a) * 1.5, hash(fk * 2 + i) * 2.3, PZ + Math.sin(a) * 1.2), 0.016, 0.3, fk + i * 13, 0.8); } }
+            if (hz < -8.1) { honey.root.visible = aura.visible = king.visible = false; fume.forEach((m) => { m.visible = false; }); } // 카메라를 지나쳤다
+            if (away) for (let i = 0; i < 22; i++) { const q = ((t * 1.7 + i * 0.137) % 1) * 0.6; puff(i, hx + (i % 2 ? 0.25 : -0.25), hz + 0.3 + q * 4, q, 1.5); }
+          }
+          const hurry = Math.max(t > 3 && t < 6.5 ? 0.4 : 0, t > 7.5 && t < 11.5 ? 0.3 : 0, t > SLAM && t < SLAM + 0.3 ? 0.85 : 0, t > DRAW && t < DRAW + LEG * 6 ? 0.9 : 0, t >= BOOM && t < BOOM + 0.5 ? 1 - (t - BOOM) * 2 : 0, t > 22.5 && t < DRAW ? 0.35 * seg(t, 22.5, 23.3) : 0, t > GRAB && t < 37 ? 0.45 : 0);
+          lens(pos, look, t, jolt, hurry);
+        }
+        // 박사가 뛰는 자세
+        function act3(f, x, y, z, turn, t, run) { const a = t * 15; f.root.visible = true; f.root.position.set(x, y, z); f.root.rotation.set(0, turn, 0); f.hip.position.y = 0.42 + Math.abs(Math.sin(a)) * 0.09 * run; f.chest.rotation.set(0.15 * run, 0, 0); f.head.rotation.set(-0.1, 0, Math.sin(t * 7) * 0.1); f.legs.forEach((l, i) => l.rotation.set(Math.sin(a + i * Math.PI) * 0.95 * run, 0, 0)); }
+        return { pose: poseCrown, boss: knight.head, heads: { doc: [doc.head, 1.05], mob: [mob[0].head, 1.05] } };
+      }
+      if (kind === 'crown') return makeCrown();
       // 검사의 기본 자세
       function act2(f, x, y, z, turn, t) { f.root.visible = true; f.root.position.set(CASTLE + x, y, z); f.root.rotation.set(0, turn, 0); f.hip.position.y = 0.42; f.chest.rotation.set(0, 0, 0); f.chest.scale.setScalar(1 + Math.sin(t * 6) * 0.012); f.head.rotation.set(0, 0, 0); }
       return { pose: poseDuel, boss: knight.head };
     }
 
-    const headOf = { farmer: [farmer.head, 1.05], honey: [honey.chest, 1.15], boss: cast ? [cast.boss, 1.05] : null };
+    const headOf = { farmer: [farmer.head, 1.05], honey: [honey.chest, 1.15], boss: cast ? [cast.boss, 1.05] : null, ...cast?.heads };
     return {
       pose: cast ? cast.pose : pose,
       size(w, h) { gl.setSize(w, h, false); camera.aspect = w / h; camera.fov = Math.min(74, Math.max(42, 2 * Math.atan(0.36 / (w / h)) * 180 / Math.PI)); camera.updateProjectionMatrix(); },
@@ -1043,11 +1293,11 @@ globalThis.Cutscene = (() => {
 
   // box 안에서 컷신을 틀고, 끝나거나 스킵하면 끝난다. 3D가 안 되면 오류를 던진다.
   async function play(kind, box, beep = () => {}) {
-    const { end: END, lines: LINES, sound: SOUND, flashes, title: [titleAt, big, small = ''] } = SCRIPTS[kind];
+    const { end: END, lines: LINES, sound: SOUND, flashes, title: banner, warm = [] } = SCRIPTS[kind];
+    const TITLES = Array.isArray(banner[0]) ? banner : [[banner[0], 99, ...banner.slice(1)]]; // [나오는 시각, 사라지는 시각, 큰 글자, 작은 글자]
     box.innerHTML = '<canvas></canvas><div class="bars"></div><p class="say" hidden></p><h2 hidden></h2><div class="flash"></div><div class="fade"></div><button class="skip">스킵 ⏭</button>';
     box.hidden = false;
     const canvas = box.firstElementChild, say = box.querySelector('.say'), title = box.querySelector('h2'), fade = box.querySelector('.fade'), flash = box.querySelector('.flash');
-    title.textContent = big; title.append(Object.assign(document.createElement('small'), { textContent: small }));
     let show, raf, done = false;
     const skipped = new Promise((ok) => { box.querySelector('.skip').onclick = ok; });
     try {
@@ -1057,6 +1307,12 @@ globalThis.Cutscene = (() => {
       let ratio = document.body.classList.contains('lite') ? .75 : Math.min(2, devicePixelRatio || 1);
       const fit = () => { show.ratio(ratio); show.size(box.clientWidth, box.clientHeight); };
       fit(); addEventListener('resize', fit);
+      fade.style.opacity = 1;
+      for (const t of warm) { // 처음 나오는 것들을 까만 화면 뒤에서 미리 한 번씩 그려 두면 중간에 멈칫하지 않는다
+        show.pose(t); show.draw();
+        await Promise.race([skipped.then(() => { done = true; }), new Promise((ok) => { setTimeout(ok); })]);
+        if (done) return;
+      }
       show.pose(0); show.draw(); // 첫 화면을 준비한 뒤에 시계를 시작한다
       await Promise.race([skipped, new Promise((ok, no) => {
         const start = performance.now(); let frames = 0, cue = 0;
@@ -1074,7 +1330,9 @@ globalThis.Cutscene = (() => {
             const [x, y] = show.where(line[2]), w = box.clientWidth, half = say.offsetWidth / 2 + 10;
             say.style.left = Math.min(w - half, Math.max(half, x * w)) + 'px'; say.style.top = Math.max(150, y * box.clientHeight) + 'px';
           }
-          title.hidden = t < titleAt;
+          const big = TITLES.find((q) => t >= q[0] && t < q[1]);
+          if (big && title.dataset.at !== String(big[0])) { title.dataset.at = big[0]; title.textContent = big[2]; title.append(Object.assign(document.createElement('small'), { textContent: big[3] || '' })); }
+          title.hidden = !big;
           flash.style.opacity = Math.max(0, ...flashes.map((at) => (t < at - 0.08 ? 0 : t < at + 0.04 ? 1 : 1 - (t - at - 0.04) / 0.45)));
           fade.style.opacity = Math.max(1 - t / 0.6, (t - END + 0.5) / 0.5, 0);
           raf = requestAnimationFrame(loop);

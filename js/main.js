@@ -833,13 +833,14 @@
     save();
   }
 
-  // 검사 컷신: 끝나면(건너뛰어도) 꿀과 RIP가 같이 켜진다. 같이 켜지는 방식은 스냅과 같다
-  let dueling = false;
-  async function startDuel(on) {
+  // 검사 컷신과 왕관 컷신(SHOWS): 끝나면(건너뛰어도) gives 특성이 같이 켜진다. 같이 켜지는 방식은 스냅과 같다
+  const SHOWS = ['duel', 'crown'];
+  let dueling = ''; // 지금 나오는 컷신
+  async function startDuel(id, on) {
     closeFishing(); if (panel) close(); endFusing?.(); reveals = []; nextReveal(); setShaking(false); stopMoving();
-    cutting = dueling = true;
-    try { await Cutscene.play('duel', $('cut'), beep); } catch (err) { console.warn('3D 컷신을 건너뜀:', err.message); }
-    cutting = dueling = false; endDuel(on);
+    cutting = true; dueling = id;
+    try { await Cutscene.play(id, $('cut'), beep); } catch (err) { console.warn('3D 컷신을 건너뜀:', err.message); }
+    cutting = false; dueling = ''; endDuel(on);
   }
   function endDuel(on) { if (grantSnap(on).length) { banner('꿀 & RIP 특성!'); beep(520, 660, 780, 1040); } save(); }
 
@@ -964,8 +965,8 @@
     return `<div class="row"><span class="pic">${Art.event(id)}</span><div><h3>${D.events[id].name}</h3><p>${D.events[id].text}</p></div>${btn(on ? '끄기' : D.events[id].start || '켜기', 'admin:' + id, true, on ? 'red' : '')}</div>`;
   };
 
-  const duelOn = () => served.duel?.end > Date.now(); // 컷신이 나오는 중
-  const duelRow = () => `<div class="row"><span class="pic">${Art.event('blade')}</span><div><h3>${D.duel.name}</h3><p>${D.duel.text}</p></div>${btn(duelOn() ? '취소' : '컷신 틀기', 'duel', true, duelOn() ? 'red' : '')}</div>`;
+  const duelOn = (id) => served[id]?.end > Date.now(); // 컷신이 나오는 중
+  const duelRow = (id) => `<div class="row"><span class="pic">${Art.event(id === 'duel' ? 'blade' : id)}</span><div><h3>${D[id].name}</h3><p>${D[id].text}</p></div>${btn(duelOn(id) ? '취소' : '컷신 틀기', 'duel:' + id, true, duelOn(id) ? 'red' : '')}</div>`;
   const snapOn = () => served.snap?.end > Date.now(); // 대장장이가 걸어오는 중
   const snapRow = () => `<div class="row"><span class="pic">${Art.event('snap')}</span><div><h3>${D.snap.name}</h3><p>${D.snap.text}</p></div>${btn(snapOn() ? '취소' : '스냅', 'snap', true, snapOn() ? 'red' : '')}</div>`;
 
@@ -1105,7 +1106,7 @@
     }).join('')],
     admin: ['관리자', () => (tab === 'codes' ? codesPanel() : `<h3>서버 전체 메세지</h3><div class="send"><input id="messageInput" maxlength="${D.messageMax}" autocomplete="off" aria-label="서버 전체 메세지" placeholder="메세지 입력">${btn('전송', 'send')}</div>
       <h3>미니게임 전체 활성화</h3>${eventIds.filter((id) => D.events[id].mini).map(eventRow).join('')}
-      <h3 class="section">검사 컷신</h3>${duelRow()}
+      <h3 class="section">컷신</h3>${SHOWS.map(duelRow).join('')}
       <h3 class="section">스냅</h3>${snapRow()}
       <h3 class="section">10분 특성</h3>${eventIds.filter((id) => !D.events[id].mini).map(eventRow).join('')}
       <p>접속한 모든 사람에게 켜지고 보여요.</p>`), [['server', '서버'], ['codes', '코드']]],
@@ -1184,9 +1185,9 @@
       document.activeElement?.blur();
       tell(snapOn() ? Cloud.endSnap(eventIds.filter((id) => served[id]?.on === served.snap.on)) : Cloud.sendSnap(['luck', ...L.snapPick()], HIT * 1000, L.lasts('luck')));
     },
-    duel() {
+    duel(id) {
       document.activeElement?.blur();
-      tell(duelOn() ? Cloud.endSnap(D.duel.gives.filter((id) => served[id]?.on === served.duel.on), 'duel') : Cloud.sendSnap(D.duel.gives, D.duel.wait * 1000, L.lasts(D.duel.gives[0]), 'duel'));
+      tell(duelOn(id) ? Cloud.endSnap(D[id].gives.filter((k) => served[k]?.on === served[id].on), id) : Cloud.sendSnap(D[id].gives, D[id].wait * 1000, D.eventTime * 1000, id));
     },
     guest() { close(); toast('게스트예요. 저장하려면 로그인하세요'); },
     guide() { close(); guide = { step: -1 }; },
@@ -1324,9 +1325,9 @@
     const now = served.snap, play = !first && now?.on !== old.snap?.on; // 스냅이 새로 켜지거나 취소됐다
     const group = play && now?.end && Math.abs(Date.now() - now.on) < RECENT ? now.on : 0, show = group && canSnap();
     if (play && !now?.end && snap?.stage < 2) { endSnap(); toast('스냅이 취소됐어요'); }
-    const fight = served.duel, news = !first && fight?.on !== old.duel?.on; // 검사 컷신도 같은 방식
+    const film = first ? null : SHOWS.find((id) => served[id]?.on !== old[id]?.on), fight = served[film], news = !!film; // 검사, 왕관 컷신도 같은 방식
     const pair = news && fight?.end && Math.abs(Date.now() - fight.on) < RECENT ? fight.on : 0, showDuel = pair && canSnap() && !snap && !fishing;
-    if (news && !fight?.end && dueling) { $('cut').querySelector('.skip')?.click(); toast('컷신이 취소됐어요'); }
+    if (news && !fight?.end && dueling === film) { $('cut').querySelector('.skip')?.click(); toast('컷신이 취소됐어요'); }
     if (first) joinServed();
     else for (const id of eventIds) {
       const e = served[id];
@@ -1341,7 +1342,7 @@
     }
     live = eventIds.filter((id) => L.eventOn(s, id));
     minis.forEach(startMini);
-    if (showDuel) startDuel(pair); else if (pair) endDuel(pair);
+    if (showDuel) startDuel(film, pair); else if (pair) endDuel(pair);
     if (show) startSnap(group);
     else if (group) { grantSnap(group); banner('TITAN FORGE SNAP!'); beep(520, 660, 780, 1040); }
     const note = data.message;
