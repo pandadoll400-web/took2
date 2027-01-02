@@ -137,14 +137,14 @@ globalThis.DATA = (() => {
     dark: { name: '암흑 나무 컷신', text: '검사 컷신 3탄이 모두에게 나오고, 끝나면 암흑 포탈이 열려요', wait: 41, gives: [] },
     // 처음 틀면 컷신이 끝날 때부터 모두에게 암흑 세계 바닥의 구멍(연구소)이 계속 열려 있다
     lab: { name: '연구소 컷신', text: '4탄이 모두에게 나오고, 끝나면 암흑 세계에 연구소로 가는 구멍이 열려요', wait: 47, gives: [] },
-    // 연구소의 케이지 다섯 개(왼쪽부터). open인 것만 처음부터 싸울 수 있다. 고릴라는 노란 용액을 처음 얻으면 케이지를 부수고 나온다. color, vial: 마신 색소의 색과 잡으면 얻는 용액의 이름
+    // 연구소의 케이지 다섯 개(왼쪽부터). open인 것만 처음부터 싸울 수 있다. after가 있으면 그 보스의 용액을 처음 얻었을 때 탈출하고, 그 뒤로 싸울 수 있다. color, vial: 마신 색소의 색과 잡으면 얻는 용액의 이름
     boss: {
       beasts: [
         { id: 'monkey', name: '원숭이', color: '#ffd62e', vial: '노란 용액', open: true },
-        { id: 'kraken', name: '크라켄', color: '#2ec8ff' },
-        { id: 'dragon', name: '드래곤', color: '#ff4a3a' },
+        { id: 'kraken', name: '크라켄', color: '#2ec8ff', vial: '파란 용액', after: 'gorilla' },
+        { id: 'dragon', name: '드래곤', color: '#ff4a3a', vial: '빨간 용액', after: 'kraken' },
         { id: 'spider', name: '거미', color: '#c04bff' },
-        { id: 'gorilla', name: '고릴라', color: '#5dff5a', vial: '초록 용액' },
+        { id: 'gorilla', name: '고릴라', color: '#5dff5a', vial: '초록 용액', after: 'monkey' },
       ],
       // 나: 체력, 걷는 속도, 기본 공격력, 도끼 한 단계마다 더 세지는 비율, 치명타 확률, 맞은 뒤 무적(초), 한 번 때릴 때 차는 게이지, 섬력일섬의 세기
       hp: 100, speed: 5.8, power: 20, axe: 0.07, crit: 0.15, safe: 1.1, charge: 5, ult: 11, intro: 1.6,
@@ -166,7 +166,7 @@ globalThis.DATA = (() => {
         quake: { wind: 1.35, late: 0.55, rest: 0.8, r: [1.9, 3.5, 5.2], dmg: 14 },
       },
       jump: { time: 0.72, high: 1.5, over: 0.5 }, // 점프(크라켄전에만): 떠 있는 시간, 높이, 촉수를 넘는 높이
-      // 크라켄과 드래곤은 아직 테스트 버튼으로만 싸운다. 크라켄: 바닥을 쓸고 지나가는 촉수(sweep, 점프로만 피한다), 발밑에서 솟는 촉수(rise)
+      // 크라켄: 바닥을 쓸고 지나가는 촉수(sweep, 점프로만 피한다), 발밑에서 솟는 촉수(rise)
       kraken: {
         body: 1.35, tall: 1.1, hp: 2400, rage: 0.87, walk: 1.6, gap: [1, 1.5], dizzy: 2.4,
         slam: { wind: 1.15, rest: 0.7, r: 1.95, dmg: 16 },

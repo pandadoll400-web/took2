@@ -166,11 +166,11 @@ globalThis.Boss = (() => {
   }
 
   /* ---------- 3D 화면 ---------- */
-  function stage(K, { id, axe, skin, lite, freed }) {
+  function stage(K, { id, axe, skin, lite, out }) {
     const T = THREE, { scene, camera, group, add, ball, box, tube, pill, spin, bright, still, matte, seg, ease, lerp, back, hemi, sun } = K, v = Lab.v, rnd = Math.random, UP = v(0, 1, 0), NUM = B0.beasts.findIndex((b) => b.id === id), color = B0.beasts[NUM].color, TALL = B0[id].tall, big = id === 'gorilla', sea = id === 'kraken', sky = id === 'dragon', fine = id !== 'monkey', FX = 1 + (TALL - 1) * 0.7; // FX: 효과의 크기
     K.royal.value = 1; K.clouds.visible = K.sky.visible = false; scene.fog.color.set('#122a33'); scene.background = scene.fog.color; scene.fog.near = 20; scene.fog.far = 52; if (lite) sun.shadow.mapSize.set(1024, 1024);
     hemi.color.set('#dffff6'); hemi.groundColor.set('#5a7f92'); sun.color.set('#fff6e0'); Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12 }); scene.add(camera);
-    const room = Lab.room(K, 0, { arena: true }), others = lite ? [] : B0.beasts.flatMap((b, i) => { if (i === NUM || (sky && b.id === 'kraken')) return []; const m = Lab.MAKE[b.id](K, b.color); m.root.position.set(Lab.cageX(i), 0.16, Lab.CAGE.z - 0.1); m.mutate(1); m.glow.material.opacity = 0.2; return [m]; }); room.cages.forEach((c, i) => c.set(0, i > 0)); if (freed) room.cages[4].smash(true); if (sky) room.cages[2].roof.visible = false; // 드래곤은 천장을 뚫고 나왔고, 크라켄은 먼저 잡혔다
+    const room = Lab.room(K, 0, { arena: true }), others = lite ? [] : B0.beasts.flatMap((b, i) => { if (i === NUM || (sky && b.id === 'kraken')) return []; const m = Lab.MAKE[b.id](K, b.color); m.root.position.set(Lab.cageX(i), 0.16, Lab.CAGE.z - 0.1); m.mutate(1); m.glow.material.opacity = 0.2; return [m]; }); room.cages.forEach((c, i) => c.set(0, i > 0)); if (out.gorilla) room.cages[4].smash(true); if (sky || out.dragon) room.cages[2].roof.visible = false; // 드래곤은 천장을 뚫고 나왔고, 크라켄은 먼저 잡혔다
     for (const [x, z, w, d] of [[0, AREA.back - 0.35, AREA.x * 2 + 1, 0.1], [0, AREA.front + 0.5, AREA.x * 2 + 1, 0.1], [-AREA.x - 0.5, (AREA.front + AREA.back) / 2, 0.1, AREA.front - AREA.back + 0.85], [AREA.x + 0.5, (AREA.front + AREA.back) / 2, 0.1, AREA.front - AREA.back + 0.85]]) { const m = still(add(scene, box(w, 0.05, d), bright('#5dffe0'), x, 0.03, z)); m.receiveShadow = false; }
 
     const mon = Lab.MAKE[id](K, color); mon.mutate(1); mon.root.scale.setScalar(big ? 1.5 : 1.55); mon.root.rotation.order = 'YXZ';
@@ -636,7 +636,7 @@ globalThis.Boss = (() => {
   /* ---------- 화면과 조작을 묶는다 ---------- */
   // win(): 이겼을 때 불린다. { n: 잡은 횟수, vials: 모은 용액, next: 이어서 컷신이 나오나 }를 돌려줘야 한다. 돌려주는 값: { stop }
   // 테스트에서는 win()이 { test: true, to: 다음 상대나 '' }를 돌려준다. 결과 창에서 계속을 누르면 end(다음 상대)
-  async function start(box, { id, axe, skin, lite, freed, beep, win, end }) {
+  async function start(box, { id, axe, skin, lite, out, beep, win, end }) {
     const M = B0.beasts.find((b) => b.id === id), q = (x) => box.querySelector(x); let K, view, raf, stopped = false; const off = [];
     const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); off.push(() => el.removeEventListener(type, fn, opt)); };
     box.innerHTML = `<canvas></canvas><div class="red"></div><div class="nums"></div><div class="foe" style="--c:${M.color}"><b>색소 ${M.name}</b><div class="hp"><s></s><i></i><u></u></div></div><button class="leave">나가기</button><div class="combo" hidden><b></b><small>콤보</small></div>
@@ -647,7 +647,7 @@ globalThis.Boss = (() => {
     const ready = (async () => {
       K = await Cutscene.open(q('canvas')); if (stopped) { K.free(); return; }
       let ratio = lite ? 0.75 : Math.min(2, devicePixelRatio || 1); const fit = () => { K.gl.setPixelRatio(ratio); K.size(box.clientWidth, box.clientHeight); }; fit(); on(window, 'resize', fit);
-      view = stage(K, { id, axe, skin, lite, freed }); let g = fight(id, axe), t = 0, last = 0, bank = 0, freeze = 0, slow = 0, lastHp = 1, lastMine = 1, over = 0, frames = 0, slowT = 0, done = false, prize = null;
+      view = stage(K, { id, axe, skin, lite, out }); let g = fight(id, axe), t = 0, last = 0, bank = 0, freeze = 0, slow = 0, lastHp = 1, lastMine = 1, over = 0, frames = 0, slowT = 0, done = false, prize = null;
       view.draw(g, 0, 0, 0); q('.wait').remove();
       /* 조작: 끌면 이동, 누르면 공격 */
       const keys = new Set(), pad = { id: null, on: false, x: 0, z: 0 }, act = { hit: false, ult: false, hold: false, jump: false }, DIRS = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };

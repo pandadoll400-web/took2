@@ -1113,7 +1113,7 @@
     const mine = s;
     opening = true;
     try {
-      brawl = await Boss.start($('boss'), { id, axe: s.axe, skin: s.skin, lite, freed: s.freed, beep, end(next) { brawl = null; if (inLab) renderLab(); refresh(); if (test && next) trial(next); },
+      brawl = await Boss.start($('boss'), { id, axe: s.axe, skin: s.skin, lite, out: s.out, beep, end(next) { brawl = null; if (inLab) renderLab(); refresh(); if (test && next) trial(next); },
         win() { if (test) return { test, to: id === 'kraken' ? 'dragon' : '' }; const r = L.bossWin(mine, id); save(); Cloud.soon(); return r; } });
       opening = false;
       await brawl.ready;
@@ -1121,9 +1121,9 @@
     opening = false;
   }
   function endFight() { brawl?.stop(); asking?.(false); }
-  // 노란 용액을 처음 얻으면 고릴라가 탈출한다. 연구소에서 한가할 때 한 번만 나온다
+  // 용액을 처음 얻으면 다음 보스가 탈출한다(data.js의 after). 연구소에서 한가할 때 한 번씩만
   let asking = null; // 컷신이 끝나고 '클릭해서 싸우기'를 기다리는 중이면 그만두는 함수
-  const canEscape = () => inLab && !brawl && !panel && !deal && !s.trade && calmNow() && L.escaping(s);
+  const canEscape = () => inLab && !brawl && !panel && !deal && !s.trade && calmNow() && !!L.escaping(s);
   // 끝에 '클릭해서 싸우기'를 묻는 컷신. shown(): 묻는 화면이 나올 때. 싸우기로 했으면 true
   async function askFilm(kind, shown, fail) {
     const mine = s; let go = false, busy = true; // busy: cutting을 아직 내가 잡고 있다
@@ -1135,10 +1135,10 @@
     return !!go && s === mine;
   }
   async function escape() {
-    const mine = s, freed = () => { mine.freed = true; if (s === mine) { renderLab(); save(); Cloud.soon(); } };
-    const go = await askFilm('escape', freed);
-    if (!mine.freed) freed();
-    if (go && s === mine && inLab) startFight('gorilla'); else if (s === mine && inLab) banner('고릴라가 탈출했다!');
+    const mine = s, id = L.escaping(s), freed = () => { mine.out[id] = true; if (s === mine) { renderLab(); save(); Cloud.soon(); } };
+    const go = await askFilm(id === 'gorilla' ? 'escape' : id + 'Out', freed);
+    if (!mine.out[id]) freed();
+    if (go && s === mine && inLab) startFight(id); else if (s === mine && inLab) banner(BEASTS.find((b) => b.id === id).name + ' 탈출!');
     refresh();
   }
   // 테스트 버튼(Cloud.isTester만): 크라켄 탈출 컷신 → 크라켄전 → 이기면 드래곤 탈출 컷신 → 드래곤전. 저장은 안 바뀐다

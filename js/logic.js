@@ -19,7 +19,7 @@ globalThis.Logic = (() => {
       // 가방 속 캐릭터에 붙은 특성 개수. { id: { m: 메테오, r: 무지개, mr: 둘 다 } }, 합은 bag 이하
       traits: {}, fuseSkip: false,
       raidWon: 0, // 이미 상을 받은 성난 농부 판의 번호. 새로고침해서 또 받는 것을 막는다
-      boss: {}, vials: {}, freed: false, // 보스마다 잡은 횟수 { monkey: 12 }와 모은 용액 { monkey: 12 }, 고릴라가 케이지를 부수고 나왔는지
+      boss: {}, vials: {}, out: {}, // 보스마다 잡은 횟수 { monkey: 12 }와 모은 용액 { monkey: 12 }, 탈출한 보스 { gorilla: true }
       // 농장. seeds: 가진 씨앗, plots: 밭마다 null 또는 { seed, at: 심은 때, dur: 다 자랄 때까지(ms), wet: 물을 줬나 }, slot/bought: 이번 재고에서 산 개수
       farm: { seeds: {}, plots: Array(D.farm.plots).fill(null), can: 0, rain: 0, slot: 0, bought: {} },
       trade: null, noTrade: false, // 수락한 거래에 맡겨 둔 물건 { id: 거래 번호, give: 물건들 }, 거래 신청을 안 받는지
@@ -72,7 +72,7 @@ globalThis.Logic = (() => {
     s.raidWon = int(raw.raidWon, 0, Number.MAX_SAFE_INTEGER, 0);
     const juice = Number.isFinite(raw.vials) ? { monkey: raw.vials } : raw.vials; // 예전 저장은 노란 용액의 개수만 있다
     for (const b of D.boss.beasts) for (const [to, from] of [[s.boss, raw.boss], [s.vials, juice]]) { const n = int(from && from[b.id], 0, 1e9, 0); if (n) to[b.id] = n; }
-    s.freed = raw.freed === true;
+    for (const b of D.boss.beasts) if (b.after && (raw.out?.[b.id] === true || (b.id === 'gorilla' && raw.freed === true))) s.out[b.id] = true; // 예전 저장에는 고릴라의 freed만 있다
     s.noTrade = raw.noTrade === true;
     const f = raw.farm;
     if (f && typeof f === 'object') {
@@ -564,13 +564,13 @@ globalThis.Logic = (() => {
     return true;
   }
 
-  // 노란 용액이 있는데 고릴라가 아직 안 나왔다: 탈출 컷신이 나올 차례
-  const escaping = (s) => !!s.vials.monkey && !s.freed;
-  const canFight = (s, b) => b.open || (b.id === 'gorilla' && s.freed);
+  // 탈출 컷신이 나올 차례인 보스의 id. 없으면 ''
+  const escaping = (s) => D.boss.beasts.find((b) => b.after && s.vials[b.after] && !s.out[b.id])?.id || '';
+  const canFight = (s, b) => !!b.open || !!s.out[b.id];
   // 보스를 잡을 때마다 그 보스의 용액 1개
   function bossWin(s, id) {
     for (const o of [s.boss, s.vials]) o[id] = (o[id] || 0) + 1;
-    return { n: s.boss[id], vials: s.vials[id], next: escaping(s) };
+    return { n: s.boss[id], vials: s.vials[id], next: !!escaping(s) };
   }
 
   return { oldCoins, logBar, logHit, logPass, logBest, logPlan, logCount, logRank, bossWin, escaping, canFight, bestAxe, axeShop, ofKind, checkOffer, owns, hasOffer, cantReceive, lockTrade, endTrade, newState, restore, pick, charId, worth, count, traits, eventLeft, eventOn, setEvent, joinEvent, lasts, traitIds: TRAITS, aim, strike, snapPick, dropOdds, fish, maxZone, raidRow, raidWin, shake, collect, newOrder, reward, fillLine, fillLines, deliver, addXp, buyAxe, equipAxe, useSkin,

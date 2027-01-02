@@ -273,10 +273,18 @@ const full = L.restore(JSON.parse(JSON.stringify(s))); assert.deepStrictEqual(fu
   const s = L.newState();
   for (let i = 1; i <= 65; i++) assert.deepStrictEqual(L.bossWin(s, 'monkey'), { n: i, vials: i, next: true });
   const ape = D.boss.beasts.find((b) => b.id === 'gorilla'); assert(!L.canFight(s, ape));
-  s.freed = true; assert(L.canFight(s, ape) && !L.escaping(s)); assert.deepStrictEqual(L.bossWin(s, 'gorilla'), { n: 1, vials: 1, next: false });
+  assert.strictEqual(L.escaping(s), 'gorilla'); s.out.gorilla = true; assert(L.canFight(s, ape) && !L.escaping(s));
+  // 고릴라 → 크라켄 → 드래곤
+  const beast = (id) => D.boss.beasts.find((b) => b.id === id);
+  for (const [won, next] of [['gorilla', 'kraken'], ['kraken', 'dragon']]) {
+    assert(!L.canFight(s, beast(next))); assert.deepStrictEqual(L.bossWin(s, won), { n: 1, vials: 1, next: true }); assert.strictEqual(L.escaping(s), next); 
+    s.out[next] = true; assert(L.canFight(s, beast(next)) && !L.escaping(s));
+  }
+  assert.deepStrictEqual(L.bossWin(s, 'dragon'), { n: 1, vials: 1, next: false }); assert(!L.escaping(s) && !L.canFight(s, beast('spider')));
   const again = L.restore(JSON.parse(JSON.stringify(s)));
-  assert.deepStrictEqual([again.boss, again.vials, again.freed], [{ monkey: 65, gorilla: 1 }, { monkey: 65, gorilla: 1 }, true]);
-  const yellow = L.restore({ boss: { monkey: 9 }, vials: 4 }); assert.deepStrictEqual([yellow.vials, yellow.freed, L.escaping(yellow)], [{ monkey: 4 }, false, true]); // 용액이 숫자 하나였던 저장
+  assert.deepStrictEqual([again.boss, again.vials, again.out], [{ monkey: 65, gorilla: 1, kraken: 1, dragon: 1 }, { monkey: 65, gorilla: 1, kraken: 1, dragon: 1 }, { gorilla: true, kraken: true, dragon: true }]);
+  const yellow = L.restore({ boss: { monkey: 9 }, vials: 4 }); assert.deepStrictEqual([yellow.vials, yellow.out, L.escaping(yellow)], [{ monkey: 4 }, {}, 'gorilla']); // 용액이 숫자 하나였던 저장
+  const ready = L.restore({ vials: { monkey: 4, gorilla: 1 }, freed: true, out: { spider: true, x: true } }); assert.deepStrictEqual([ready.out, L.escaping(ready)], [{ gorilla: true }, 'kraken']); // 고릴라까지 잡아 둔 예전 저장
   const old = JSON.parse(JSON.stringify(s)); delete old.boss; delete old.vials;
   assert.deepStrictEqual([L.restore(old).boss, L.restore(old).vials], [{}, {}]);
   assert.deepStrictEqual(L.restore({ boss: { monkey: -3, x: 9 }, vials: 'a' }).boss, {});
