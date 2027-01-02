@@ -84,6 +84,23 @@ globalThis.Cutscene = (() => {
       lines: [[0.5, 1.9, 'dragon', '크라켄이 졌다고?!'], [2.15, 3.2, 'dragon', '난 위로 간다!!'], [4.6, 6.6, 'dragon', '크아아아앙!!']],
       sound: [...[0.1, 0.9].map((a) => [a, 880, 660, 880, 660]), [2.1, 130, 150], [2.8, 90, 130, 200, 320], [3.3, 2400, 120, 70, 45, 40], [4.1, 1300, 800, 500], [4.6, 120, 90, 130, 80, 120, 76, 110, 70], [7.5, 90, 60, 45], [7.9, 330, 440, 554, 659]],
     },
+    // 거미 탈출, 거미에게 진 뒤의 시즌 1 마지막(lab.js의 spiderFilm)
+    spiderOut: {
+      end: Infinity, hold: 9.3, warm: [0.5, 2.9, 3.9, 5.5, 7.3, 8.5], flashes: [], title: [[8.5, Infinity, '거미 탈출!', '']],
+      lines: [[0.6, 2.1, 'spider', '이제 내 차례다...'], [5, 6.5, 'spider', '스스스슥...'], [8.05, 9.25, 'spider', '키에에에엑!!']],
+      sound: [[0.2, 62, 0, 58, 0, 62], [1.3, 110, 104, 98], [2.65, 1400, 900, 600], [3.1, 300, 340, 300, 360, 320, 400], [3.75, 1800, 500, 90, 60], ...Array.from({ length: 8 }, (_, i) => [4.6 + i * 0.27, 900 + (i % 2) * 300, 700]), [6.9, 1200, 900, 600, 400], [7.7, 120, 70, 45, 40], [8.1, 1500, 1900, 1400, 2000, 1300, 1800], [8.5, 330, 440, 554, 659]],
+    },
+    spiderEnd: {
+      solo: true, end: 16, warm: [0.5, 3.5, 4.5, 6.5, 8.9, 10.5], flashes: [], title: [[12.1, 99, '암흑 시즌 1 종료', '']],
+      lines: [[0.6, 2.2, 'spider', '크크크... 시시하군!'], [5.4, 7.4, 'spider', '바깥세상은 내 거다!!']],
+      sound: [[0.3, 110, 0, 104, 0, 98], ...Array.from({ length: 5 }, (_, i) => [2.55 + i * 0.25, 500 + (i % 2) * 150, 380]), [3.85, 200, 220, 200, 240], [4.25, 1900, 300, 90, 60], [5.3, 1700, 1300, 900], ...Array.from({ length: 10 }, (_, i) => [6.25 + i * 0.25, 1100 - i * 50, 500]), [8.3, 240, 200, 260, 180, 240, 160, 220], [9.55, 700, 300, 120], [10.1, 130, 124], [11.2, 98, 92], [12.1, 65, 62, 55], [12.9, 196, 185, 156, 147, 131]],
+    },
+    // 루비와 옵시디언의 전쟁(war.js)
+    war: {
+      end: 43.5, warm: [0.5, 3.4, 5.4, 7.2, 8.2, 10.5, 13, 14, 14.7, 15.4, 18, 20, 23, 24.5, 27, 29, 32, 34.6, 38], flashes: [7.6, 14.5, 23.6, 28.4], title: [[0.4, 2.7, '루비 VS 옵시디언', '두 나라의 경계'], [6.55, 7.6, '돌격!!', ''], [15, 17.1, '무승부!', ''], [26.2, 28.3, '루비군, 진군!', ''], [34.7, 36.5, '동맹!', '옵시디언 🤝 트리버스터'], [40.6, 99, '다음 편에 계속...', '']],
+      lines: [[3, 4.6, 'ruby', '이 땅은 루비의 것이다!'], [4.9, 6.1, 'void', '웃기지 마라.'], [17.35, 18.3, 'ruby', '후퇴하라!'], [18.45, 19.35, 'void', '우리도 물러난다!'], [24, 25.9, 'ruby', '저 마을을 밟고 지나간다!'], [30.05, 31.7, 'void', '루비군이 이 마을로 온다.'], [31.8, 33.15, 'void', '우리와 손잡자.'], [33.25, 34.4, 'farmer', '좋아!'], [38.8, 40.5, 'void', '모두 함께, 전진!']],
+      sound: [[0.1, 98, 0, 98, 0, 110, 0, 131], [3, 200, 230, 210], [4.9, 130, 120, 110], [6.2, 196, 262, 330, 392], [6.6, 392, 392, 523], ...Array.from({ length: 5 }, (_, i) => [6.75 + i * 0.17, 90, 70]), [7.6, 1800, 900, 120, 60], ...Array.from({ length: 19 }, (_, i) => [7.85 + i * 0.25, 1500 + (i * 577) % 900, 900 + (i * 331) % 500, 300]), [12.75, 260, 330, 440, 587], [13.55, 2400, 1700, 900], ...Array.from({ length: 4 }, (_, i) => [13.75 + i * 0.19, 700 + i * 260, 900 + i * 300]), [14.5, 160, 90, 60, 45, 38, 34], [15, 330, 294, 262, 220], [17.35, 300, 260], [18.5, 150, 130], [19.5, 440, 0, 494, 0, 523], ...Array.from({ length: 5 }, (_, i) => [20.3 + i * 0.4, 660]), [22.4, 220, 0, 220, 0, 220], ...Array.from({ length: 12 }, (_, i) => [23.7 + i * 0.38, i % 2 ? 82 : 98]), [26.2, 196, 233, 294], [28.5, 523, 659, 784], [28.9, 880, 1175], [30.1, 130, 140, 125], [31.9, 130, 150], [33.3, 520, 640], [34.4, 523, 659, 784, 1047], [36.7, 262, 330, 392, 523], ...Array.from({ length: 8 }, (_, i) => [37.3 + i * 0.4, i % 2 ? 110 : 131]), [40.6, 392, 523, 659, 784, 1047]],
+    },
     // 연구소 편: 무덤의 손 → 외계인 → 바닥이 무너진다 → 미친 박사의 연구소 → 색소 다섯 병 → 케이지 → 안 잠긴 자물쇠
     lab: {
       end: 42.4, warm: [0.5, 3.4, 4.5, 6, 8, 9.6, 10.6, 11.5, 12.6, 13.2, 13.7, 16, 18.5, 20.5, 22.4, 23.3, 23.95, 25.45, 26.95, 28.45, 29.95, 31, 33, 35.5, 37.5, 39], flashes: [3.35, 13.55, 17.5], title: [[40.2, 99, '연구소 OPEN!', '암흑 세계 바닥의 구멍으로 내려가자']],
@@ -117,9 +134,9 @@ globalThis.Cutscene = (() => {
     // 가운데는 밝고 가장자리는 edge 색으로 물드는 재질 (게임 그림의 둥근 그라데이션)
     const round = (color, edge) => mats[color + edge] = mats[color + edge] || (() => {
       const m = new T.MeshLambertMaterial({ color }), e = new T.Color(edge);
-      m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb = mix(vec3(${[e.r, e.g, e.b].map((x) => x.toFixed(4)).join()}), diffuseColor.rgb, smoothstep(.05, .85, abs(normalize(vNormal).z)));`); };
-      m.customProgramCacheKey = () => color + edge;
+      m.onBeforeCompile = (sh) => { sh.uniforms.rimTint = { value: e }; sh.fragmentShader = 'uniform vec3 rimTint;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb = mix(rimTint, diffuseColor.rgb, smoothstep(.05, .85, abs(normalize(vNormal).z)));`); };
+      m.customProgramCacheKey = () => 'round'; // 색은 uniform이라 프로그램 하나를 같이 쓴다. 기다리는 시간이 줄어든다
       return m;
     })();
     // 위에서 아래로 색이 바뀌는 도형
@@ -135,8 +152,8 @@ globalThis.Cutscene = (() => {
     const ink = (w) => {
       if (inkOf[w]) return inkOf[w];
       const m = new T.MeshBasicMaterial({ color: '#22172b', side: T.BackSide });
-      m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${w.toFixed(4)};`); };
-      m.customProgramCacheKey = () => 'ink' + w;
+      m.onBeforeCompile = (sh) => { sh.uniforms.inkW = { value: w }; sh.vertexShader = 'uniform float inkW;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal) * inkW;'); };
+      m.customProgramCacheKey = () => 'ink';
       return (inkOf[w] = m);
     };
     // 도형 하나를 만들어 parent에 붙인다. line = 외곽선 두께
@@ -1507,7 +1524,7 @@ globalThis.Cutscene = (() => {
     const { end: END, hold: HOLD = Infinity, lines: LINES, sound: SOUND, flashes, title: banner, warm = [] } = SCRIPTS[kind];
     const TITLES = Array.isArray(banner[0]) ? banner : [[banner[0], 99, ...banner.slice(1)]]; // [나오는 시각, 사라지는 시각, 큰 글자, 작은 글자]
     box.innerHTML = '<canvas></canvas><div class="bars"></div><p class="say" hidden></p><h2 hidden></h2><div class="flash"></div><div class="fade"></div><button class="skip">스킵 ⏭</button>';
-    box.hidden = false;
+    box.hidden = false; box.dataset.film = kind;
     const canvas = box.firstElementChild, say = box.querySelector('.say'), title = box.querySelector('h2'), fade = box.querySelector('.fade'), flash = box.querySelector('.flash');
     let show, raf, done = false, closed = false, picked = false, leap = false, choose;
     const answer = new Promise((ok) => { choose = (yes) => { picked = yes; close(); ok(); }; });
@@ -1517,17 +1534,19 @@ globalThis.Cutscene = (() => {
     try {
       await Promise.race([loadLib(), skipped.then(() => { done = true; })]);
       if (done) return;
-      show = kind === 'log' ? Logs.film(makeKit(canvas)) : Lab[kind] && HOLD < Infinity ? ((kit) => Lab[kind](kit, opts.me && opts.me(kit)))(makeKit(canvas)) : build(canvas, kind);
+      show = kind === 'war' ? War.film(makeKit(canvas), { lite: document.body.classList.contains('lite') }) : kind === 'log' ? Logs.film(makeKit(canvas)) : Lab[kind] && (HOLD < Infinity || SCRIPTS[kind].solo) ? ((kit) => Lab[kind](kit, opts.me && opts.me(kit)))(makeKit(canvas)) : build(canvas, kind);
       let ratio = document.body.classList.contains('lite') ? .75 : Math.min(2, devicePixelRatio || 1);
       const fit = () => { if (closed) return; show.ratio(ratio); show.size(box.clientWidth, box.clientHeight); };
       fit(); addEventListener('resize', fit);
       fade.style.opacity = 1;
+      if (show.ready) { fade.insertAdjacentHTML('afterend', '<p class="wait">전쟁 준비 중...</p>'); await Promise.race([show.ready(() => closed), skipped.then(() => { done = true; })]); if (done) return picked; }
       for (const t of warm) { // 처음 나오는 것들을 까만 화면 뒤에서 미리 한 번씩 그려 두면 중간에 멈칫하지 않는다
         show.pose(t); show.draw();
         await Promise.race([skipped.then(() => { done = true; }), new Promise((ok) => { setTimeout(ok); })]);
         if (done) return picked;
         if (leap) break;
       }
+      box.querySelector('.wait')?.remove();
       show.pose(0); show.draw(); // 첫 화면을 준비한 뒤에 시계를 시작한다
       await Promise.race([skipped, new Promise((ok, no) => {
         let start = performance.now(), frames = 0, cue = 0, asked = false;

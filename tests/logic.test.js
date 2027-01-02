@@ -385,6 +385,20 @@ const full = L.restore(JSON.parse(JSON.stringify(s))); assert.deepStrictEqual(fu
 }
 for (const id of ['kraken', 'dragon']) { let wins = 0; for (let n = 0; n < 6; n++) { const g = Boss.fight(id, 4); let ko = 0; g.me.hp = 1e6; for (let i = 0; i < 20000 && !g.over; i++) { const d = Math.hypot(g.foe.x - g.me.x, g.foe.z - g.me.z); ko += g.step({ x: d > 2 ? g.foe.x - g.me.x : 0, z: d > 2 ? g.foe.z - g.me.z : 0, hit: true, ult: true }).filter((e) => e.type === 'ko').length; } for (let i = 0; i < 200; i++) ko += g.step({ hit: true }).filter((e) => e.type === 'ko').length; assert.strictEqual(ko, 1); assert(!g.sweep && !g.beam && !g.marks.length); wins += g.over === 'win'; } assert.strictEqual(wins, 6); }
 
+// 거미: 물기와 거미줄은 체력의 절반, 새끼를 낳기 전에는 둘 다 안 죽고, 누가 어떻게 싸워도 반드시 진다
+{
+  const Boss = globalThis.Boss, set = (st, more) => { const g = Boss.fight('spider', 0, () => 0.5); for (let i = 0; i < 130; i++) g.step(); g.marks.length = 0; Object.assign(g.foe, { st, t: 0, n: 0, x: 0, z: -2, ...more }); g.me.x = 0; g.me.z = 3; g.me.safe = 0; return g; };
+  for (const [st, want, more] of [['bite', 'bite', {}], ['web', 'snare', {}]]) { const g = set(st, more), seen = []; for (let i = 0; i < 240 && g.me.hp === 100; i++) { seen.push(...g.step().map((e) => e.type)); if (g.me.tied) { const x = g.me.x; g.step({ x: 1, hit: true, ult: true }); assert.strictEqual(g.me.x, x); } } assert.strictEqual(g.me.hp, 50, st); assert(seen.includes(want), st); assert(!g.me.tied); }
+  for (const st of ['bite', 'web']) { const g = set(st); for (let i = 0; i < 110; i++) { g.step({ x: 1 }); } assert.strictEqual(g.me.hp, 100, st + ' 옆으로 피하기'); }
+  const pro = (g) => { const d = Math.hypot(g.foe.x - g.me.x, g.foe.z - g.me.z); return { x: d > 2 ? g.foe.x - g.me.x : 0, z: d > 2 ? g.foe.z - g.me.z : 0, hit: true, ult: true }; };
+  for (const play of [() => ({}), () => ({ hit: true }), pro, (g) => ({ x: Math.sin(g.time), z: Math.cos(g.time) })]) for (let n = 0; n < 12; n++) {
+    const g = Boss.fight('spider', n % 5); let loses = 0, born = 0;
+    while (!g.over && g.time < 200) { const ev = g.step(play(g)); loses += ev.filter((e) => e.type === 'lose').length; born = Math.max(born, g.kids.length); if (g.foe.st !== 'brood' && !g.over) assert(g.me.hp >= 1 && g.foe.hp >= 1); }
+    assert.deepStrictEqual([g.over, loses, born, g.me.hp], ['lose', 1, 10, 0]); assert(g.time < 110 && g.foe.hp >= 1);
+  }
+  const s = L.newState(); for (const b of D.boss.beasts) s.vials[b.id] = 1; s.out = { gorilla: true, kraken: true, dragon: true }; assert(!L.escaping(s) && !L.canFight(s, D.boss.beasts.find((b) => b.id === 'spider'))); // 아직 아무에게도 안 열린다
+}
+
 console.log('모든 검사 통과');
 
 if (process.argv.includes('--sim')) { // 봇 9번 중간값: 지형 해제 시각(분). --fuse면 남는 싼 캐릭터를 퓨즈에 넣는다

@@ -1114,7 +1114,7 @@
     opening = true;
     try {
       brawl = await Boss.start($('boss'), { id, axe: s.axe, skin: s.skin, lite, out: s.out, beep, end(next) { brawl = null; if (inLab) renderLab(); refresh(); if (test && next) trial(next); },
-        win() { if (test) return { test, to: id === 'kraken' ? 'dragon' : '' }; const r = L.bossWin(mine, id); save(); Cloud.soon(); return r; } });
+        win() { if (test) return { test, to: { kraken: 'dragon', dragon: 'spider' }[id] || '' }; const r = L.bossWin(mine, id); save(); Cloud.soon(); return r; } });
       opening = false;
       await brawl.ready;
     } catch (err) { console.warn('보스전을 못 열었어요:', err.message); toast('이 기기에서는 3D 보스전을 열 수 없어요'); }
@@ -1129,7 +1129,7 @@
     const mine = s; let go = false, busy = true; // busy: cutting을 아직 내가 잡고 있다
     setShaking(false); stopMoving(); $('guide').hidden = true; cutting = true;
     try {
-      go = await Cutscene.play(kind, $('cut'), beep, { me: kind === 'escape' && ((kit) => Boss.hero(kit, mine.skin)), ask(stop) { shown?.(); if (live.includes('raid') || !$('kicked').hidden) { stop(false); return; } asking = (yes) => { asking = null; busy = cutting = false; stop(yes); }; } });
+      go = await Cutscene.play(kind, $('cut'), beep, { me: (kind === 'escape' || kind === 'spiderEnd') && ((kit) => Boss.hero(kit, mine.skin)), ask(stop) { shown?.(); if (live.includes('raid') || !$('kicked').hidden) { stop(false); return; } asking = (yes) => { asking = null; busy = cutting = false; stop(yes); }; } });
     } catch (err) { console.warn('3D 컷신을 건너뜀:', err.message); fail?.(); }
     if (busy) { asking = null; cutting = false; }
     return !!go && s === mine;
@@ -1141,13 +1141,14 @@
     if (go && s === mine && inLab) startFight(id); else if (s === mine && inLab) banner(BEASTS.find((b) => b.id === id).name + ' 탈출!');
     refresh();
   }
-  // 테스트 버튼(Cloud.isTester만): 크라켄 탈출 컷신 → 크라켄전 → 이기면 드래곤 탈출 컷신 → 드래곤전. 저장은 안 바뀐다
+  // 테스트 버튼(Cloud.isTester만)의 창에서 고른다. 탈출 컷신 → 보스전 → 이기면 다음 보스: 크라켄 → 드래곤 → 거미 → (반드시 진다) 시즌 1 종료 컷신. 저장은 안 바뀐다
+  const TRIALS = [['kraken', '🦑 크라켄', '탈출 컷신과 전투'], ['dragon', '🐲 드래곤', '탈출 컷신과 전투'], ['spider', '🕷 거미', '탈출 컷신과 전투'], ['spiderEnd', '🎬 시즌 1 종료', '컷신만'], ['war', '⚔ 루비와 옵시디언의 전쟁', '컷신만']];
   async function trial(id) {
     if (!Cloud.isTester()) return;
     if (panel) close();
     if (cutting || !calmNow() || deal || s.trade) { toast('지금은 테스트할 수 없어요'); beep(180); return; }
-    const go = await askFilm(id + 'Out', null, () => toast('이 기기에서는 3D 보스전을 열 수 없어요'));
-    if (go) startFight(id, true);
+    const film = id === 'spiderEnd' || id === 'war', go = await askFilm(film ? id : id + 'Out', null, () => toast(film ? '이 기기에서는 3D 컷신을 볼 수 없어요' : '이 기기에서는 3D 보스전을 열 수 없어요'));
+    if (go && !film) startFight(id, true);
     refresh();
   }
 
@@ -1604,6 +1605,7 @@
     rank: ['레벨 TOP 10', () => `<div class="row"><div><h3>나</h3><p>이 기기 기록</p></div><h3>LV. ${s.level}</h3></div><p class="center">전체 순위는 준비 중이에요.</p>`],
     code: ['코드', () => `<p style="margin-bottom:8px">코드를 입력하면 선물을 받아요</p><input id="codeInput" maxlength="20" autocomplete="off" aria-label="코드" placeholder="코드 입력">${btn(codeWait ? '잠시만요...' : '받기', 'code', !codeWait, 'wide')}${soldOut ? '<p class="soldout" role="alert">SOLD OUT!</p>' : ''}`],
     login: ['로그인', signPanel],
+    test: ['🧪 테스트', () => (Cloud.isTester() ? `<p>저장은 안 바뀌어요. 이기면 다음 보스로 이어져요.</p>` + TRIALS.map(([id, name, about]) => `<div class="row"><div><h3>${name}</h3><p>${about}</p></div>${btn('시작', `trial:${id}`)}</div>`).join('') : '')],
     settings: ['설정', () => `<div class="row"><div><h3>소리</h3></div>${btn(s.sound ? '켜짐' : '꺼짐', 'sound', true, s.sound ? '' : 'alt')}</div>
       <div class="row"><div><h3>가벼운 모드</h3><p>렉이 걸리면 켜 보세요. 자동은 느릴 때 저절로 켜져요</p></div>${btn(LITE[Save.lite()], 'lite', true, lite ? '' : 'alt')}</div>
       <div class="row"><div><h3>조작</h3><p>화면을 누르고 끌면 조이스틱이 나와서 걸어가요. 나무나 머신은 가까이 가서 누르세요. 키보드는 방향키나 WASD, 스페이스로 클릭해요.</p></div></div>
@@ -1698,7 +1700,7 @@
       document.activeElement?.blur();
       tell(Cloud.sendEvent(id, served[id]?.end > Date.now() ? 0 : L.lasts(id)));
     },
-    trial() { trial('kraken'); },
+    trial(id) { trial(id); },
     signup() {
       if (!log || log.joined || (Date.now() - log.base) / 1000 >= log.plan.full) return;
       log.joined = true; beep(660, 880, 1100); document.activeElement?.blur();

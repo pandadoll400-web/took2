@@ -16,10 +16,11 @@ globalThis.Boss = (() => {
   // 싸움 한 판. step(input)을 1초에 60번 부른다. input: { x, z: 움직이는 방향(-1~1), hit: 공격, ult: 섬력일섬, jump: 점프 }
   // 돌려주는 값은 그 순간에 일어난 일들 [{ type, ... }]. marks는 바닥의 빨간 표시, shots는 날아가는 바나나나 바위
   function fight(id, axe = 0, rng = Math.random) {
-    const M = B0[id], me = { x: 0, z: 4.2, vx: 0, vz: 0, face: Math.PI, hp: B0.hp, step: -1, t: 0, next: 0, queue: 0, hit: false, chain: 0, safe: 0, hurt: 0, gauge: 0, combo: 0, comboT: 0, ult: 0, y: 0, air: 0, leap: 0 };
+    const M = B0[id], me = { x: 0, z: 4.2, vx: 0, vz: 0, face: Math.PI, hp: B0.hp, step: -1, t: 0, next: 0, queue: 0, hit: false, chain: 0, safe: 0, hurt: 0, gauge: 0, combo: 0, comboT: 0, ult: 0, y: 0, air: 0, leap: 0, tied: 0 };
     const foe = { x: 0, z: -1.6, y: 0, face: 0, hp: M.hp, max: M.hp, st: 'intro', t: 0, rage: false, last: '', again: 0, n: 0, hurt: 0 };
-    const g = { me, foe, marks: [], shots: [], sweep: null, beam: null, time: 0, over: '', step };
-    let ev = [], lasers = 0, laserAt = 0; // 쓴 횟수(체력 기준), 마지막으로 쓴 때
+    const BALL = M.throw || M.web, DOOM = M.brood; // BALL: 날아가는 것, DOOM: 반드시 지는 싸움(거미)
+    const g = { me, foe, marks: [], shots: [], sweep: null, beam: null, kids: [], time: 0, over: '', step };
+    let ev = [], lasers = 0, laserAt = 0, moves = 0; // 쓴 횟수(체력 기준), 마지막으로 쓴 때
     const say = (type, more) => ev.push({ type, ...more }), fast = () => (foe.rage ? M.rage : 1);
     const wipe = () => { g.marks = []; g.sweep = g.beam = null; };
     const go = (st) => { foe.st = st; foe.t = 0; foe.n = 0; foe.lane = null; };
@@ -33,16 +34,16 @@ globalThis.Boss = (() => {
     }
     function hurtMe(dmg, x, z) {
       if (me.safe > 0 || me.ult > 0 || g.over) return false;
-      me.hp = Math.max(0, me.hp - dmg); me.safe = B0.safe; me.hurt = 0.32; me.step = -1; me.queue = 0; me.combo = 0;
+      me.hp = Math.max(DOOM ? 1 : 0, me.hp - dmg); me.safe = B0.safe; me.hurt = 0.32; me.step = -1; me.queue = 0; me.combo = 0;
       const a = Math.atan2(me.x - x, me.z - z); me.vx = Math.sin(a) * 9; me.vz = Math.cos(a) * 9; say('hurt', { dmg, x: me.x, z: me.z });
       if (!me.hp) { g.over = 'lose'; wipe(); say('lose'); }
       return true;
     }
     function hurtFoe(power, more = {}) {
       const crit = rng() < B0.crit, dmg = Math.round(B0.power * power * (1 + B0.axe * axe) * (crit ? 1.8 : 1) * (0.92 + rng() * 0.16) * (foe.st === 'dizzy' ? 1.35 : 1));
-      foe.hp = Math.max(0, foe.hp - dmg); foe.hurt = 0.16; say('hit', { dmg, crit, x: foe.x, z: foe.z, ...more });
+      foe.hp = Math.max(DOOM ? 1 : 0, foe.hp - dmg); foe.hurt = 0.16; say('hit', { dmg, crit, x: foe.x, z: foe.z, ...more });
       if (!foe.hp) { g.over = 'win'; wipe(); g.shots = []; go('dead'); say('ko'); return; }
-      if (!foe.rage && foe.hp <= foe.max / 2 && !me.ult) enrage();
+      if (!foe.rage && foe.hp <= foe.max / 2 && !me.ult && !['brood', 'pull'].includes(foe.st)) enrage();
     }
     function enrage() { foe.rage = true; wipe(); foe.y = 0; go('roar'); say('rage'); }
 
@@ -57,7 +58,8 @@ globalThis.Boss = (() => {
       const dt = TICK;
       me.safe = Math.max(0, me.safe - dt); me.hurt = Math.max(0, me.hurt - dt); me.comboT -= dt; if (me.comboT <= 0) me.combo = 0;
       if (me.ult > 0) { tickUlt(); return; }
-      if (input.ult && me.gauge >= 100 && foe.st !== 'intro' && me.hurt <= 0) { me.gauge = 0; me.ult = ULT.time; me.step = -1; me.cuts = 0; me.boom = false; me.from = [me.x, me.z]; wipe(); g.shots = []; foe.y = 0; const sky = foe.st === 'laser'; if (!['dizzy', 'roar'].includes(foe.st)) go(sky ? 'dizzy' : 'think'); me.y = me.air = 0; say('ult'); return; }
+      if (me.tied) { me.step = -1; me.queue = 0; me.run = 0; return; } // 거미줄에 묶였다
+      if (input.ult && foe.st !== 'brood' && me.gauge >= 100 && foe.st !== 'intro' && me.hurt <= 0) { me.gauge = 0; me.ult = ULT.time; me.step = -1; me.cuts = 0; me.boom = false; me.from = [me.x, me.z]; wipe(); g.shots = []; foe.y = 0; const sky = foe.st === 'laser'; if (!['dizzy', 'roar'].includes(foe.st)) go(sky ? 'dizzy' : 'think'); me.y = me.air = 0; say('ult'); return; }
       if (M.sweep) { // 점프: 촉수를 넘는다
         const J = B0.jump; me.leap = input.jump ? 0.18 : me.leap - dt;
         if (me.leap > 0 && me.air <= 0 && me.hurt <= 0) { me.air = J.time; me.leap = 0; me.step = -1; say('hop'); }
@@ -91,13 +93,15 @@ globalThis.Boss = (() => {
       me.ult = Math.max(0, me.ult - TICK); const t = ULT.time - me.ult;
       while (me.cuts < ULT.cuts && t >= ULT.from + me.cuts * ULT.every) { const a = me.cuts * 2.5 + 0.6; me.x = foe.x + Math.sin(a) * 2.3; me.z = foe.z + Math.cos(a) * 2.3; keepIn(me); me.face = Math.atan2(me.x - foe.x, me.z - foe.z); say('cut', { n: me.cuts++, a }); }
       if (!me.boom && t >= ULT.boom) { me.boom = true; me.combo += ULT.cuts; me.comboT = 2.5; hurtFoe(B0.ult, { ult: true }); }
-      if (!me.ult) { me.safe = Math.max(me.safe, 0.5); if (!g.over && !foe.rage && foe.hp <= foe.max / 2) enrage(); }
+      if (!me.ult) { me.safe = Math.max(me.safe, 0.5); if (!g.over && !foe.rage && foe.hp <= foe.max / 2 && foe.st !== 'brood') enrage(); }
     }
 
     /* ---- 보스 ---- */
     function choose() {
-      const d = gapTo(), list = [['slam', d < 3.4 ? 4 : 0.5], ['throw', d > 3 ? 3.5 : 1.2], ['leap', d > 2.6 ? 3 : 1.5], ['roll', d > 2 ? 2.6 : 1.2], ['quake', d < 4 ? 3.2 : 1], ['sweep', 4], ['rise', 2.6]].filter(([k]) => M[k] && (k !== foe.last || foe.again < 1));
+      const d = gapTo(), list = [['slam', d < 3.4 ? 4 : 0.5], ['throw', d > 3 ? 3.5 : 1.2], ['leap', d > 2.6 ? 3 : 1.5], ['roll', d > 2 ? 2.6 : 1.2], ['quake', d < 4 ? 3.2 : 1], ['sweep', 4], ['rise', 2.6], ['bite', d > 2 ? 4 : 2.2], ['web', d > 2.6 ? 4 : 2]].filter(([k]) => M[k] && (k !== foe.last || foe.again < 1));
       if (M.laser) { const low = M.laser.at.filter((q) => foe.hp <= foe.max * q).length; if (low > lasers || g.time - laserAt > M.laser.every) { lasers = low; foe.last = 'laser'; go('laser'); say('move', { st: 'laser' }); return; } }
+      if (DOOM && moves < 2) { const pick = ['bite', 'web'][moves++]; foe.last = pick; go(pick); say('move', { st: pick }); return; } // 물기와 거미줄은 처음에 꼭 한 번씩 보여 준다
+      if (DOOM && (foe.hp <= foe.max * DOOM.at || g.time > DOOM.every || (me.hp <= 1 && g.time > DOOM.low))) { go('brood'); say('move', { st: 'brood' }); return; }
       let roll = rng() * list.reduce((a, q) => a + q[1], 0), pick = list[0][0]; for (const [k, w] of list) { roll -= w; if (roll < 0) { pick = k; break; } }
       foe.again = pick === foe.last ? foe.again + 1 : 0; foe.last = pick; go(pick); say('move', { st: pick });
     }
@@ -147,10 +151,33 @@ globalThis.Boss = (() => {
         if (g.beam) { const b = g.beam, was = b.far; b.far = Math.min(q.len, (t - at - wind) / q.sweep * q.len); const along = (me.x - b.x) * Math.sin(b.a) + (me.z - b.z) * Math.cos(b.a); if (inside(b) && along <= b.far + 0.3 && along >= was - 0.5) hurtMe(q.dmg, me.x - Math.cos(b.a), me.z + Math.sin(b.a)); if (g.over) return; if (b.far >= q.len) { g.beam = null; foe.lane = null; foe.n++; } }
         if (down === 1) { foe.y = 0; laserAt = g.time; go('dizzy'); say('wall', { x: foe.x, z: foe.z }); say('dizzy'); }
       }
+      if (st === 'bite') { // 송곳니를 벌리고 돌진한다. 빗나가면 벽에 박혀 어지럽다
+        const q = M.bite, wind = q.wind * f; if (!foe.n) { foe.n = 1; foe.face = aimAt(); mark({ kind: 'line', id: 'bite', x: foe.x, z: foe.z, a: foe.face, len: q.len, w: q.w, time: wind }); }
+        foe.wind = wind; if (foe.n === 1 && t >= wind) { foe.n = 2; say('roll'); }
+        if (foe.n === 2) { foe.x += Math.sin(foe.face) * q.speed * dt; foe.z += Math.cos(foe.face) * q.speed * dt; const x = foe.x, z = foe.z; keepIn(foe, 0.2); const wall = Math.hypot(x - foe.x, z - foe.z) > 0.01; if (gapTo() < q.w / 2 + 0.25 && hurtMe(q.dmg, foe.x, foe.z)) { foe.n = 3; foe.at = t; say('bite'); } else if (wall || t - wind >= q.len / q.speed) { if (wall) say('wall', { x: foe.x, z: foe.z }); go('dizzy'); say('dizzy'); } }
+        if (foe.n === 3 && t >= foe.at + q.rest) rest();
+      }
+      if (st === 'web') { // 거미줄 세 가닥. 맞으면 묶인다(pull)
+        const q = M.web, wind = q.wind * f; if (!foe.n) { foe.n = 1; foe.face = aimAt(); for (let i = 0; i < q.n; i++) mark({ kind: 'line', id: 'web', x: foe.x, z: foe.z, a: foe.face + (i - (q.n - 1) / 2) * q.gap, len: 12, w: q.w, time: wind }); }
+        foe.wind = wind; if (foe.n === 1 && t >= wind) { foe.n = 2; for (let i = 0; i < q.n; i++) { const a = foe.face + (i - (q.n - 1) / 2) * q.gap; g.shots.push({ x: foe.x + Math.sin(a) * 0.9, z: foe.z + Math.cos(a) * 0.9, a, t: 0 }); } say('throw'); } if (t >= wind + q.rest * f && !g.shots.length) rest();
+      }
+      if (st === 'pull') { // 묶인 나에게 달려와서 때린다
+        const k = clamp(t / M.web.pull, 0, 1), a = Math.atan2(foe.from[0] - me.x, foe.from[1] - me.z), x = me.x + Math.sin(a) * M.body, z = me.z + Math.cos(a) * M.body; foe.x = foe.from[0] + (x - foe.from[0]) * k * k; foe.z = foe.from[1] + (z - foe.from[1]) * k * k; look(1);
+        if (!foe.n && t >= M.web.pull) { foe.n = 1; me.tied = 0; me.safe = 0; hurtMe(M.web.dmg, foe.x, foe.z); say('crush', { x: me.x, z: me.z }); } if (foe.n && t >= M.web.pull + 0.7) rest();
+      }
+      if (st === 'brood') { // 새끼들이 나를 둘러싸고 덮친다. 못 피한다
+        const q = DOOM; if (!foe.n) { foe.n = 1; wipe(); g.shots = []; foe.y = 0; } look(0.05);
+        if (foe.n === 1 && t >= q.birth) { foe.n = 2; const s = foe.face + Math.PI; g.kids = Array.from({ length: q.n }, (_, i) => ({ i, x: foe.x + Math.sin(s) * 0.9, z: foe.z + Math.cos(s) * 0.9, y: 0.7, a: 0, s: 0 })); say('birth'); }
+        for (const c of g.kids) { const a = c.i / q.n * Math.PI * 2 + 0.3, hop = clamp((t - q.leap - c.i * 0.05) / 0.35, 0, 1), r = 2.3 - 1.75 * hop, sp = clamp((t - q.birth) / (q.leap - q.birth - 0.2), 0, 1), k = 0.02 + 0.16 * sp, x = me.x + Math.sin(a) * r, z = me.z + Math.cos(a) * r; c.s = Math.min(1, c.s + dt * 3); c.a = Math.atan2((hop ? me.x : x) - c.x, (hop ? me.z : z) - c.z); if (sp === 1) c.a = a + Math.PI; c.x += (x - c.x) * k; c.z += (z - c.z) * k; c.y = hop ? Math.sin(hop * Math.PI) * 0.9 + hop * (0.25 + (c.i % 4) * 0.28) : Math.abs(Math.sin(t * 9 + c.i)) * 0.08; }
+        if (foe.n === 2 && t >= q.leap) { foe.n = 3; me.tied = 1; say('swarm'); }
+        if (foe.n >= 3) { const bites = Math.floor((t - q.leap - 0.3) / 0.11) + 3; while (foe.n < bites && me.hp > 0) { foe.n++; me.hp = Math.max(0, me.hp - Math.max(1, B0.hp / q.n)); say('nibble', { x: me.x, z: me.z }); } }
+        if (t >= q.time) { me.hp = 0; me.tied = 0; g.over = 'lose'; wipe(); say('lose'); return; }
+      }
       if (st === 'dizzy' && t >= M.dizzy) { go('think'); foe.wait = 0.4; }
       if (st === 'roar' && t >= 1.4) { go('think'); foe.wait = 0.3; }
       keepIn(foe, 0.2);
     }
+    function snare() { if (me.safe > 0 || me.ult > 0 || me.tied) return false; me.tied = 1; me.vx = me.vz = 0; me.step = -1; me.combo = 0; go('pull'); foe.from = [foe.x, foe.z]; g.marks = []; say('snare', { x: me.x, z: me.z }); return true; }
     function rest() { go('think'); foe.wait = (M.gap[0] + rng() * (M.gap[1] - M.gap[0])) * fast(); }
 
     function step(input = {}) {
@@ -159,7 +186,7 @@ globalThis.Boss = (() => {
       if (me.ult > 0) return ev; // 섬력일섬이 나오는 동안 보스는 멈춰 있다
       tickFoe();
       for (const m of [...g.marks]) { m.t += TICK; if (m.t < m.time) continue; g.marks.splice(g.marks.indexOf(m), 1); say('strike', { mark: m }); if (m.dmg && inside(m)) hurtMe(m.dmg, m.x, m.z); if (g.over) return ev; }
-      for (const b of [...g.shots]) { b.t += TICK; b.x += Math.sin(b.a) * M.throw.speed * TICK; b.z += Math.cos(b.a) * M.throw.speed * TICK; const hit = Math.hypot(b.x - me.x, b.z - me.z) < M.throw.size && hurtMe(M.throw.dmg, b.x - Math.sin(b.a), b.z - Math.cos(b.a)); if (hit || b.t > 2 || Math.abs(b.x) > AREA.x + 1.2 || b.z > AREA.front + 2 || b.z < AREA.back - 1) { g.shots.splice(g.shots.indexOf(b), 1); if (!hit) say('splat', { x: b.x, z: b.z }); } if (g.over) return ev; }
+      for (const b of [...g.shots]) { b.t += TICK; b.x += Math.sin(b.a) * BALL.speed * TICK; b.z += Math.cos(b.a) * BALL.speed * TICK; const hit = Math.hypot(b.x - me.x, b.z - me.z) < BALL.size && (M.web ? snare() : hurtMe(M.throw.dmg, b.x - Math.sin(b.a), b.z - Math.cos(b.a))); if (hit || b.t > 2 || Math.abs(b.x) > AREA.x + 1.2 || b.z > AREA.front + 2 || b.z < AREA.back - 1) { g.shots.splice(g.shots.indexOf(b), 1); if (!hit) say('splat', { x: b.x, z: b.z }); } if (g.over) return ev; }
       return ev;
     }
     g.inside = inside; return g;
@@ -167,10 +194,10 @@ globalThis.Boss = (() => {
 
   /* ---------- 3D 화면 ---------- */
   function stage(K, { id, axe, skin, lite, out }) {
-    const T = THREE, { scene, camera, group, add, ball, box, tube, pill, spin, bright, still, matte, seg, ease, lerp, back, hemi, sun } = K, v = Lab.v, rnd = Math.random, UP = v(0, 1, 0), NUM = B0.beasts.findIndex((b) => b.id === id), color = B0.beasts[NUM].color, TALL = B0[id].tall, big = id === 'gorilla', sea = id === 'kraken', sky = id === 'dragon', fine = id !== 'monkey', FX = 1 + (TALL - 1) * 0.7; // FX: 효과의 크기
+    const T = THREE, { scene, camera, group, add, ball, box, tube, pill, spin, bright, still, matte, seg, ease, lerp, back, hemi, sun } = K, v = Lab.v, rnd = Math.random, UP = v(0, 1, 0), NUM = B0.beasts.findIndex((b) => b.id === id), color = B0.beasts[NUM].color, TALL = B0[id].tall, big = id === 'gorilla', sea = id === 'kraken', sky = id === 'dragon', web = id === 'spider', fine = id !== 'monkey', FX = 1 + (TALL - 1) * 0.7; // FX: 효과의 크기
     K.royal.value = 1; K.clouds.visible = K.sky.visible = false; scene.fog.color.set('#122a33'); scene.background = scene.fog.color; scene.fog.near = 20; scene.fog.far = 52; if (lite) sun.shadow.mapSize.set(1024, 1024);
     hemi.color.set('#dffff6'); hemi.groundColor.set('#5a7f92'); sun.color.set('#fff6e0'); Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12 }); scene.add(camera);
-    const room = Lab.room(K, 0, { arena: true }), others = lite ? [] : B0.beasts.flatMap((b, i) => { if (i === NUM || (sky && b.id === 'kraken')) return []; const m = Lab.MAKE[b.id](K, b.color); m.root.position.set(Lab.cageX(i), 0.16, Lab.CAGE.z - 0.1); m.mutate(1); m.glow.material.opacity = 0.2; return [m]; }); room.cages.forEach((c, i) => c.set(0, i > 0)); if (out.gorilla) room.cages[4].smash(true); if (sky || out.dragon) room.cages[2].roof.visible = false; // 드래곤은 천장을 뚫고 나왔고, 크라켄은 먼저 잡혔다
+    const room = Lab.room(K, 0, { arena: true }), others = lite ? [] : B0.beasts.flatMap((b, i) => { if (i === NUM || ((sky || web) && b.id === 'kraken') || (web && b.id === 'dragon')) return []; const m = Lab.MAKE[b.id](K, b.color); m.root.position.set(Lab.cageX(i), 0.16, Lab.CAGE.z - 0.1); m.mutate(1); m.glow.material.opacity = 0.2; return [m]; }); room.cages.forEach((c, i) => c.set(0, i > 0)); if (out.gorilla) room.cages[4].smash(true); if (sky || web || out.dragon) room.cages[2].roof.visible = false; if (web) { room.cages[4].smash(true); room.cages[3].door.visible = false; } // 드래곤은 천장을 뚫고 나왔고, 크라켄은 먼저 잡혔다
     for (const [x, z, w, d] of [[0, AREA.back - 0.35, AREA.x * 2 + 1, 0.1], [0, AREA.front + 0.5, AREA.x * 2 + 1, 0.1], [-AREA.x - 0.5, (AREA.front + AREA.back) / 2, 0.1, AREA.front - AREA.back + 0.85], [AREA.x + 0.5, (AREA.front + AREA.back) / 2, 0.1, AREA.front - AREA.back + 0.85]]) { const m = still(add(scene, box(w, 0.05, d), bright('#5dffe0'), x, 0.03, z)); m.receiveShadow = false; }
 
     const mon = Lab.MAKE[id](K, color); mon.mutate(1); mon.root.scale.setScalar(big ? 1.5 : 1.55); mon.root.rotation.order = 'YXZ';
@@ -182,7 +209,7 @@ globalThis.Boss = (() => {
     /* ---- 효과: 미리 만들어 두고 돌려 쓴다 ---- */
     const dummy = new T.Object3D(), tone = new T.Color(), hideAll = (m, n) => { dummy.scale.setScalar(0); dummy.updateMatrix(); for (let i = 0; i < n; i++) m.setMatrixAt(i, dummy.matrix); };
     const swarm = (geo, mat, n, tinted) => { const m = new T.InstancedMesh(geo, mat, n); m.frustumCulled = false; hideAll(m, n); if (tinted) for (let i = 0; i < n; i++) m.setColorAt(i, tone.set('#ffffff')); scene.add(m); return { m, n, at: 0, list: Array.from({ length: n }, () => ({ life: 0, age: 1, p: v(0, 0, 0), v: v(0, 0, 0) })) }; };
-    const sparks = swarm(box(1, 1, 1), bright('#ffffff', { fog: false }), lite ? 90 : 200, true), bits = swarm(new T.DodecahedronGeometry(1, 0), K.round('#7d93a8', '#3c566c'), lite ? 24 : 60), ashes = swarm(new T.DodecahedronGeometry(1, 0), fine ? matte(...(big ? ['#26332a', { emissive: '#0c1a10' }] : sea ? ['#1c2440', { emissive: '#0a1230' }] : ['#33201c', { emissive: '#2a0c06' }])) : matte('#15101c', { emissive: '#08040d' }), (lite ? 120 : 300) * (fine ? 2 : 1)), fogs = swarm(ball(1, 10), bright('#cfe6ea', { transparent: true, opacity: 0.5, depthWrite: false }), lite ? 24 : 60), fruits = Array.from({ length: 14 }, (_, n) => { const g = group(scene); if (sea || sky) { const c = add(g, ball(0.34, 18), sea ? K.round('#4658d8', '#141a5c') : bright('#ffb02e'), 0, 0, 0, sea ? 0.022 : 0); if (sea) for (let i = 0; i < 4; i++) add(c, ball(0.13, 10), '#4658d8', Math.cos(i * 1.57) * 0.28, Math.sin(i * 1.57) * 0.28, 0, 0.014); else still(add(g, ball(0.2, 12), bright('#fff3a0'), 0, 0, 0.18)); for (const q of sea ? [1.9] : [1.9, 1.2]) { const s = new T.Sprite(new T.SpriteMaterial({ map: K.haloTex, color: q > 1.5 ? color : '#ffb02e', blending: T.AdditiveBlending, depthWrite: false })); s.scale.setScalar(q); g.add(s); } g.visible = false; return g; } if (big) { const c = add(g, new T.DodecahedronGeometry(0.46, 0), n % 2 ? K.round('#7d93a8', '#3c566c') : K.round('#8a8f9c', '#454b5c'), 0, 0, 0, 0.025); c.scale.set(1.1, 0.9, 1); for (let i = 0; i < 3; i++) { const q = add(g, new T.OctahedronGeometry(0.13, 0), matte(color, { emissive: color, emissiveIntensity: 0.5 }), Math.cos(i * 2.1) * 0.42, Math.sin(i * 2.1) * 0.36, 0.14, 0.01); q.scale.y = 1.8; q.rotation.z = i * 2.1 - 1.57; } const s = new T.Sprite(new T.SpriteMaterial({ map: K.haloTex, color, blending: T.AdditiveBlending, depthWrite: false, opacity: 0.5 })); s.scale.setScalar(1.8); g.add(s); g.visible = false; return g; } const c = new T.Mesh(new T.TorusGeometry(0.24, 0.085, 10, 16, 2.6), matte('#ffd62e', { emissive: '#7a5200' })); c.add(new T.Mesh(new T.TorusGeometry(0.24, 0.115, 8, 14, 2.6), matte('#22172b', { side: T.BackSide }))); c.castShadow = true; g.add(c); for (const a of [0, 2.6]) add(g, ball(0.06, 8), '#5a3417', Math.cos(a) * 0.24, Math.sin(a) * 0.24, 0); const s = new T.Sprite(new T.SpriteMaterial({ map: K.haloTex, color, blending: T.AdditiveBlending, depthWrite: false })); s.scale.setScalar(1.3); g.add(s); g.visible = false; return g; });
+    const sparks = swarm(box(1, 1, 1), bright('#ffffff', { fog: false }), lite ? 90 : 200, true), bits = swarm(new T.DodecahedronGeometry(1, 0), K.round('#7d93a8', '#3c566c'), lite ? 24 : 60), ashes = swarm(new T.DodecahedronGeometry(1, 0), fine ? matte(...(big ? ['#26332a', { emissive: '#0c1a10' }] : sea ? ['#1c2440', { emissive: '#0a1230' }] : web ? ['#1d1430', { emissive: '#0d0618' }] : ['#33201c', { emissive: '#2a0c06' }])) : matte('#15101c', { emissive: '#08040d' }), (lite ? 120 : 300) * (fine ? 2 : 1)), fogs = swarm(ball(1, 10), bright('#cfe6ea', { transparent: true, opacity: 0.5, depthWrite: false }), lite ? 24 : 60), fruits = Array.from({ length: 14 }, (_, n) => { const g = group(scene); if (web) { const c = Lab.webBall(K, g); c.scale.setScalar(1.15); g.visible = false; return g; } if (sea || sky) { const c = add(g, ball(0.34, 18), sea ? K.round('#4658d8', '#141a5c') : bright('#ffb02e'), 0, 0, 0, sea ? 0.022 : 0); if (sea) for (let i = 0; i < 4; i++) add(c, ball(0.13, 10), '#4658d8', Math.cos(i * 1.57) * 0.28, Math.sin(i * 1.57) * 0.28, 0, 0.014); else still(add(g, ball(0.2, 12), bright('#fff3a0'), 0, 0, 0.18)); for (const q of sea ? [1.9] : [1.9, 1.2]) { const s = new T.Sprite(new T.SpriteMaterial({ map: K.haloTex, color: q > 1.5 ? color : '#ffb02e', blending: T.AdditiveBlending, depthWrite: false })); s.scale.setScalar(q); g.add(s); } g.visible = false; return g; } if (big) { const c = add(g, new T.DodecahedronGeometry(0.46, 0), n % 2 ? K.round('#7d93a8', '#3c566c') : K.round('#8a8f9c', '#454b5c'), 0, 0, 0, 0.025); c.scale.set(1.1, 0.9, 1); for (let i = 0; i < 3; i++) { const q = add(g, new T.OctahedronGeometry(0.13, 0), matte(color, { emissive: color, emissiveIntensity: 0.5 }), Math.cos(i * 2.1) * 0.42, Math.sin(i * 2.1) * 0.36, 0.14, 0.01); q.scale.y = 1.8; q.rotation.z = i * 2.1 - 1.57; } const s = new T.Sprite(new T.SpriteMaterial({ map: K.haloTex, color, blending: T.AdditiveBlending, depthWrite: false, opacity: 0.5 })); s.scale.setScalar(1.8); g.add(s); g.visible = false; return g; } const c = new T.Mesh(new T.TorusGeometry(0.24, 0.085, 10, 16, 2.6), matte('#ffd62e', { emissive: '#7a5200' })); c.add(new T.Mesh(new T.TorusGeometry(0.24, 0.115, 8, 14, 2.6), matte('#22172b', { side: T.BackSide }))); c.castShadow = true; g.add(c); for (const a of [0, 2.6]) add(g, ball(0.06, 8), '#5a3417', Math.cos(a) * 0.24, Math.sin(a) * 0.24, 0); const s = new T.Sprite(new T.SpriteMaterial({ map: K.haloTex, color, blending: T.AdditiveBlending, depthWrite: false })); s.scale.setScalar(1.3); g.add(s); g.visible = false; return g; });
     const spit = (s, p, dir, life, size, col) => { const q = s.list[s.at]; q.p.copy(p); q.v.copy(dir); q.life = life; q.age = 0; q.size = size; if (col) { s.m.setColorAt(s.at, tone.set(col)); s.m.instanceColor.needsUpdate = true; } s.at = (s.at + 1) % s.n; };
     const starTex = K.paint(256, 256, (g) => { g.translate(128, 128); const f = g.createRadialGradient(0, 0, 0, 0, 0, 64); f.addColorStop(0, '#ffffff'); f.addColorStop(0.3, 'rgba(255,246,200,.95)'); f.addColorStop(1, 'rgba(255,180,60,0)'); g.fillStyle = f; g.fillRect(-128, -128, 256, 256); g.fillStyle = '#ffffff'; for (let i = 0; i < 14; i++) { const a = i * 0.4488, l = i % 2 ? 66 : 124, w = i % 2 ? 0.1 : 0.06; g.beginPath(); g.moveTo(Math.cos(a - w) * 22, Math.sin(a - w) * 22); g.lineTo(Math.cos(a) * l, Math.sin(a) * l); g.lineTo(Math.cos(a + w) * 22, Math.sin(a + w) * 22); g.fill(); } });
     const stars = Array.from({ length: 8 }, () => { const m = new T.Sprite(new T.SpriteMaterial({ map: starTex, blending: T.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, fog: false })); m.visible = false; m.renderOrder = 11; scene.add(m); return { m, age: 9, life: 0.2, size: 1 }; }); let starAt = 0;
@@ -309,7 +336,28 @@ globalThis.Boss = (() => {
       if (f.hurt > 0 && !['roll', 'dead'].includes(f.st)) { const q = f.hurt / 0.16; m.body.rotation.x -= 0.16 * q; m.body.rotation.z += 0.08 * q * (blinkSide ? 1 : -1); m.body.scale.set(1 + 0.07 * q, 1 - 0.07 * q, 1 + 0.07 * q); }
       m.jaw.rotation.x = open * (1 + 0.06 * Math.sin(t * 40)); m.shut(f.st === 'dead'); m.mutate(f.st === 'dead' ? 0 : 1); if (f.st !== 'dead') m.glow.material.opacity = 0.16 + rage * (0.3 + 0.12 * Math.sin(t * 8)); paintFoe(f);
     }
-    const poseFoe = { monkey: poseMonkey, gorilla: poseGorilla, kraken: poseKraken, dragon: poseDragon }[id];
+    /* ---- 거미: 송곳니로 물고, 거미줄로 묶고, 새끼를 낳는다 ---- */
+    const kids = web && Lab.brood(K, B0.spider.brood.n), cocoon = web && Lab.cocoon(K, scene); if (web) kids.hide();
+    function drawWeb(g, t) {
+      const p = g.me, f = g.foe, tied = f.st === 'pull' && p.tied > 0; cocoon.visible = tied; if (tied) { const k = ease3(seg(f.t, 0, 0.2)); cocoon.position.set(p.x, 0.05, p.z); cocoon.rotation.y = f.t * 9 * (1 - k) + p.face; cocoon.scale.set(1 + 0.05 * Math.sin(t * 40), k, 1); }
+      kids.clear(); if (f.st === 'brood' || g.over) for (const c of g.kids) { const s = ease3(c.s) * 0.42; kids.put(c.x, c.y, c.z, c.a, s, t * 1.6 + c.i * 1.3, g.over || f.t > B0.spider.brood.leap ? 1 : 0.6); } kids.flush();
+      if (tied) for (let i = 0; i < 5; i++) { mon.root.updateMatrixWorld(true); const A = mon.mouth.getWorldPosition(v(0, 0, 0)); zaps.zap(A, v(p.x, 0.5 + i * 0.22, p.z), 0.025, 0.05, i, 0.9); }
+    }
+    function poseSpider(g, t) {
+      const f = g.foe, m = mon, w = f.wind || 1, rage = f.rage ? 1 : 0, r = f.run || 0; m.root.visible = true; m.root.position.set(f.x, f.y, f.z); m.root.rotation.set(0, f.face, 0); m.stance(t, r, rage * 0.2); let fang = 0.15 + 0.1 * Math.sin(t * 4), sac = 1 + 0.02 * Math.sin(t * 3);
+      if (f.st === 'intro') { const k = seg(f.t, 0.25, 0.8), land = seg(f.t, 0.8, 1.05); m.root.position.set(lerp(Lab.cageX(NUM), f.x, k), Math.sin(k * Math.PI) * 2.6, lerp(Lab.CAGE.z + 1.4, f.z, k)); m.spread(Math.sin(k * Math.PI)); if (k === 1) { m.body.position.y -= 0.25 * Math.sin(land * Math.PI); m.rear(ease(land), Math.sin(t * 26) * 0.2); fang = land; } }
+      if (f.st === 'slam') { const up = ease(seg(f.t, 0, w * 0.7)), down = ease3(seg(f.t, w * 0.86, w)); m.rear(up * (1 - down), Math.sin(t * 30) * 0.08); m.body.rotation.x += 0.45 * down * (1 - seg(f.t, w + 0.1, w + 0.5)); m.body.position.y -= 0.16 * down; fang = 0.5 * up; }
+      if (f.st === 'leap') { const air = f.air || 1, crouch = ease(seg(f.t, 0, w * 0.8)) * (1 - seg(f.t, w, w + 0.08)), fly = seg(f.t, w, w + air), land = f.t > w + air ? 1 - seg(f.t, w + air, w + air + 0.35) : 0; m.body.position.y -= 0.34 * crouch + 0.3 * land; m.spread(Math.sin(fly * Math.PI) + 0.5 * crouch + 0.5 * land); fang = 0.3 + 0.5 * fly; }
+      if (f.st === 'bite') { const k = ease(seg(f.t, 0, w * 0.75)); if (f.n < 2) { m.rear(k * 0.8, Math.sin(t * 34) * 0.1); m.root.position.x += Math.sin(t * 60) * 0.03 * k; m.root.position.z -= 0.3 * k * Math.cos(f.face); fang = 0.2 + 0.9 * k; } else if (f.n === 2) { m.stance(t * 2.2, 1, 0.3); m.body.position.y -= 0.18; m.body.rotation.x = 0.12; fang = 1.25; } else { m.body.rotation.x = 0.35; fang = 0.1; } }
+      if (f.st === 'web') { const k = ease(seg(f.t, 0, w * 0.85)), go = ease3(seg(f.t, w * 0.95, w + 0.1)); m.rear(k * 0.45 * (1 - go), 0); m.root.position.z -= Math.cos(f.face) * 0.25 * k * (1 - go); m.body.rotation.x += 0.3 * go * (1 - seg(f.t, w + 0.1, w + 0.5)); fang = 0.3 + 0.8 * k * (1 - go); sac = 1 + 0.16 * k * (1 - go); if (k > 0.1 && !go) { m.root.updateMatrixWorld(true); hold.visible = true; hold.position.copy(m.mouth.getWorldPosition(v(0, 0, 0))); hold.rotation.y = t * 8; hold.scale.setScalar(1.1 * k); } }
+      if (f.st === 'pull') { const k = seg(f.t, 0.35, B0.spider.web.pull); m.stance(t * 2, f.n ? 0 : 1, 0.3); m.rear(f.n ? 1 - ease3(seg(f.t, B0.spider.web.pull, B0.spider.web.pull + 0.15)) : ease(k), 0); fang = 0.9; }
+      if (f.st === 'brood') { const q = B0.spider.brood, k = ease(seg(f.t, 0, 0.5)), pop = seg(f.t, q.birth, q.birth + 0.15), calm = seg(f.t, q.birth + 0.5, q.birth + 1); m.rear(k * (1 - calm * 0.5), Math.sin(t * 24) * 0.2); sac = lerp(1 + 0.75 * ease(seg(f.t, 0.2, q.birth)) + 0.08 * Math.sin(t * 40) * seg(f.t, 0.6, q.birth), 0.82, ease3(pop)); fang = 0.7 + 0.4 * Math.sin(t * 20); }
+      if (f.st === 'dizzy') { m.body.position.y = 0.55; m.spread(0.45); m.body.rotation.set(0.12, 0, Math.sin(t * 4) * 0.14); starsOver(f, t); fang = 0.6; }
+      if (f.st === 'roar') { const k = Math.sin(seg(f.t, 0, 1.4) * Math.PI) ** 0.4; m.rear(k, Math.sin(t * 30) * 0.25); fang = 1 + 0.2 * Math.sin(t * 40); }
+      if (f.hurt > 0 && !['leap', 'brood'].includes(f.st)) { const q = f.hurt / 0.16; m.body.rotation.x -= 0.14 * q; m.body.rotation.z += 0.1 * q * (blinkSide ? 1 : -1); }
+      m.fangs2(fang); m.swell(sac); m.mutate(1); m.glow.material.opacity = 0.16 + rage * (0.3 + 0.12 * Math.sin(t * 8)) + (f.st === 'brood' ? 0.3 : 0); paintFoe(f);
+    }
+    const poseFoe = { monkey: poseMonkey, gorilla: poseGorilla, kraken: poseKraken, dragon: poseDragon, spider: poseSpider }[id];
     // 쓰러진 보스가 까맣게 타고, 위에서부터 한 조각씩 부서져 사라진다. 원숭이는 검은 잔해, 고릴라는 고운 가루
     const CHAR = 0.55, CRUMBLE = [0.8, 1.75], coal = matte('#120d18'), parts = []; let left = null;
     mon.root.traverse((m) => { if (m.isMesh || m.isSprite) parts.push(m); });
@@ -356,6 +404,11 @@ globalThis.Boss = (() => {
       if (e.type === 'hit') { const last = e.step === 3, d = v(f.x - p.x, 0, f.z - p.z).normalize(), c = foeAt(g, last ? 1.1 : 1.35).addScaledVector(d, -0.75 * B0[id].body / 1.2); arts?.hit(c, last, e.crit); blink = last || e.crit ? 4 : 2; blinkSide = !blinkSide; cam.shake = Math.max(cam.shake, last ? 0.55 : e.crit ? 0.4 : 0.2); flash(c, (last ? 3.6 : 2) * (e.crit ? 1.35 : 1), last ? 0.28 : 0.16); wave(c, last ? 3.2 : 1.5, 0.28, e.crit ? '#ff9d2e' : '#ffffff', false); fire(c, (last ? 40 : 16) * (e.crit ? 1.5 : 1), last ? 11 : 8, e.crit ? ['#ffffff', '#ff9d2e', '#ff4a3a'] : GOLD, v(d.x, 0.5, d.z)); if (last) { cam.punch = 0.5; rubble(f.x - d.x, f.z - d.z, lite ? 8 : 16, 5); dust(c.x, c.z, 12, 5, 0.4); wave(v(c.x, 0.07, c.z), 3.6, 0.45, HOT); } return last ? 0.1 : e.crit ? 0.085 : 0.045; }
       if (e.type === 'miss' && e.step === 3) { const c = v(p.x + Math.sin(p.face) * 1.5, 0.07, p.z + Math.cos(p.face) * 1.5); rubble(c.x, c.z, 8, 4); dust(c.x, c.z, 10, 4, 0.35); wave(c, 2.4, 0.35, HOT); cam.shake = Math.max(cam.shake, 0.3); }
       if (e.type === 'strike' && e.mark.id === 'rise') { const q = spouts[spoutAt++ % 6]; q.t = 0; q.g.position.set(e.mark.x, 0, e.mark.z); q.g.rotation.y = rnd() * 6; }
+      if (e.type === 'bite') { cam.shake = 1; cam.punch = 1; fire(v(p.x, 0.9, p.z), 40, 8, ['#ff2a3a', '#a00018', '#ff8a9a']); return 1.15; } // 까만 화면의 입이 닫힐 때까지 멈춘다
+      if (e.type === 'snare') { flash(v(p.x, 0.9, p.z), 3, 0.25); wave(v(p.x, 0.9, p.z), 2, 0.3, '#ffffff', false); fire(v(p.x, 0.9, p.z), 24, 6, ['#ffffff', '#e8e0ff']); cam.shake = Math.max(cam.shake, 0.5); return 0.08; }
+      if (e.type === 'crush') { const c = v(p.x, 0.8, p.z); cam.shake = 1; cam.punch = 0.7; flash(c, 4.5, 0.3); for (const s of [2, 4, 6]) wave(v(p.x, 0.08, p.z), s, 0.45, s > 3 ? color : '#ffffff'); fire(c, 50, 9, ['#ffffff', '#e8e0ff', color]); rubble(p.x, p.z, lite ? 10 : 22, 6); dust(p.x, p.z, 16, 6, 0.45); return 0.14; }
+      if (e.type === 'birth') { const a = f.face + Math.PI, c = v(f.x + Math.sin(a) * 1.1, 1.3, f.z + Math.cos(a) * 1.1); cam.shake = 1; cam.punch = 0.6; flash(c, 7, 0.4, color); for (const s of [3, 5, 8]) wave(c, s, 0.6, color, false); fire(c, lite ? 50 : 110, 11, [color, '#ffffff', '#7dff6a']); dust(c.x, c.z, 20, 7, 0.5); return 0.12; }
+      if (e.type === 'nibble') { red = 1; cam.shake = Math.max(cam.shake, 0.55); fire(v(p.x + rnd() - 0.5, 0.4 + rnd(), p.z + rnd() - 0.5), 9, 6, ['#ff2a3a', '#ffffff', color]); return 0; }
       if (e.type === 'hop') { dust(p.x, p.z, 7, 3, 0.22); return 0; }
       if (e.type === 'beam') { burn(g.beam); cam.shake = Math.max(cam.shake, 0.5); return 0; }
       if (e.type === 'sweep') { dust(g.sweep.x, 1, 14, 6, 0.5); cam.shake = Math.max(cam.shake, 0.5); return 0; }
@@ -375,7 +428,7 @@ globalThis.Boss = (() => {
 
     function draw(g, t, dt, real) {
       K.time.value = t; zaps.clear(); dizzy.forEach((m) => { m.visible = false; }); fruits.forEach((m) => { m.visible = false; }); room.tick(t); others.forEach((m, i) => m.idle(t + i * 1.7, 0.08)); const p = g.me, f = g.foe, flick = Math.floor(t * 26);
-      poseMe(g, t); poseFoe(g, t); drawMarks(g); if (sea) drawSea(g, t, dt); if (sky) drawSky(g, t, dt);
+      poseMe(g, t); poseFoe(g, t); drawMarks(g); if (sea) drawSea(g, t, dt); if (sky) drawSky(g, t, dt); if (web) drawWeb(g, t);
       if (p.step === 3 && setSlam && p.t >= setSlam.at) { const y = setSlam.y; setSlam = null; arts?.slam(p, y); slash(2.6, -0.5, 0.8, 2.7, 0.3, me.tone || (axe === 4 ? '#66f0ff' : '#ff9d2e'), (m) => { m.position.set(p.x, 1.15, p.z); m.quaternion.setFromEuler(new T.Euler(0, y, 0)).multiply(new T.Quaternion().setFromAxisAngle(v(0, 0, 1), Math.PI / 2)); }); }
       if (f.st === 'intro') { if (!fine) room.cages[0].set(ease3(seg(f.t, 0.1, 0.3)) * 1.1, false); if (f.t > 0.8 && !landed) { landed = true; cam.shake = 0.9; dust(f.x, f.z, 20, 7, 0.55); rubble(f.x, f.z, 18, 6); wave(v(f.x, 0.08, f.z), 5, 0.5, '#ffffff'); } } else if (!fine) room.cages[0].set(1.1, false);
       if (f.st === 'roll' && f.n === 2 && (rollDust += dt) > 0.05) { rollDust = 0; dust(f.x, f.z, 3, 2, 0.4); fire(v(f.x, 0.2, f.z), 4, 6, [color, '#ffffff']); }
@@ -387,13 +440,13 @@ globalThis.Boss = (() => {
       shade.visible = dark > 0; shade.material.opacity = dark;
       drawFx(dt); arts?.tick(dt);
       // 카메라: 나와 원숭이를 같이 담고, 맞을 때 흔들리고, 큰 기술에 확 다가간다
-      cam.shake = Math.max(0, cam.shake - real * 2.3); cam.punch = Math.max(0, cam.punch - real * 1.5); const end = g.over ? 1 : 0, bx = f.st === 'intro' ? lerp(big ? 3.5 : sea ? -2 : sky ? 0 : -3.5, 0, seg(f.t, 0.3, 0.9)) : f.x, tx = lerp(p.x, bx, end && g.over === 'win' ? 0.75 : 0.45), tz = lerp(p.z, f.z, 0.42), half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect), wide = Math.abs(p.x - bx) * 0.5 + 2.1, tall = Math.abs(p.z - f.z) * 0.55 + 4.6 * (1 + (TALL - 1) * 0.5);
+      cam.shake = Math.max(0, cam.shake - real * 2.3); cam.punch = Math.max(0, cam.punch - real * 1.5); const end = g.over ? 1 : 0, bx = f.st === 'intro' ? lerp(big ? 3.5 : sea ? -2 : sky ? 0 : web ? 1.5 : -3.5, 0, seg(f.t, 0.3, 0.9)) : f.x, tx = lerp(p.x, bx, end && g.over === 'win' ? 0.75 : 0.45), tz = lerp(p.z, f.z, 0.42), half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect), wide = Math.abs(p.x - bx) * 0.5 + 2.1, tall = Math.abs(p.z - f.z) * 0.55 + 4.6 * (1 + (TALL - 1) * 0.5);
       cam.up = (cam.up || 0) + ((f.st === 'laser' ? 1 : 0) - (cam.up || 0)) * (1 - Math.exp(-real * 4)); const need = Math.min(15.5, 2.6 * cam.up + Math.max(7.6, wide / Math.tan(half), tall / Math.tan(camera.fov * Math.PI / 360) * 0.92)) * (1 - 0.14 * ease(cam.punch)) * (end ? 0.78 : 1), k = 1 - Math.exp(-real * 6); cam.x += (tx - cam.x) * k; cam.z += (tz - cam.z) * k; cam.d += (need - cam.d) * k; const q = cam.shake ** 2 * 0.55, sx = Math.sin(t * 71 + real * 900) * q, sy = Math.cos(t * 83 + real * 700) * q;
       camera.position.set(cam.x * 0.94 + sx, cam.d * 0.66 + 0.6 + sy, cam.z + cam.d * 0.76); camera.lookAt(cam.x + sx * 0.5, 0.9 + 0.9 * cam.up + sy * 0.5, cam.z); camera.rotateZ(sx * 0.03); shade.rotation.z = 0; sun.target.position.set(cam.x, 0, cam.z); sun.position.set(cam.x - 4, 13, cam.z + 6); hemi.intensity = 0.86; sun.intensity = 0.6;
       K.gl.render(scene, camera);
     }
     const spotOf = (x, y, z) => { const q = v(x, y, z).project(camera); return [(q.x + 1) / 2, (1 - q.y) / 2]; };
-    return { draw, react, spotOf, tall: TALL, reset() { fallen = 0; arts?.reset(); spouts.forEach((q) => { q.t = 9; }); scorch.forEach((q) => { q.t = 9; }); landed = false; blades.length = 0; setSlam = null; red = blink = 0; mon.pivot = 0; left = null; parts.forEach((m) => m.layers.set(0)); for (const s of [sparks, bits, ashes, fogs]) s.list.forEach((q) => { q.age = q.life; }); } };
+    return { draw, react, spotOf, tall: TALL, reset() { fallen = 0; arts?.reset(); spouts.forEach((q) => { q.t = 9; }); kids?.hide?.(); scorch.forEach((q) => { q.t = 9; }); landed = false; blades.length = 0; setSlam = null; red = blink = 0; mon.pivot = 0; left = null; parts.forEach((m) => m.layers.set(0)); for (const s of [sparks, bits, ashes, fogs]) s.list.forEach((q) => { q.age = q.life; }); } };
   }
   const D_AXE = DATA.axes.map((a) => a.color);
 
@@ -636,10 +689,12 @@ globalThis.Boss = (() => {
   /* ---------- 화면과 조작을 묶는다 ---------- */
   // win(): 이겼을 때 불린다. { n: 잡은 횟수, vials: 모은 용액, next: 이어서 컷신이 나오나 }를 돌려줘야 한다. 돌려주는 값: { stop }
   // 테스트에서는 win()이 { test: true, to: 다음 상대나 '' }를 돌려준다. 결과 창에서 계속을 누르면 end(다음 상대)
+  // 드라큘라 같은 입의 위쪽 반. 아래쪽은 뒤집어서 쓴다
+  const TEETH = [[70, 30], [104, 120], [150, 46], [188, 52], [226, 52], [264, 46], [310, 120], [338, 30]], JAW = `<defs><linearGradient id="lip" x2="0" y2="1"><stop stop-color="#2c0008"/><stop offset=".55" stop-color="#8f0a1e"/><stop offset="1" stop-color="#e0263f"/></linearGradient><linearGradient id="fang" x2="0" y2="1"><stop stop-color="#b9a890"/><stop offset=".3" stop-color="#fffdf4"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs><path d="M0 0H400V150Q300 200 236 168Q200 150 164 168Q100 200 0 150Z" fill="url(#lip)"/><path d="M30 120Q120 176 200 150Q280 176 370 120L360 158Q300 204 236 174Q200 158 164 174Q100 204 40 158Z" fill="#5c0612"/>${TEETH.map(([x, h]) => `<path d="M${x - 19} 160Q${x - 15} ${170 + h * 0.5} ${x} ${172 + h}Q${x + 15} ${170 + h * 0.5} ${x + 19} 160Z" fill="url(#fang)" stroke="#22060a" stroke-width="3"/>`).join('')}<path d="M8 138Q110 196 166 164Q200 146 234 164Q290 196 392 138" fill="none" stroke="#ff6a7c" stroke-width="5" opacity=".7"/>`;
   async function start(box, { id, axe, skin, lite, out, beep, win, end }) {
     const M = B0.beasts.find((b) => b.id === id), q = (x) => box.querySelector(x); let K, view, raf, stopped = false; const off = [];
     const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); off.push(() => el.removeEventListener(type, fn, opt)); };
-    box.innerHTML = `<canvas></canvas><div class="red"></div><div class="nums"></div><div class="foe" style="--c:${M.color}"><b>색소 ${M.name}</b><div class="hp"><s></s><i></i><u></u></div></div><button class="leave">나가기</button><div class="combo" hidden><b></b><small>콤보</small></div>
+    box.innerHTML = `<canvas></canvas><div class="red"></div>${B0[id].brood ? `<div class="maw" aria-hidden="true"><svg class="up" viewBox="0 0 400 300" preserveAspectRatio="none">${JAW}</svg><svg class="low" viewBox="0 0 400 300" preserveAspectRatio="none">${JAW}</svg></div><div class="dusk"></div>` : ''}<div class="nums"></div><div class="foe" style="--c:${M.color}"><b>색소 ${M.name}</b><div class="hp"><s></s><i></i><u></u></div></div><button class="leave">나가기</button><div class="combo" hidden><b></b><small>콤보</small></div>
       <div class="mine"><span>❤</span><div class="hp"><s></s><i></i></div></div><div class="keys">${B0[id].sweep ? '<button class="hop" aria-label="점프"><b>⬆<br>점프</b></button>' : ''}<button class="ult" aria-label="섬력일섬"><i></i><b>섬력<br>일섬</b></button><button class="atk" aria-label="공격">${Art.axe(axe)}<b>공격</b></button></div><div class="pad" hidden><i></i></div><h2 class="call" hidden></h2><div class="card" hidden></div><p class="wait">케이지를 여는 중...</p>`;
     box.hidden = false;
     const me = { stop(to) { if (stopped) return; stopped = true; cancelAnimationFrame(raf); off.forEach((f) => f()); K?.free(); box.hidden = true; box.innerHTML = ''; end(typeof to === 'string' ? to : ''); } };
@@ -660,8 +715,9 @@ globalThis.Boss = (() => {
       on(window, 'keyup', (ev) => { keys.delete(ev.code); if (ev.code === 'Space') act.space = false; }); on(window, 'blur', () => { keys.clear(); act.hold = act.space = false; drop(); }); on(box, 'contextmenu', (ev) => ev.preventDefault());
 
       const call = (text, time = 1100, cls = '') => { const el = q('.call'); el.hidden = true; void el.offsetWidth; el.className = 'call ' + cls; el.textContent = text; el.hidden = false; clearTimeout(call.t); call.t = setTimeout(() => { el.hidden = true; }, time); };
+      const CALLS = id === 'spider' ? { bite: '물어 주마!!', web: '거미줄!!', brood: '내 새끼들아, 먹어라!!' } : {};
       const number = (e) => { const el = document.createElement('b'), [x, y] = view.spotOf(e.x + (Math.random() - 0.5) * 0.9, 2.7 * view.tall + Math.random() * 0.5, e.z); el.textContent = e.dmg + (e.crit || e.ult ? '!' : ''); el.className = e.ult ? 'ultra' : e.crit ? 'crit' : e.step === 3 ? 'big' : ''; el.style.left = x * 100 + '%'; el.style.top = y * 100 + '%'; const box2 = q('.nums'); box2.append(el); while (box2.children.length > 14) box2.firstChild.remove(); setTimeout(() => el.remove(), 850); };
-      const SOUND = { swing: (e) => beep(...[[620, 380], [420, 680], [500, 640, 420], [300, 520, 780]][e.step]), hit: (e) => beep(...(e.ult ? [2600, 90, 60, 45] : e.step === 3 ? [180, 90, 60] : e.crit ? [1500, 160, 90] : [240, 130])), hurt: () => beep(200, 120, 80), rage: () => beep(110, 92, 110, 82, 98), strike: (e) => e.mark.kind !== 'line' && beep(90, 60, 45), throw: () => beep(500, 800), jump: () => beep(200, 400, 700), hop: () => beep(420, 640, 860), warn: () => beep(880, 0, 880, 0, 880), sweep: () => beep(90, 120, 90, 130, 80), beam: () => beep(1800, 1500, 1900, 1300, 900, 600), roll: () => beep(160, 200, 160, 200), ult: () => beep(330, 420, 530, 660, 830, 1040), cut: (e) => beep(2200 + e.n * 120, 1500), ko: () => beep(120, 70, 50, 523, 659, 784, 1047), lose: () => beep(300, 250, 200, 150) };
+      const SOUND = { swing: (e) => beep(...[[620, 380], [420, 680], [500, 640, 420], [300, 520, 780]][e.step]), hit: (e) => beep(...(e.ult ? [2600, 90, 60, 45] : e.step === 3 ? [180, 90, 60] : e.crit ? [1500, 160, 90] : [240, 130])), hurt: () => beep(200, 120, 80), rage: () => beep(110, 92, 110, 82, 98), strike: (e) => e.mark.kind !== 'line' && beep(90, 60, 45), throw: () => beep(500, 800), jump: () => beep(200, 400, 700), hop: () => beep(420, 640, 860), warn: () => beep(880, 0, 880, 0, 880), sweep: () => beep(90, 120, 90, 130, 80), beam: () => beep(1800, 1500, 1900, 1300, 900, 600), roll: () => beep(160, 200, 160, 200), ult: () => beep(330, 420, 530, 660, 830, 1040), cut: (e) => beep(2200 + e.n * 120, 1500), ko: () => beep(120, 70, 50, 523, 659, 784, 1047), lose: () => beep(300, 250, 200, 150), bite: () => { beep(70, 60); setTimeout(() => beep(2200, 90, 60, 45), 420); }, snare: () => beep(1400, 1000, 700, 500), crush: () => beep(140, 70, 50, 42), birth: () => beep(90, 200, 400, 120, 260, 500), swarm: () => beep(900, 1000, 900, 1100, 900, 1200), nibble: () => beep(260, 120) };
       const fresh = () => { g = fight(id, axe); view.reset(); over = 0; done = false; freeze = slow = bank = 0; lastHp = lastMine = 1; act.hit = act.ult = false; q('.card').hidden = true; q('.keys').hidden = false; call(`색소 ${M.name}!`, 1500, 'name'); beep(98, 82, 98, 73); };
       function finish() { // 결과 창
         const won = g.over === 'win', r = prize, el = q('.card'); q('.keys').hidden = true; drop();
@@ -678,8 +734,8 @@ globalThis.Boss = (() => {
         if (++frames > 20 && ratio > 1) { slowT = real > 0.03 ? slowT + 1 : Math.max(0, slowT - 1); if (slowT > 25) { ratio = 1; fit(); } } // 느린 기기는 해상도를 낮춘다
         let dt = 0; if (freeze > 0) freeze -= real; else { dt = real * (slow > 0 ? 0.22 : 1); slow -= real; bank += dt; }
         let x = pad.x, z = pad.z; for (const k of keys) { x += DIRS[k][0]; z += DIRS[k][1]; }
-        while (bank >= TICK) { bank -= TICK; const ev = g.step({ x, z, hit: act.hit || act.hold || act.space, ult: act.ult, jump: act.jump }); act.hit = act.ult = act.jump = false; for (const e of ev) { freeze = Math.max(freeze, view.react(g, e, t)); SOUND[e.type]?.(e); if (e.type === 'hit') number(e); if (e.type === 'hurt') { const r = q('.red'); r.style.animation = 'none'; void r.offsetWidth; r.style.animation = ''; r.classList.add('hit'); } if (e.type === 'rage') call('화났다!!', 1300, 'rage'); if (e.type === 'ult') call('섬력일섬!!', 1700, skin === 'obsidian' ? 'ult void' : 'ult'); if (e.type === 'warn') call('촉수가 온다! 점프!', 1300, 'rage'); if (e.type === 'move' && e.st === 'laser') call('하늘 레이저!!', 1300, 'rage'); if (e.type === 'dizzy') call('지금이다!', 900, 'name'); if (e.type === 'ko') { prize = win(); slow = 1.1; call('K.O.!', 1700, 'ko'); } if (e.type === 'lose') slow = 0.8; } if (freeze > 0) { bank = 0; break; } }
-        if (g.over) { over += real; if (!done && over > (g.over === 'win' ? 3.4 : 1.5)) { done = true; finish(); } }
+        while (bank >= TICK) { bank -= TICK; const ev = g.step({ x, z, hit: act.hit || act.hold || act.space, ult: act.ult, jump: act.jump }); act.hit = act.ult = act.jump = false; for (const e of ev) { freeze = Math.max(freeze, view.react(g, e, t)); SOUND[e.type]?.(e); if (e.type === 'hit') number(e); if (e.type === 'hurt') { const r = q('.red'); r.style.animation = 'none'; void r.offsetWidth; r.style.animation = ''; r.classList.add('hit'); } if (e.type === 'rage') call('화났다!!', 1300, 'rage'); if (e.type === 'ult') call('섬력일섬!!', 1700, skin === 'obsidian' ? 'ult void' : 'ult'); if (e.type === 'warn') call('촉수가 온다! 점프!', 1300, 'rage'); if (e.type === 'move' && e.st === 'laser') call('하늘 레이저!!', 1300, 'rage'); if (e.type === 'move' && CALLS[e.st]) call(CALLS[e.st], 1300, 'rage'); if (e.type === 'bite' || e.type === 'crush') { const k = e.type === 'bite' && q('.maw'); if (k) { k.classList.remove('on'); void k.offsetWidth; k.classList.add('on'); } } if (e.type === 'snare') call('묶였다!!', 900, 'rage'); if (e.type === 'dizzy') call('지금이다!', 900, 'name'); if (e.type === 'ko') { prize = win(); slow = 1.1; call('K.O.!', 1700, 'ko'); } if (e.type === 'lose') { slow = 0.8; q('.dusk')?.classList.add('on'); } } if (freeze > 0) { bank = 0; break; } }
+        if (g.over) { over += real; if (!done && over > (g.over === 'win' ? 3.4 : B0[id].brood ? 2.3 : 1.5)) { done = true; if (B0[id].brood) { me.stop('spiderEnd'); return; } finish(); } }
         view.draw(g, t, dt, real); hud(real);
       };
       raf = requestAnimationFrame(loop);
@@ -688,5 +744,5 @@ globalThis.Boss = (() => {
     me.ready = ready.catch((err) => { if (!stopped) { me.stop(); throw err; } });
     return me;
   }
-  return { fight, start, hero };
+  return { fight, start, hero, cloak, twinkle, shard };
 })();

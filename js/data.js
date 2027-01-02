@@ -143,7 +143,7 @@ globalThis.DATA = (() => {
         { id: 'monkey', name: '원숭이', color: '#ffd62e', vial: '노란 용액', open: true },
         { id: 'kraken', name: '크라켄', color: '#2ec8ff', vial: '파란 용액', after: 'gorilla' },
         { id: 'dragon', name: '드래곤', color: '#ff4a3a', vial: '빨간 용액', after: 'kraken' },
-        { id: 'spider', name: '거미', color: '#c04bff' },
+        { id: 'spider', name: '거미', color: '#c04bff' }, // after가 없어서 아직 아무에게도 탈출하지 않는다. 테스트 버튼으로만 싸운다
         { id: 'gorilla', name: '고릴라', color: '#5dff5a', vial: '초록 용액', after: 'monkey' },
       ],
       // 나: 체력, 걷는 속도, 기본 공격력, 도끼 한 단계마다 더 세지는 비율, 치명타 확률, 맞은 뒤 무적(초), 한 번 때릴 때 차는 게이지, 섬력일섬의 세기
@@ -181,6 +181,16 @@ globalThis.DATA = (() => {
         throw: { wind: 1.05, rest: 0.6, n: 3, gap: 0.42, speed: 9.5, size: 0.62, w: 1.1, dmg: 13 },
         roll: { wind: 1, w: 2.2, len: 11, speed: 12, dmg: 17 },
         laser: { at: [0.8, 0.55, 0.28], every: 20, up: 0.9, high: 4.4, n: 3, wind: 1.1, sweep: 0.42, rest: 0.2, down: 0.55, w: 1.7, len: 18, dmg: 10 },
+      },
+      // 거미: 이야기상 반드시 진다. 물기(bite)와 거미줄(web)은 체력의 절반을 깎지만 그것만으로는 죽지 않는다(체력 1에서 멈춘다). 거미도 1에서 멈춘다
+      // brood(궁극기): 거미 체력이 at만큼 남거나, every초가 지나거나, low초 뒤에 내 체력이 1이면 새끼 n마리를 낳는다. birth, leap, time: 태어나는 때, 덮치는 때, 끝나는 때
+      spider: {
+        body: 1.35, tall: 1, hp: 3000, rage: 0.88, walk: 2.5, gap: [0.9, 1.4], dizzy: 2.2,
+        slam: { wind: 1.1, rest: 0.7, r: 1.9, dmg: 14 },
+        leap: { wind: 0.7, air: 0.8, late: 0.5, rest: 0.9, r: 1.7, wave: 3.2, dmg: 16, waveDmg: 10 },
+        bite: { wind: 1.15, w: 2, len: 11, speed: 14, rest: 0.9, dmg: 50 },
+        web: { wind: 1.1, rest: 0.6, n: 3, gap: 0.42, speed: 10, size: 0.62, w: 1.1, pull: 0.85, dmg: 50 },
+        brood: { at: 0.35, every: 75, low: 20, n: 10, birth: 1.7, leap: 3.5, time: 4.7 },
       },
     },
     // odds: [등급, 확률%]. 지형은 열린 지형 중 랜덤. bite: 찌가 움직일 때까지(초), 세게 던질수록 짧다. hook: 당길 수 있는 시간(초)
