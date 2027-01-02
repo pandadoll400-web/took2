@@ -440,11 +440,12 @@
   const gemOdds = (id) => D.crystal.odds.find((o) => o[0] === id)?.[1] ?? 100, skinOf = (id) => D.skins.find((k) => k.id === id);
   function crackGem(r) {
     gem = r; $('reveal').className = 'gem'; $('reveal').style.setProperty('--c', '#7fe9ff');
-    let n = 0;
+    let n = 0; const myth = r.gems.some((g) => skinOf(g.skin).myth); // 초월 스킨이 있으면 크리스탈이 검게 물든다
     const step = () => {
-      if (n > 3) { openGem(); return; }
-      $('reveal').innerHTML = `<div class="crystal k${n}">${Art.crystal(n)}</div><small class="tip">눌러서 바로 열기</small>`;
-      beep(...[[330, 440], [520, 260], [620, 240], [760, 200, 760]][n]); n++; revealT = setTimeout(step, n === 1 ? 650 : 480);
+      if (n > (myth ? 6 : 3)) { openGem(); return; }
+      const dark = myth && n > 1; if (dark) { $('reveal').className = 'gem myth'; $('reveal').style.setProperty('--c', '#c04dff'); quake(4 + n * 2); }
+      $('reveal').innerHTML = `${dark ? '<span class="void"></span>' : ''}<div class="crystal k${Math.min(3, n)}">${Art.crystal(Math.min(3, n))}</div><small class="tip">${dark ? '크리스탈이 이상하다...!' : '눌러서 바로 열기'}</small>`;
+      beep(...[[330, 440], [520, 260], [620, 240], [760, 200, 760], [110, 82], [98, 73, 98], [60, 120, 240, 480, 960]][myth && n > 1 ? Math.max(4, n) : n]); n++; revealT = setTimeout(step, n === 1 ? 650 : dark ? 620 : 480);
     };
     step();
   }
@@ -452,13 +453,13 @@
     const { gems, from } = gem, best = gems.reduce((a, b) => (gemOdds(b.skin) < gemOdds(a.skin) ? b : a)), skin = skinOf(best.skin), money = gems.reduce((n, g) => n + g.money, 0), fresh = gems.filter((g) => !g.money).length;
     const flip = (g, i = 0) => (g.money ? `<span class="turned" style="animation-delay:${.9 + i * .07}s">${Art.cash()}<b>+${fmt(g.money)}</b></span>` : '');
     clearTimeout(revealT); gem = null;
-    $('reveal').className = 'gem open'; $('reveal').style.setProperty('--c', skin.color || '#ffd84a');
-    const bits = Array.from({ length: lite ? 12 : 26 }, (_, i) => `<i class="shard" style="--a:${i * 360 / (lite ? 12 : 26) + Math.random() * 12}deg;--d:${170 + Math.random() * 190}px;--s:${.6 + Math.random() * 1.1};background:${['#dffaff', '#9feaff', '#8f9dff', skin.color || '#fff'][i % 4]}"></i>`).join('');
+    $('reveal').className = 'gem open' + (skin.myth ? ' myth' : ''); $('reveal').style.setProperty('--c', skin.color || '#ffd84a');
+    const bits = Array.from({ length: lite ? 12 : 26 }, (_, i) => `<i class="shard" style="--a:${i * 360 / (lite ? 12 : 26) + Math.random() * 12}deg;--d:${170 + Math.random() * 190}px;--s:${.6 + Math.random() * 1.1};background:${(skin.myth ? ['#1a1030', '#4b2f7d', '#ff9dff', '#c04dff'] : ['#dffaff', '#9feaff', '#8f9dff', skin.color || '#fff'])[i % 4]}"></i>`).join('');
     $('reveal').innerHTML = (from ? '' : `<span class="burst">${bits}</span><span class="white"></span>`) + (gems.length === 1
-      ? `<b>${gemOdds(best.skin) < 100 ? gemOdds(best.skin) + '%' : '스킨'}</b><div class="hero gemhero ${best.money ? 'dup' : ''}"><span class="body">${Art.farmer(best.skin)}</span>${flip(best)}</div><h2>${skin.name}</h2><span>${best.money ? `이미 있는 스킨! ${fmt(best.money)}원으로 바뀌었어요` : from || '새 스킨! 인벤토리에서 입어 보세요'}</span>`
-      : `<h2>크리스탈 ${gems.length}개!</h2><div class="grid">${gems.map((g, i) => `<div class="card gemcard ${g.money ? 'dup' : 'fresh'}" style="--c:${skinOf(g.skin).color};animation-delay:${i * .07}s"><span class="pic"><span class="body" style="animation-delay:${.9 + i * .07}s">${Art.farmer(g.skin)}</span>${flip(g, i)}</span>${skinOf(g.skin).name}<small>${g.money ? '돈으로!' : 'NEW!'}</small></div>`).join('')}</div><span>${fresh ? `새 스킨 ${fresh}개` : ''}${fresh && money ? ' · ' : ''}${money ? `+${fmt(money)}원` : ''}</span>`) + '<small class="tip">눌러서 닫기</small>';
-    beep(...(fresh ? [523, 659, 784, 1047, 1319, 1568] : [784, 988, 1319])); if (money) bump('.pill.cash');
-    revealT = setTimeout(nextReveal, gems.length > 1 ? 9000 : 5000);
+      ? `<b>${skin.myth ? '초월 ' : ''}${gemOdds(best.skin) < 100 ? gemOdds(best.skin) + '%' : '스킨'}</b><div class="hero gemhero ${best.money ? 'dup' : ''}"><span class="body">${Art.farmer(best.skin)}</span>${flip(best)}</div><h2>${skin.name}</h2><span>${best.money ? `이미 있는 스킨! ${fmt(best.money)}원으로 바뀌었어요` : from || '새 스킨! 인벤토리에서 입어 보세요'}</span>`
+      : `<h2>크리스탈 ${gems.length}개!</h2><div class="grid">${gems.map((g, i) => `<div class="card gemcard ${g.money ? 'dup' : 'fresh'} ${skinOf(g.skin).myth ? 'myth' : ''}" style="--c:${skinOf(g.skin).color};animation-delay:${i * .07}s"><span class="pic"><span class="body" style="animation-delay:${.9 + i * .07}s">${Art.farmer(g.skin)}</span>${flip(g, i)}</span>${skinOf(g.skin).name}<small>${g.money ? '돈으로!' : 'NEW!'}</small></div>`).join('')}</div><span>${fresh ? `새 스킨 ${fresh}개` : ''}${fresh && money ? ' · ' : ''}${money ? `+${fmt(money)}원` : ''}</span>`) + '<small class="tip">눌러서 닫기</small>';
+    if (skin.myth) { quake(16); beep(55, 82, 110, 220, 440, 659, 880, 1319, 1760, 2093); } else beep(...(fresh ? [523, 659, 784, 1047, 1319, 1568] : [784, 988, 1319])); if (money) bump('.pill.cash');
+    revealT = setTimeout(nextReveal, gems.length > 1 || skin.myth ? 9000 : 5000);
   }
   function tapReveal() { if (gem) openGem(); else nextReveal(); }
   function nextReveal() {
@@ -1254,7 +1255,7 @@
     `<${tag} class="card r${D.chars[id].rarity}" style="--c:${rar(id).color}" ${attrs}><span class="pic">${Art.char(id)}</span>${D.chars[id].name}<small>${rar(id).name}</small>${extra}</${tag}>`;
   const btn = (text, act, ok = true, cls = '') => `<button class="btn ${cls}" data-act="${act}" ${ok ? '' : 'disabled'}>${text}</button>`;
   const bagIds = () => Object.keys(s.bag).sort((a, b) => D.chars[b].rarity - D.chars[a].rarity || D.chars[b].biome - D.chars[a].biome);
-  const skinCard = (k, button) => `<div class="card ${s.skin === k.id ? 'on' : ''}"><span class="pic">${Art.farmer(k.id)}</span>${k.name}${button}</div>`;
+  const skinCard = (k, button) => `<div class="card ${s.skin === k.id ? 'on' : ''} ${k.myth ? 'myth' : ''}"><span class="pic">${Art.farmer(k.id)}</span>${k.name}${button}</div>`;
 
   const traitTag = (id) => {
     const n = L.traits(s, id), on = TRAITS.filter((k) => n[k]);
@@ -1587,7 +1588,7 @@
     shop: ['상점', () => {
       const best = L.bestAxe(s), axes = L.axeShop(s);
       return `<div class="row gembox"><div class="top"><span class="gempic">${Art.crystal()}</span><div><h3>크리스탈 럭키블럭</h3><p>보석 전사 스킨이 나와요!</p><p class="dup">이미 있으면 돈으로 바꿔 줘요</p></div></div>
-        <div class="grid odds">${D.crystal.odds.map(([id, p]) => `<div class="card ${s.skins.includes(id) ? 'have' : ''}" style="--c:${skinOf(id).color}"><span class="pic">${Art.farmer(id)}</span>${skinOf(id).name}<b class="rate">${p}%</b><small>${s.skins.includes(id) ? `중복 +${fmt(L.farmPrice(s, skinOf(id).money))}` : 'NEW'}</small></div>`).join('')}</div>
+        <div class="grid odds">${D.crystal.odds.map(([id, p]) => `<div class="card ${s.skins.includes(id) ? 'have' : ''} ${skinOf(id).myth ? 'myth' : ''}" style="--c:${skinOf(id).color}"><span class="pic">${Art.farmer(id)}</span><span class="gemname">${skinOf(id).name}</span><b class="rate">${skinOf(id).myth ? '초월 ' : ''}${p}%</b><small>${s.skins.includes(id) ? `중복 +${fmt(L.farmPrice(s, skinOf(id).money))}` : 'NEW'}</small></div>`).join('')}</div>
         <div class="btns">${D.crystal.packs.map((p) => btn(`${p.n}개${p.off ? ` (-${p.off * 100}%)` : ''}<br>${fmt(L.crystalPrice(s, p.n))}원`, 'crystal:' + p.n, s.money >= L.crystalPrice(s, p.n), 'ice')).join('')}</div></div>
       ${axes.length ? axes.map((i) => `<div class="row"><span class="pic">${Art.axe(i)}</span><div><h3>${D.axes[i].name}</h3>
         <p>흔드는 시간 ${i > best ? `${D.axes[best].time}초 → ` : ''}${D.axes[i].time}초</p></div>${btn(fmt(D.axes[i].price) + '원', 'axe:' + i, s.money >= D.axes[i].price)}</div>`).join('')

@@ -34,7 +34,7 @@ D.farm.seeds.forEach((k) => { near100(sum(k.gifts.map((g) => g.p)), k.name); nea
 // 크리스탈 럭키블럭: 보석 스킨만 나오고, 있는 것이 또 나오면 돈
 {
   const s = L.newState(), gems = D.skins.filter((k) => k.gem);
-  assert(gems.length === 4 && D.crystal.odds.every(([id]) => gems.some((k) => k.id === id)) && !L.useSkin(s, 'ruby') && s.skin === 'farmer');
+  assert(gems.length === 5 && gems.filter((k) => k.myth).map((k) => k.id).join() === 'obsidian' && D.crystal.odds.find((o) => o[0] === 'obsidian')[1] === 0.4 && D.crystal.odds.every(([id]) => gems.some((k) => k.id === id)) && !L.useSkin(s, 'ruby') && s.skin === 'farmer');
   s.money = L.crystalPrice(s, 10);
   const got = L.buyCrystal(s, 10, () => 0.1); // 열 개 모두 수정 기사
   assert(got[0].money === 0 && got.slice(1).every((g) => g.skin === 'crystal' && g.money === 300) && s.money === 2700 && s.skins.join() === 'farmer,crystal');
@@ -58,8 +58,8 @@ D.farm.seeds.forEach((k) => { near100(sum(k.gifts.map((g) => g.p)), k.name); nea
 }
 // 테스트 계정이 받는 보석 스킨
 {
-  const s = L.newState(); s.skins.push('cowboy'); assert(L.giveGems(s) === 4 && s.skins.join() === D.skins.filter((k) => k.gem || ['farmer', 'cowboy'].includes(k.id)).map((k) => k.id).join() && L.giveGems(s) === 0 && s.skin === 'farmer');
-  assert(L.restore(JSON.parse(JSON.stringify(s))).skins.length === 6 && L.newState().skins.length === 1);
+  const s = L.newState(); s.skins.push('cowboy'); assert(L.giveGems(s) === 5 && s.skins.join() === D.skins.filter((k) => k.gem || ['farmer', 'cowboy'].includes(k.id)).map((k) => k.id).join() && L.giveGems(s) === 0 && s.skin === 'farmer');
+  assert(L.restore(JSON.parse(JSON.stringify(s))).skins.length === 7 && L.newState().skins.length === 1);
 }
 // 비밀 농장
 {

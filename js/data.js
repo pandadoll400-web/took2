@@ -58,11 +58,13 @@ globalThis.DATA = (() => {
       { id: 'sapphire', name: '사파이어 닌자', money: 600, gem: true, color: '#4f7dff', shirt: '#2f5fe6', pants: '#16246b', arm: '#2342a8' },
       { id: 'ruby', name: '루비 마왕', money: 1500, gem: true, color: '#ff3d6e', shirt: '#e0244f', pants: '#4a0a24', arm: '#7a1236' },
       { id: 'diamond', name: '다이아 황제', money: 4500, gem: true, color: '#e6fbff', shirt: '#f4fdff', pants: '#8fb8ff', arm: '#ffffff' },
+      // myth: 0.4%만 나오는 초월 스킨. 크리스탈이 깨질 때 연출이 다르다
+      { id: 'obsidian', name: '옵시디언 검사', money: 30000, gem: true, myth: true, color: '#c04dff', shirt: '#33205a', pants: '#08040f', arm: '#191028' },
     ],
     // odds: [등급, 확률%]. 해적 럭키블럭은 이제 안 판다. 전에 바닥에 나와 있던 것을 열 때만 쓴다
     lucky: { odds: [[1, 70], [2, 22], [3, 7], [4, 1]] },
     // 크리스탈 럭키블럭. price: 연 최고 지형의 돈 배수에 곱한다, odds: [스킨, 확률%]
-    crystal: { price: 1600, odds: [['crystal', 50], ['sapphire', 30], ['ruby', 15], ['diamond', 5]], packs: [{ n: 1, off: 0 }, { n: 3, off: 0.1 }, { n: 10, off: 0.2 }] },
+    crystal: { price: 1600, odds: [['crystal', 49.6], ['sapphire', 30], ['ruby', 15], ['diamond', 5], ['obsidian', 0.4]], packs: [{ n: 1, off: 0 }, { n: 3, off: 0.1 }, { n: 10, off: 0.2 }] },
     // 비밀 농장(Cloud.isTester만). 값과 돈 보상은 연 최고 지형의 돈 배수에 곱한다
     farm: {
       plots: 9, every: 300, // every: 씨앗 재고가 새로 채워지는 간격(초)

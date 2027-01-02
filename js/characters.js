@@ -126,7 +126,7 @@ globalThis.Art = (() => {
         <feFlood flood-color="#fff" flood-opacity=".75"/><feComposite in2="s2" operator="in" result="hi"/><feBlend in="hi" in2="r1" mode="soft-light"/>
       </filter>
       ${D.lands.map((b) => rad('leaf-' + b.id, mix(b.leaf, '#ffffff', .14), mix(b.leaf, '#0a2a30', .42)) + lin('bark-' + b.id, mix(b.trunk, '#000000', .5), mix(b.trunk, '#000000', .15), 0)).join('')}
-      ${D.skins.map((k) => lin('body-' + k.id, k.shirt, mix(k.pants, '#10182c', .35))).join('')}
+      ${D.skins.map((k) => lin('body-' + k.id, k.shirt, mix(k.pants, '#10182c', .35))).join('')}${lin('ob-cape', '#3b1a63', '#07030e')}<radialGradient id="ob-aura"><stop stop-color="#c04dff" stop-opacity=".55"/><stop offset=".55" stop-color="#6a1fd0" stop-opacity=".28"/><stop offset="1" stop-color="#6a1fd0" stop-opacity="0"/></radialGradient>
       ${rad('skin', '#fffbe6', '#f0b850', '<stop offset=".55" stop-color="#ffe9b0"/>')}${rad('skin-fire', '#ffe9cf', '#e8804a', '<stop offset=".55" stop-color="#ffc9a0"/>')}${rad('skin-rot', '#eef8c8', '#7fa64a', '<stop offset=".55" stop-color="#c4dd8a"/>')}${rad('skin-ice', '#ffffff', '#8fc4e8', '<stop offset=".55" stop-color="#e2f2fc"/>')}${rad('skin-toxic', '#fbffd8', '#a4cc2f', '<stop offset=".55" stop-color="#e2f58a"/>')}${rad('skin-space', '#f6e8ff', '#a37be0', '<stop offset=".55" stop-color="#dcc2fa"/>')}${rad('gold', '#fff0a0', '#f0940f', '<stop offset=".5" stop-color="#ffcf33"/>')}${lin('wood', '#8a3a1c', '#54200f', 0)}${lin('plank', '#9a6844', '#5f3a28')}${lin('door', '#3f9a58', '#1f6a3f')}
     </defs></svg>`;
   }
@@ -180,6 +180,24 @@ globalThis.Art = (() => {
       head: c(40, 34, 18, 'url(#skin)') + (behind ? c(40, 34, 18, '#e8c98a') : eyes + p('M28 42q6-5 12-1 6-4 12 1-5 6-12 2-7 4-12-2z', '#fff', 'stroke="#c4d8f0" stroke-width="1.500"'))
         + p('M20 22L14-6l14 11L40-14 52 5 66-6l-6 28q-20 7-40 0z', 'url(#gold)', 'stroke="#8a4a06" stroke-width="2" stroke-linejoin="round"') + p('M20 17q20 7 40 0v6q-20 7-40 0z', '#fff3c0') + jewel(40, 7, .72, '#ffffff', '#6fd4ff') + jewel(26, 13, .36, '#ffffff', '#6fd4ff') + jewel(54, 13, .36, '#ffffff', '#6fd4ff') + c(14, -7, 3, '#fff') + c(40, -14, 3.500, '#fff') + c(66, -7, 3, '#fff') + shine(70, 24, 7) + shine(9, 18, 5) + shine(72, 62, 5),
     }),
+  };
+  // 옵시디언 검사: 깨진 흑요석 갑옷 사이로 보라색 빛이 샌다. ob-로 시작하는 것은 style.css가 움직인다
+  GEMS.obsidian = (behind) => {
+    const rim = 'stroke="#9450ff" stroke-width="1" stroke-linejoin="round"', dim = 'stroke="#5b3596" stroke-width=".9" stroke-linejoin="round"', pair = (x) => x + `<g transform="matrix(-1 0 0 1 80 0)">${x}</g>`;
+    const crack = (d, w = 1.4) => line(d, '#a02bff', w + 2.6, 'opacity=".5"') + line(d, '#ff9dff', w), blade = (x, y, w, h, lean = 0) => `<g transform="translate(${x} ${y}) rotate(${lean})">${p(`M${-w} 0L${-w * .8} ${-h * .62} 0 ${-h} ${w * .8} ${-h * .62} ${w} 0z`, '#150d24', rim)}${p(`M0 0V${-h}L${-w * .8} ${-h * .62} ${-w} 0z`, '#4b2f7d')}${line(`M${-w * .45} ${-h * .2}V${-h * .6}`, '#c79bff', .9)}</g>`;
+    const chip = (x, y, k, turn) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})">${p('M0-9L5-2 3 8-3 9-5-1z', '#1b1130', rim)}${p('M0-9L-5-1-3 9 0 2z', '#5a3a94')}</g>`;
+    const sword = `<g transform="translate(46 50) rotate(38)">${p('M-6-16L-7.500 46-3 52-5 57 0 70 6 55 4 50 7.500 44 6-16z', '#120a20', rim)}${p('M-6-16L-7.500 46-3 52-5 57 0 70V-16z', '#3a2463')}${crack('M0-12L-1.500 6 2 18-1 32 1.500 46 0 60', 1.5)}${p('M-17-22L-6-15H6L17-22 12-27 4-22H-4L-12-27z', '#1b1130', rim)}${r(-2.5, -41, 5, 20, 2, '#3a2463', dim)}${jewel(0, -18, .42, '#ffb3ff', '#b01dff')}${jewel(0, -43, .36, '#ffb3ff', '#b01dff')}</g>`;
+    const cape = p('M23 51Q-4 78 2 107L9 100 13 108 20 99 27 107 33 100 40 109 47 100 53 107 60 99 67 108 71 100 78 107Q84 78 57 51z', 'url(#ob-cape)', rim) + crack('M14 101Q12 84 22 68M66 101Q68 84 58 68M27 102l3-14', 1);
+    return {
+      back: e(40, 44, 44, 62, 'url(#ob-aura)', 'class="ob-glow"') + `<g class="ob-glow">${e(40, 101, 36, 9.5, 'none', 'stroke="#c04dff" stroke-width="1.800"')}${e(40, 101, 29, 7, 'none', 'stroke="#ff9dff" stroke-width="1.200" stroke-dasharray="5 4"')}</g>`
+        + (behind ? '' : cape + sword) + `<g class="ob-float">${chip(5, 30, .8, -18)}${chip(76, 62, .7, 30)}${chip(1, 74, .55, 24)}</g><g class="ob-float b">${chip(75, 22, .75, 22)}${chip(-1, 52, .5, 8)}${chip(80, 42, .5, -20)}</g>`,
+      body: p('M23 52H57L55 72 51 87H29L25 72z', '#150d24', rim) + p('M23 52H40V66L27 76 25 72z', '#3a2463') + p('M40 52H57L53 64 40 66z', '#241640') + p('M27 76L40 66 53 76 51 87H29z', '#1e1236')
+        + (behind ? '' : crack('M40 66L30 56M40 66l11-9M40 66l-9 13M40 66l8 14', 1.1) + c(40, 66, 8.500, '#c04dff', 'opacity=".35" class="ob-glow"') + jewel(40, 66, .72, '#ffe0ff', '#c42dff')) + p('M25 78h30l-1.500 6h-27z', '#0b0614', rim) + p('M28 84l6 0-1 11-6-4zM52 84l-6 0 1 11 6-4zM35 84h10l-2 13h-6z', '#2a1a49', dim)
+        + pair(blade(12, 53, 4, 24, -26) + blade(17, 51, 4.500, 30, -9) + p('M7 62L11 51 21 48 29 53 27 62 17 67z', '#1b1130', rim) + p('M7 62L11 51 21 48 18 57z', '#5a3a94') + crack('M18 57l6 4', .9)) + (behind ? cape + sword : ''),
+      head: pair(p('M25 21Q6 20 3-9Q12 7 30 10z', '#150d24', rim) + p('M25 21Q6 20 3-9Q9 12 27 15z', '#5a3a94') + blade(31, 14, 4, 21, -10)) + blade(40, 13, 5.500, 31)
+        + p('M19 31L23 17 40 9 57 17 61 31 58 45 49 54 40 58 31 54 22 45z', '#150d24', rim) + p('M19 31L23 17 40 9V24z', '#5a3a94') + p('M40 9L57 17 61 31 40 24z', '#2c1c48') + p('M22 45L31 54 40 58V46z', '#33205a') + line('M25 20l12-7', '#d3b3ff', 1.6)
+        + (behind ? crack('M40 24L32 36 42 44 38 56M32 36l-9 2', 1.2) : p('M20 30L40 36 60 30 56 43 40 47 24 43z', '#040108', dim) + `<g class="ob-fire">${pair(p('M28 36Q17 33 13 19 20 27 31 32z', '#b52dff', 'opacity=".75"'))}</g>` + pair(p('M25.500 33.500L37.500 37.800 35 42 28 40z', '#e23dff') + p('M28.500 35.800L36 38.500 34.500 40.600 30 39.300z', '#fff')) + crack('M40 47l-2 4 3 3-1 4M58 32l-6-6 1-5', 1) + jewel(40, 21, .46, '#ffe0ff', '#c42dff')) + shine(70, 8, 5) + shine(10, 88, 4),
+    };
   };
   function farmer(skinId, behind = false) {
     const s = D.skins.find((k) => k.id === skinId);
