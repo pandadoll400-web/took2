@@ -13,7 +13,7 @@ const near100 = (n, what) => assert(Math.abs(n - 100) < 1e-9, `${what} 확률 �
     assert.deepStrictEqual(p, L.logPlan(on));
     assert(n[16] === 0 && n[29] === 20 && n[39] === 20 && n.slice(17, 30).every((x, i) => [1, 2].includes(x - n[i + 16])), n.join());
     assert(L.logCount(p, 0, true) === 1 && L.logCount(p, 39, true) === 20);
-    assert.deepStrictEqual(p.tops.map((w) => w.name), ['느금마 ㅗㅗ', '꿀꿀이 형제', '느그애미']);
+    assert.deepStrictEqual(p.tops.map((w) => w.name), ['니엄# 개#', '내가고자라니', '내가고자새#']);
     assert(p.tops[0].score > p.tops[1].score && p.tops[1].score > p.tops[2].score && p.tops[2].score > best && p.rest.length === 17 && p.rest[0] < best);
     assert(L.logRank(p, best) === 4 && L.logRank(p, 0) === 20 && p.reveal[2] < p.reveal[1] && p.reveal[1] < p.reveal[0] && p.reveal[0] + 3 < p.end);
     assert(p.done - p.go === 30 && p.end <= D.events.log.time + 1e-9 && p.end > D.events.log.time - 3);
